@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const MAP_HOME = 'https://baileyos-app.vercel.app/';
+export const MAP_HOME = '/';
 
 export function BackToMap() {
   return (

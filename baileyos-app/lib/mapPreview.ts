@@ -8,7 +8,7 @@ const PUBLIC_HOSTS = new Set([
   'baileyos-app.vercel.app',
   '360degreebrewing.swaggconsulting.com',
 ]);
-const FALLBACK_ORIGIN = 'https://baileyos-app.vercel.app';
+const FALLBACK_ORIGIN = 'https://360degreebrewing.swaggconsulting.com';
 
 export function mapOrigin(hostHeader: string | null | undefined): string {
   const host = (hostHeader || '').split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
