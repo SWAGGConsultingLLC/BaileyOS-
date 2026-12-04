@@ -49,7 +49,7 @@ test('the share page names the image and the open graph title', () => {
   assert.match(page, /QUESTION_TITLE/);
   assert.match(page, /QUESTION_DESCRIPTION/);
   assert.match(page, /QUESTION_IMAGE/);
-  assert.equal(QUESTION_IMAGE, 'https://baileyos-app.vercel.app/brew/question-001.png?v=2');
+  assert.equal(QUESTION_IMAGE, 'https://360degreebrewing.swaggconsulting.com/brew/question-001.png?v=2');
   const png = readFileSync(new URL('../../public/brew/question-001.png', import.meta.url));
   assert.equal(png.readUInt32BE(16), 1200);
   assert.equal(png.readUInt32BE(20), 627);
@@ -58,7 +58,8 @@ test('the share page names the image and the open graph title', () => {
 test('brew pages link back to the map and the vote log is not cached', () => {
   const link = readFileSync(new URL('../../components/BackToMap.tsx', import.meta.url), 'utf8');
   assert.match(link, /Back to map/);
-  assert.match(link, /https:\/\/baileyos-app\.vercel\.app\//);
+  assert.match(link, /MAP_HOME = '\/';/);
+  assert.doesNotMatch(link, /baileyos-app\.vercel\.app/);
   const pages = ['mission/page.tsx', 'q/001/page.tsx', 'q/001/vote/page.tsx', 'q/001/verify/page.tsx'];
   for (const page of pages) {
     const src = readFileSync(new URL(`../../app/brew/${page}`, import.meta.url), 'utf8');
