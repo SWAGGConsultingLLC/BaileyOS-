@@ -140,7 +140,7 @@ export function linkedInProviderUnavailable(status: number, body: string): boole
 export async function linkedInProviderState(config: SuiteConfig, fetchImpl: typeof fetch = fetch): Promise<'ready' | 'soon'> {
   const endpoint = new URL(config.url + '/auth/v1/authorize');
   endpoint.searchParams.set('provider', SUITE_LINKEDIN_PROVIDER);
-  endpoint.searchParams.set('redirect_to', 'https://baileyos-app.vercel.app/data-nest');
+  endpoint.searchParams.set('redirect_to', 'https://360degreebrewing.swaggconsulting.com/data-nest');
   try {
     const res = await fetchImpl(endpoint.toString(), { method: 'GET', redirect: 'manual' });
     if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) return 'ready';

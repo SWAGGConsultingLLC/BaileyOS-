@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: QUESTION_TITLE,
     description: QUESTION_DESCRIPTION,
-    url: 'https://baileyos-app.vercel.app/brew/q/001',
+    url: 'https://360degreebrewing.swaggconsulting.com/brew/q/001',
     images: [{ url: QUESTION_IMAGE, width: 1200, height: 627, alt: '360° Brewing' }],
   },
   twitter: {

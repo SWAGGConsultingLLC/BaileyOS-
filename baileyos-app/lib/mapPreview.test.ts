@@ -25,8 +25,8 @@ test('the preview image and page address follow the host that served the page', 
   assert.equal(image && typeof image === 'object' && 'height' in image ? image.height : 0, 627);
   const vercel = mapSocialMetadata({ host: 'BaileyOS-App.vercel.app:443', path: '/suite' });
   assert.equal(vercel.openGraph && 'url' in vercel.openGraph ? vercel.openGraph.url : '', 'https://baileyos-app.vercel.app/suite');
-  assert.equal(mapOrigin('evil.example'), 'https://baileyos-app.vercel.app');
+  assert.equal(mapOrigin('evil.example'), 'https://360degreebrewing.swaggconsulting.com');
   assert.equal(custom.twitter?.card, 'summary_large_image');
   const question = readFileSync(new URL('../app/brew/q/001/page.tsx', import.meta.url), 'utf8');
-  assert.match(question, /https:\/\/baileyos-app\.vercel\.app\/brew\/q\/001/);
+  assert.match(question, /https:\/\/360degreebrewing\.swaggconsulting\.com\/brew\/q\/001/);
 });
