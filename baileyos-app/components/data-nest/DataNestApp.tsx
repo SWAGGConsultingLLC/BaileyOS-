@@ -10,6 +10,7 @@ import { browserSupabase, suiteSupabase } from '@/lib/supabaseBrowser';
 import { decideSessionExposure } from '@/lib/account';
 import { linkedInProviderState, suiteConfig } from '@/lib/suite/verify';
 import { prepareSuiteHref } from '@/components/SuiteEntrance';
+import { exchangeTappedSuiteCode } from '@/lib/suite/flow';
 import { TuneStep } from '@/components/data-nest/TuneStep';
 import { aheadCards, buildScene, type SceneFeature } from '@/lib/data-nest/scene';
 import {
@@ -110,7 +111,7 @@ export function DataNestApp() {
       if (code && config && !window.location.hash.includes('access_token')) {
         const client = suiteSupabase();
         if (!client) return;
-        const exchanged = await client.auth.exchangeCodeForSession(code);
+        const exchanged = await exchangeTappedSuiteCode((c, o) => client.auth.exchangeCodeForSession(c, o), code);
         params.delete('code');
         const query = params.toString();
         window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
