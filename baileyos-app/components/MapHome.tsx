@@ -10,6 +10,7 @@ import { SuiteEntrance } from '@/components/SuiteEntrance';
 import { SuiteIdentity } from '@/components/SuiteIdentity';
 import { BREW_RETURN_KEY, CHECKIN_RETURN, MAP_RETURN, QUESTION_PROMPT } from '@/lib/brew/question001';
 import { linkedInReturnInProgress, prepareSuiteHref } from '@/components/SuiteEntrance';
+import { rememberTappedSuiteFlow } from '@/lib/suite/flow';
 import { linkedInProviderState, suiteConfig, suiteReturnTarget } from '@/lib/suite/verify';
 import { legacyNeighborhoodHex, type MapViewBox } from '@/lib/neighborhood';
 import type { NeighborhoodPin } from '@/components/MapView';
@@ -222,7 +223,7 @@ export default function Home() {
       ) : (
         <>
           {checkinHref ? (
-            <a href={checkinHref} aria-label="Check in with LinkedIn" onClick={() => sessionStorage.setItem(BREW_RETURN_KEY, CHECKIN_RETURN)} className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#0A66C2] px-4 py-4 text-lg font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Check in with LinkedIn</a>
+            <a href={checkinHref} aria-label="Check in with LinkedIn" onClick={() => { rememberTappedSuiteFlow(checkinHref); sessionStorage.setItem(BREW_RETURN_KEY, CHECKIN_RETURN); }} className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#0A66C2] px-4 py-4 text-lg font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Check in with LinkedIn</a>
           ) : linkedInSoon ? (
             <p className="mt-5 text-sm text-gray-200" role="status">LinkedIn sign-in is not available right now. Use email instead.</p>
           ) : (

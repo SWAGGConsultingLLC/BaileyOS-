@@ -5,6 +5,7 @@ import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { BackToMap } from '@/components/BackToMap';
 import { BrewLogo } from '@/components/BrewLogo';
 import { linkedInReturnInProgress, prepareSuiteHref } from '@/components/SuiteEntrance';
+import { rememberTappedSuiteFlow } from '@/lib/suite/flow';
 import { BREW_RETURN_KEY, QUESTION_PROMPT, QUESTION_VOTE_PATH, VOTE_OPTIONS, closedQuestionMessage, questionIsClosed, voteLabel, votingClosesMessage, type PublicResults, type PublicTally, type VoteOption } from '@/lib/brew/question001';
 
 type Mine = { option: VoteOption | null; label: string | null };
@@ -138,7 +139,7 @@ export default function QuestionVote() {
       {showChoices && (
         <div className="mt-6 space-y-3">
           {VOTE_OPTIONS.map(item => needsLinkedIn ? (
-            <a key={item.option} href={href ?? undefined} onClick={() => sessionStorage.setItem(BREW_RETURN_KEY, QUESTION_VOTE_PATH)} className={`flex min-h-12 items-center rounded-lg bg-white px-4 font-semibold text-black ${href ? '' : 'pointer-events-none opacity-60'}`}>
+            <a key={item.option} href={href ?? undefined} onClick={() => { if (href) rememberTappedSuiteFlow(href); sessionStorage.setItem(BREW_RETURN_KEY, QUESTION_VOTE_PATH); }} className={`flex min-h-12 items-center rounded-lg bg-white px-4 font-semibold text-black ${href ? '' : 'pointer-events-none opacity-60'}`}>
               {item.option}. {item.label}
             </a>
           ) : (
