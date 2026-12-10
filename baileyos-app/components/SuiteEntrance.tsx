@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { BrewLogo } from '@/components/BrewLogo';
 import { suiteStatusText } from '@/lib/steward/decide';
 import { BREW_RETURN_KEY, MAP_RETURN } from '@/lib/brew/question001';
@@ -82,9 +82,8 @@ async function createSuiteAuthorizeHref(redirectTo: string): Promise<PrepareResu
   const config = suiteConfig();
   if (!config) return { error: '360° Brewing sign-in is not turned on for this map.' };
   try {
-    const client = createClient(config.url, config.publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce' },
-    });
+    const client = suiteSupabase();
+    if (!client) return { error: '360° Brewing sign-in is not turned on for this map.' };
     const startOAuth = client.auth.signInWithOAuth.bind(client.auth) as (credentials: {
       provider: 'linkedin_oidc';
       options?: { redirectTo?: string; scopes?: string; skipBrowserRedirect?: boolean };
@@ -122,12 +121,9 @@ export function SuiteEntrance({
 
   useEffect(() => {
     if (!suiteEnabled()) return;
-    const config = suiteConfig();
-    if (!config) return;
     let cancel = false;
-    const client = createClient(config.url, config.publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
-    });
+    const client = suiteSupabase();
+    if (!client) return;
     client.auth.getSession().then(async ({ data }) => {
       const token = data.session?.access_token;
       if (!token || cancel) return;

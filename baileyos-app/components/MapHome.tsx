@@ -1,7 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { browserSupabase } from '@/lib/supabaseBrowser';
+import { browserSupabase, suiteSupabase } from '@/lib/supabaseBrowser';
 import { AccountPanel } from '@/components/AccountPanel';
 import { BrewLockup } from '@/components/BrewLockup';
 import { BrewLogo } from '@/components/BrewLogo';
@@ -128,11 +128,8 @@ export default function Home() {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         const showProfile = suiteSignedIn && showLinkedIn;
         if (showProfile) {
-          const configUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-          const configKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-          if (configUrl && configKey) {
-            const { createClient } = await import('@supabase/supabase-js');
-            const client = createClient(configUrl, configKey, { auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce' } });
+          const client = suiteSupabase();
+          if (client) {
             const { data } = await client.auth.getSession();
             if (data.session?.access_token) headers.Authorization = `Bearer ${data.session.access_token}`;
           }
@@ -189,7 +186,7 @@ export default function Home() {
               {checkinHref ? (
                 <LinkedInButton href={checkinHref} label="Check in with LinkedIn" onClick={() => sessionStorage.setItem(BREW_RETURN_KEY, MAP_RETURN)} />
               ) : linkedInSoon ? (
-                <p className="text-sm text-gray-100" role="status">LinkedIn sign-in coming soon, use email</p>
+                <p className="text-sm text-gray-100" role="status">LinkedIn sign-in is not available right now. Use email instead.</p>
               ) : (
                 <p className="text-sm text-gray-300" role="status">Preparing LinkedIn sign-in…</p>
               )}
@@ -226,8 +223,10 @@ export default function Home() {
         <>
           {checkinHref ? (
             <a href={checkinHref} aria-label="Check in with LinkedIn" onClick={() => sessionStorage.setItem(BREW_RETURN_KEY, CHECKIN_RETURN)} className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#0A66C2] px-4 py-4 text-lg font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Check in with LinkedIn</a>
+          ) : linkedInSoon ? (
+            <p className="mt-5 text-sm text-gray-200" role="status">LinkedIn sign-in is not available right now. Use email instead.</p>
           ) : (
-            <p className="mt-5 text-sm text-gray-200" role="status">LinkedIn sign-in coming soon, use email</p>
+            <p className="mt-5 text-sm text-gray-300" role="status">Preparing LinkedIn sign-in…</p>
           )}
           <p className="mt-2 text-center text-sm text-gray-300">This signs you in with LinkedIn, then asks for your location.</p>
           <button type="button" onClick={share} disabled={busy} className="mt-1 min-h-11 w-full text-sm text-gray-400 underline">Continue without signing in</button>

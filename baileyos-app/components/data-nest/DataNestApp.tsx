@@ -6,11 +6,10 @@ import { AccountPanel } from '@/components/AccountPanel';
 import { BrewLockup } from '@/components/BrewLockup';
 import { BrewLogo } from '@/components/BrewLogo';
 import { LinkedInButton } from '@/components/LinkedInButton';
-import { browserSupabase } from '@/lib/supabaseBrowser';
+import { browserSupabase, suiteSupabase } from '@/lib/supabaseBrowser';
 import { decideSessionExposure } from '@/lib/account';
 import { linkedInProviderState, suiteConfig } from '@/lib/suite/verify';
 import { prepareSuiteHref } from '@/components/SuiteEntrance';
-import { createClient } from '@supabase/supabase-js';
 import { TuneStep } from '@/components/data-nest/TuneStep';
 import { aheadCards, buildScene, type SceneFeature } from '@/lib/data-nest/scene';
 import {
@@ -109,9 +108,8 @@ export function DataNestApp() {
       const code = params.get('code');
       const config = suiteConfig();
       if (code && config && !window.location.hash.includes('access_token')) {
-        const client = createClient(config.url, config.publishableKey, {
-          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
-        });
+        const client = suiteSupabase();
+        if (!client) return;
         const exchanged = await client.auth.exchangeCodeForSession(code);
         params.delete('code');
         const query = params.toString();
@@ -382,7 +380,7 @@ export function DataNestApp() {
             {linkedInHref ? (
               <LinkedInButton href={linkedInHref} label="Check in with LinkedIn" />
             ) : linkedInSoon ? (
-              <p className="text-base text-white" role="status">LinkedIn sign-in coming soon, use email</p>
+              <p className="text-base text-white" role="status">LinkedIn sign-in is not available right now. Use email instead.</p>
             ) : (
               <p className="text-base text-slate-200" role="status">Preparing LinkedIn sign-in…</p>
             )}

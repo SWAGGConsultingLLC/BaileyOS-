@@ -1,6 +1,8 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { suiteConfig } from '@/lib/suite/verify';
 
 let client: SupabaseClient | null | undefined;
+let suiteClient: SupabaseClient | null | undefined;
 /** Returns null when auth isn't configured. Placement works without it. */
 export function browserSupabase(): SupabaseClient | null {
   if (client !== undefined) return client;
@@ -11,4 +13,14 @@ export function browserSupabase(): SupabaseClient | null {
     auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true },
   }) : null;
   return client;
+}
+
+/** One LinkedIn PKCE client per browser. Its storage key remains unchanged. */
+export function suiteSupabase(): SupabaseClient | null {
+  if (suiteClient !== undefined) return suiteClient;
+  const config = suiteConfig();
+  suiteClient = config ? createClient(config.url, config.publishableKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
+  }) : null;
+  return suiteClient;
 }

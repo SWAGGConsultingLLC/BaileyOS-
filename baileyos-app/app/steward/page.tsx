@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import { suiteSupabase } from '@/lib/supabaseBrowser';
 import type { PublicTally, VoteOption } from '@/lib/brew/question001';
-import { suiteConfig } from '@/lib/suite/verify';
 
 type Report = {
   members: number;
@@ -16,14 +15,11 @@ export default function StewardReport() {
   const [report, setReport] = useState<Report | null>(null);
 
   useEffect(() => {
-    const config = suiteConfig();
-    if (!config) {
+    const client = suiteSupabase();
+    if (!client) {
       setMessage('Sign in required.');
       return;
     }
-    const client = createClient(config.url, config.publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
-    });
     client.auth.getSession().then(async ({ data }) => {
       const token = data.session?.access_token;
       if (!token) {
