@@ -5,6 +5,7 @@ import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { BrewLogo } from '@/components/BrewLogo';
 import { suiteStatusText } from '@/lib/steward/decide';
 import { BREW_RETURN_KEY, MAP_RETURN } from '@/lib/brew/question001';
+import { registerSuiteFlow, rememberTappedSuiteFlow } from '@/lib/suite/flow';
 import { SUITE_LINKEDIN_PROVIDER, SUITE_SCOPES, suiteAuthorizeHref, suiteConfig, suiteEnabled } from '@/lib/suite/verify';
 
 export type SuiteContinuePhase =
@@ -39,7 +40,7 @@ export function SuiteContinue({ phase, status = null }: { phase: SuiteContinuePh
       {phase.state === 'preparing' && <p className="mt-4 text-sm text-gray-200" role="status">Preparing the 360° Brewing sign-in…</p>}
       {phase.state === 'error' && <p className="mt-4 text-sm text-amber-100" role="alert">{phase.message}</p>}
       {phase.state === 'ready' && (
-        <a href={phase.href} onClick={() => { if (phase.href.startsWith('https://')) sessionStorage.setItem(BREW_RETURN_KEY, MAP_RETURN); }} className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-white px-4 text-center font-semibold text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
+        <a href={phase.href} onClick={() => { rememberTappedSuiteFlow(phase.href); if (phase.href.startsWith('https://')) sessionStorage.setItem(BREW_RETURN_KEY, MAP_RETURN); }} className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-white px-4 text-center font-semibold text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
           {suiteContinueLabel(phase.href)}
         </a>
       )}
@@ -48,7 +49,7 @@ export function SuiteContinue({ phase, status = null }: { phase: SuiteContinuePh
   );
 }
 
-type PrepareResult = { href: string } | { error: string };
+type PrepareResult = { href: string; flowId?: string | null } | { error: string };
 
 const preparedHrefs = new Map<string, Promise<PrepareResult>>();
 
@@ -87,14 +88,15 @@ async function createSuiteAuthorizeHref(redirectTo: string): Promise<PrepareResu
     const startOAuth = client.auth.signInWithOAuth.bind(client.auth) as (credentials: {
       provider: 'linkedin_oidc';
       options?: { redirectTo?: string; scopes?: string; skipBrowserRedirect?: boolean };
-    }) => Promise<{ data?: { url?: string | null }; error?: { message?: string } | null }>;
+    }) => Promise<{ data?: { url?: string | null; flowId?: string | null }; error?: { message?: string } | null }>;
     const result = await startOAuth({
       provider: SUITE_LINKEDIN_PROVIDER,
       options: { redirectTo, scopes: SUITE_SCOPES, skipBrowserRedirect: true },
     });
     const href = result.data?.url ? suiteAuthorizeHref(result.data.url, config) : null;
     if (result.error || !href) return { error: 'Could not prepare the 360° Brewing sign-in.' };
-    return { href };
+    registerSuiteFlow(href, result.data?.flowId);
+    return { href, flowId: result.data?.flowId ?? null };
   } catch {
     return { error: 'Could not prepare the 360° Brewing sign-in.' };
   }

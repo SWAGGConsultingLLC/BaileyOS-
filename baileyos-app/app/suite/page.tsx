@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { exchangeTappedSuiteCode } from '@/lib/suite/flow';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { SuiteBadge } from '@/components/SuiteEntrance';
 import { suiteStatusText } from '@/lib/steward/decide';
@@ -27,7 +28,7 @@ export default function SuiteReturn() {
     const finish = async () => {
       let exchangeError: string | null = null;
       if (code) {
-        const exchanged = await client.auth.exchangeCodeForSession(code);
+        const exchanged = await exchangeTappedSuiteCode((c, o) => client.auth.exchangeCodeForSession(c, o), code);
         exchangeError = exchanged.error?.message ?? null;
       }
       const { data } = await client.auth.getSession();
