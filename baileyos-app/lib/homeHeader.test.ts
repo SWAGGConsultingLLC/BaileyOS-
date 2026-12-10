@@ -35,7 +35,8 @@ test('the public map header does not show the steward mark and links to Question
   assert.match(nest, /Show up and keep the record honest/);
   assert.match(nest, /Privacy details/);
   assert.match(nest, /stripProfile\(body\)/);
-  assert.match(src, /LinkedIn sign-in coming soon, use email/);
+  assert.match(src, /LinkedIn sign-in is not available right now\. Use email instead\./);
+  assert.match(src, /Preparing LinkedIn sign-in…/);
   assert.match(src, /sticky top-0/);
   assert.match(src, /suiteSignedIn \? <SuiteIdentity/);
   assert.match(src, /MAP_RETURN/);

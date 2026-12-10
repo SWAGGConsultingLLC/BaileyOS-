@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { QUESTION_PROMPT, VOTE_OPTIONS, type VoteOption } from '@/lib/brew/question001';
 import { DEFAULT_CENTER, placeRelative, pointOnRing } from '@/lib/landing-stone/compass';
 import { lightMeaning } from '@/lib/landing-stone/cockpit';
@@ -106,15 +106,11 @@ export default function CockpitPage() {
   }
 
   useEffect(() => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-    if (!url || !key) {
+    const client = suiteSupabase();
+    if (!client) {
       load('');
       return;
     }
-    const client = createClient(url, key, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
-    });
     client.auth.getSession().then(({ data }) => {
       const next = data.session?.access_token || '';
       setToken(next);

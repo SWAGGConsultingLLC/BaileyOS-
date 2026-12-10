@@ -1,12 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { BackToMap } from '@/components/BackToMap';
 import { BrewLogo } from '@/components/BrewLogo';
 import { linkedInReturnInProgress, prepareSuiteHref } from '@/components/SuiteEntrance';
 import { BREW_RETURN_KEY, QUESTION_PROMPT, QUESTION_VOTE_PATH, VOTE_OPTIONS, closedQuestionMessage, questionIsClosed, voteLabel, votingClosesMessage, type PublicResults, type PublicTally, type VoteOption } from '@/lib/brew/question001';
-import { suiteConfig } from '@/lib/suite/verify';
 
 type Mine = { option: VoteOption | null; label: string | null };
 
@@ -48,11 +47,8 @@ export default function QuestionVote() {
         if (!cancel && 'href' in ready) setHref(ready.href);
       }).catch(() => undefined);
     }
-    const config = suiteConfig();
-    if (!config) return () => { cancel = true; };
-    const client = createClient(config.url, config.publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
-    });
+    const client = suiteSupabase();
+    if (!client) return () => { cancel = true; };
     client.auth.getSession().then(async ({ data }) => {
       const token = data.session?.access_token;
       if (!token) {
@@ -73,12 +69,9 @@ export default function QuestionVote() {
   }, []);
 
   async function choose(option: VoteOption) {
-    const config = suiteConfig();
-    if (!config) return;
+    const client = suiteSupabase();
+    if (!client) return;
     setBusy(true);
-    const client = createClient(config.url, config.publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
-    });
     const { data } = await client.auth.getSession();
     const token = data.session?.access_token;
     if (!token) {
