@@ -1,4 +1,5 @@
 import React from 'react';
+import { rememberTappedSuiteFlow } from '@/lib/suite/flow';
 
 function LinkedInMark() {
   return (
@@ -14,7 +15,7 @@ export function LinkedInButton({ href, label, onClick }: { href: string; label: 
     <a
       href={href}
       aria-label={label}
-      onClick={onClick}
+      onClick={() => { rememberTappedSuiteFlow(href); onClick?.(); }}
       className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#0A66C2] px-4 text-center text-base font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
     >
       <LinkedInMark />
