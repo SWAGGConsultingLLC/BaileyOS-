@@ -23,6 +23,7 @@ a { color:inherit; }
 .back { display:inline-flex; align-items:center; min-height:2.75rem; padding:0 1rem; border-radius:999px; border:1px solid rgba(243,236,223,.45); font-weight:600; text-decoration:none; }
 .back:hover { background:rgba(243,236,223,.08); }
 main { display:grid; gap:1.5rem; }
+main > * { min-width:0; }
 @media (min-width:960px) { main { grid-template-columns:1fr .9fr; } .desk { position:sticky; top:1rem; align-self:start; } }
 .chips { display:flex; gap:.5rem; overflow:auto; padding-bottom:.25rem; }
 button,select { font:inherit; }
@@ -78,11 +79,6 @@ button.hit small { display:block; color:var(--muted); font-weight:400; }
   </section>
   <div class="desk">
     <article class="card" id="reader"></article>
-    <section class="card" id="log" aria-label="Reading log" style="margin-top:1rem">
-      <h2>Log</h2>
-      <p class="muted">Opens again on the last chapter. $0.00.</p>
-      <div id="log-rows"></div>
-    </section>
     <section class="card" aria-label="Search the canon" style="margin-top:1rem">
       <h2>Search</h2>
       <p class="muted">Every book that has a text. $0.00.</p>
@@ -95,7 +91,9 @@ button.hit small { display:block; color:var(--muted); font-weight:400; }
     </section>
   </div>
 </main>
-<script src="config.js"></script>
+<!-- Decision L, 2026-12-09: Canon reading logs are off. This page makes no logging request,
+     stores no reading history, and contains no endpoint, browser key, or enable switch.
+     Existing database rows are untouched. -->
 <script>
 let BOOKS = [], DIVISIONS = [], HAS = new Set();
 const cache = new Map();
@@ -137,7 +135,7 @@ function shelf(){
     li.appendChild(btn); ol.appendChild(li);
   });
 }
-async function show(n, next, options){
+async function show(n, next){
   openId = n; place = next; shelf();
   const b = bookOf(n);
   const host = document.getElementById("reader");
@@ -195,8 +193,6 @@ async function show(n, next, options){
   if (data.note) { const nte = document.createElement("p"); nte.className = "muted"; nte.textContent = data.note; host.appendChild(nte); }
   const marked = box.querySelector(".on");
   if (marked) marked.scrollIntoView({ block: "center" });
-  if (options && options.log === false) paintLog();
-  else noteRead(n, place.part, place.chapter);
 }
 function download(b, data){
   const lines = [b.n + ". " + b.name, "", data.source, ""];
@@ -263,43 +259,12 @@ async function search(){
   });
   if (found[0]) show(found[0].n, found[0]);
 }
-async function paintLog(){
-  const cfg = window.BAILEY_SUPABASE;
-  if (!cfg || !cfg.url || !cfg.anon) return [];
-  const res = await fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/canon_reads?select=book,part,chapter,created_at&order=created_at.desc&limit=8", {
-    headers: { apikey: cfg.anon, Authorization: "Bearer " + cfg.anon },
-  });
-  if (!res.ok) return [];
-  const rows = await res.json();
-  const host = document.getElementById("log-rows");
-  host.replaceChildren();
-  rows.forEach(row => {
-    const named = BOOKS.find(item => item.n === row.book);
-    const p = document.createElement("p");
-    p.className = "muted";
-    p.textContent = (named ? named.name : "Book " + row.book) + " " + row.chapter + " · " + new Date(row.created_at).toLocaleString();
-    host.appendChild(p);
-  });
-  return rows;
-}
-async function noteRead(book, part, chapter){
-  const cfg = window.BAILEY_SUPABASE;
-  if (!cfg || !cfg.url || !cfg.anon) return;
-  await fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/canon_reads", {
-    method: "POST",
-    headers: { apikey: cfg.anon, Authorization: "Bearer " + cfg.anon, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ book, part, chapter }),
-  });
-  await paintLog();
-}
 document.getElementById("search").onclick = () => search();
 document.getElementById("q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
-fetch("books.json").then(r => r.json()).then(async data => {
+fetch("books.json").then(r => r.json()).then(data => {
   BOOKS = data.books; DIVISIONS = data.divisions; HAS = new Set(data.has);
   chips();
-  const rows = await paintLog();
-  const last = rows[0];
-  show(last ? last.book : 1, { part: last && last.part ? last.part : 0, chapter: last ? last.chapter : 1, verse: 0 }, { log: false });
+  show(1, { part: 0, chapter: 1, verse: 0 });
 });
 </script>
 </body>
