@@ -1,20 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { validateDisplayName } from '@/lib/account';
 import { linkedInPresentation, visibleIdentity, type ProfileVisibility } from '@/lib/identity';
-import { suiteConfig } from '@/lib/suite/verify';
 
 type Status = { recorded: boolean; steward: boolean };
-
-function suiteClient(): SupabaseClient | null {
-  const config = suiteConfig();
-  if (!config) return null;
-  return createClient(config.url, config.publishableKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
-  });
-}
 
 export function SuiteIdentity({ onStatus }: { onStatus?: (status: Status | null) => void }) {
   const [status, setStatus] = useState<Status | null>(null);
@@ -28,7 +19,7 @@ export function SuiteIdentity({ onStatus }: { onStatus?: (status: Status | null)
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    const client = suiteClient();
+    const client = suiteSupabase();
     if (!client) return;
     let cancel = false;
     client.auth.getSession().then(async ({ data }) => {
@@ -71,7 +62,7 @@ export function SuiteIdentity({ onStatus }: { onStatus?: (status: Status | null)
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    const client = suiteClient();
+    const client = suiteSupabase();
     const name = validateDisplayName(draftName);
     if (!client || !userId) return;
     if (!name.ok) {
@@ -92,7 +83,7 @@ export function SuiteIdentity({ onStatus }: { onStatus?: (status: Status | null)
   }
 
   async function signOut() {
-    const client = suiteClient();
+    const client = suiteSupabase();
     await client?.auth.signOut();
     setStatus(null);
     onStatus?.(null);
