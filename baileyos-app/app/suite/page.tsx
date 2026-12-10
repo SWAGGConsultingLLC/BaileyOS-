@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { SuiteBadge } from '@/components/SuiteEntrance';
 import { suiteStatusText } from '@/lib/steward/decide';
 import { BREW_RETURN_KEY, brewReturnPath } from '@/lib/brew/question001';
@@ -13,15 +13,15 @@ export default function SuiteReturn() {
   const [status, setStatus] = useState<{ recorded: boolean; steward: boolean } | null>(null);
 
   useEffect(() => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-    if (!suiteEnabled() || !url || !key) {
+    if (!suiteEnabled()) {
       setMessage('360° Brewing sign-in is not turned on for this map.');
       return;
     }
-    const client = createClient(url, key, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
-    });
+    const client = suiteSupabase();
+    if (!client) {
+      setMessage('360° Brewing sign-in is not turned on for this map.');
+      return;
+    }
     const search = window.location.search;
     const code = new URLSearchParams(search).get('code');
     const finish = async () => {
