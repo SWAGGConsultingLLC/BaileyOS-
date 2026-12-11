@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { suiteSupabase } from '@/lib/supabaseBrowser';
+import { settleBrowserSessions, suiteSupabase } from '@/lib/supabaseBrowser';
 import { BrewLogo } from '@/components/BrewLogo';
 import { suiteStatusText } from '@/lib/steward/decide';
 import { BREW_RETURN_KEY, MAP_RETURN } from '@/lib/brew/question001';
@@ -85,6 +85,7 @@ async function createSuiteAuthorizeHref(redirectTo: string): Promise<PrepareResu
   try {
     const client = suiteSupabase();
     if (!client) return { error: '360° Brewing sign-in is not turned on for this map.' };
+    await settleBrowserSessions();
     const startOAuth = client.auth.signInWithOAuth.bind(client.auth) as (credentials: {
       provider: 'linkedin_oidc';
       options?: { redirectTo?: string; scopes?: string; skipBrowserRedirect?: boolean };

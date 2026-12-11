@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { suiteConfig } from '@/lib/suite/verify';
+import { settleSessions } from '@/lib/suite/flow';
 
 let client: SupabaseClient | null | undefined;
 let suiteClient: SupabaseClient | null | undefined;
@@ -23,4 +24,14 @@ export function suiteSupabase(): SupabaseClient | null {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
   }) : null;
   return suiteClient;
+}
+
+/**
+ * Waits until every browser auth client that already exists has finished starting up.
+ * A saved session that can no longer refresh is cleared on startup, and that clearing
+ * also deletes every saved LinkedIn sign-in check on the shared storage key. A link
+ * prepared before that happens loses its check, so links are prepared after it.
+ */
+export async function settleBrowserSessions(): Promise<void> {
+  await settleSessions([client, suiteClient]);
 }
