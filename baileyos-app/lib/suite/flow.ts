@@ -59,3 +59,10 @@ export async function exchangeTappedSuiteCode<T>(exchange: Exchange<T>, code: st
   if (first.error?.name === 'AuthPKCECodeVerifierMissingError') return exchange(code);
   return first;
 }
+
+type SessionClient = { auth: { getSession: () => Promise<unknown> } } | null | undefined;
+
+/** Resolves once each client has finished starting up, including clearing a session it could not refresh. Never rejects. */
+export async function settleSessions(clients: SessionClient[]): Promise<void> {
+  await Promise.allSettled(clients.map(item => item ? item.auth.getSession() : Promise.resolve()));
+}

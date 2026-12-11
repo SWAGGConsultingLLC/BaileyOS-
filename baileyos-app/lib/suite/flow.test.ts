@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SUITE_FLOW_KEY, exchangeTappedSuiteCode, registerSuiteFlow, rememberTappedSuiteFlow, takeTappedSuiteFlow } from './flow.ts';
+import { SUITE_FLOW_KEY, exchangeTappedSuiteCode, registerSuiteFlow, rememberTappedSuiteFlow, settleSessions, takeTappedSuiteFlow } from './flow.ts';
 
 function memory() {
   const data = new Map<string, string>();
@@ -70,4 +70,13 @@ test('any other error is returned without a second try', async () => {
   const result = await exchangeTappedSuiteCode(async () => { calls += 1; return { error: { name: 'AuthApiError' } }; }, 'code', store, 2000);
   assert.equal(calls, 1);
   assert.equal(result.error?.name, 'AuthApiError');
+});
+
+test('link preparation waits for every existing auth client to finish starting up, even if one fails', async () => {
+  const order: string[] = [];
+  const slow = { auth: { getSession: () => new Promise(resolve => setTimeout(() => { order.push('slow'); resolve(null); }, 20)) } };
+  const failing = { auth: { getSession: async () => { order.push('failing'); throw new Error('boom'); } } };
+  await settleSessions([slow, null, undefined, failing]);
+  order.push('prepare');
+  assert.deepEqual(order, ['failing', 'slow', 'prepare']);
 });
