@@ -164,7 +164,7 @@ export default function CockpitPage() {
       <p className="font-mono text-xs tracking-[0.16em] text-[#C9943A]">LANDING STONE · COCKPIT</p>
       <h1 className="mt-2 text-3xl text-white">Your view</h1>
       <p className="mt-3 text-xl text-white">The lights inform. The steward decides.</p>
-      <p className="mt-2 text-lg">No account is needed to look. Share your location only if you want. Voting uses Question #001.</p>
+      <p className="mt-2 text-lg">Sign-in is required to look. Share your location only if you want. Voting uses Question #001.</p>
       <nav className="mt-4 grid gap-2" aria-label="Existing pages">
         <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/data-nest">Data Nest</a>
         <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/landing-stone">Landing Stone</a>

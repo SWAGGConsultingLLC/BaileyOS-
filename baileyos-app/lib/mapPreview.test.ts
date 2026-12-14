@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { appHosts } from './hosts.ts';
 import { MAP_DESCRIPTION, MAP_TITLE, mapOrigin, mapSocialMetadata } from './mapPreview.ts';
 
 test('the map preview describes the business in plain words', () => {
@@ -26,6 +27,10 @@ test('the preview image and page address follow the host that served the page', 
   const vercel = mapSocialMetadata({ host: 'BaileyOS-App.vercel.app:443', path: '/suite' });
   assert.equal(vercel.openGraph && 'url' in vercel.openGraph ? vercel.openGraph.url : '', 'https://baileyos-app.vercel.app/suite');
   assert.equal(mapOrigin('evil.example'), 'https://360degreebrewing.swaggconsulting.com');
+  assert.equal(mapOrigin('enter.swaggconsulting.com'), 'https://enter.swaggconsulting.com');
+  assert.equal(appHosts('').has('360degreebrewing.swaggconsulting.com'), true);
+  assert.equal(appHosts('preview.example.com').has('preview.example.com'), true);
+  assert.equal(appHosts('not a host').has('not a host'), false);
   assert.equal(custom.twitter?.card, 'summary_large_image');
   const question = readFileSync(new URL('../app/brew/q/001/page.tsx', import.meta.url), 'utf8');
   assert.match(question, /https:\/\/360degreebrewing\.swaggconsulting\.com\/brew\/q\/001/);

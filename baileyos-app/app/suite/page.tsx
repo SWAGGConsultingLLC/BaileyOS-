@@ -6,6 +6,7 @@ import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { SuiteBadge } from '@/components/SuiteEntrance';
 import { suiteStatusText } from '@/lib/steward/decide';
 import { BREW_RETURN_KEY, brewReturnPath } from '@/lib/brew/question001';
+import { GATE_NEXT_KEY, safeNextPath } from '@/lib/gate/policy';
 import { suiteCallbackMessage, suiteEnabled } from '@/lib/suite/verify';
 
 export default function SuiteReturn() {
@@ -51,6 +52,17 @@ export default function SuiteReturn() {
       if (!res.ok || typeof body.subject !== 'string') {
         setFailed(true);
         setMessage('360° Brewing did not confirm this sign-in. The map email account is unchanged.');
+        return;
+      }
+      await fetch('/api/gate/session', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      }).catch(() => undefined);
+      const gateNext = safeNextPath(sessionStorage.getItem(GATE_NEXT_KEY));
+      if (gateNext) {
+        sessionStorage.removeItem(GATE_NEXT_KEY);
+        window.location.replace(gateNext);
         return;
       }
       const next = { recorded: body.recorded === true, steward: body.steward === true };
