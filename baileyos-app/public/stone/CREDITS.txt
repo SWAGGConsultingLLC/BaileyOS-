@@ -1,0 +1,28 @@
+Landing Stone draft - image credits
+
+=== v2 (v2/index.html): Grand Mesa basalt bedrock ===
+assets/grand-mesa-basalt-original-1024.jpg  (the 1024px Flickr download, unchanged)
+assets/grand-mesa-basalt.jpg                (used on the page)
+
+Title:   Pica on basalt, Grand Mesa
+Author:  iagoarchangel (https://www.flickr.com/photos/81376848@N00)
+Source:  https://www.flickr.com/photos/81376848@N00/15065091536
+Found via Openverse (https://openverse.org)
+License: CC BY-SA 2.0 - https://creativecommons.org/licenses/by-sa/2.0/
+Changes: cropped to the bare basalt boulder on the left (the pika, the trees and the sky are cut out),
+         then upscaled 2x for display, with a slight dark overlay on the page.
+         The cropped image is shared under the same CC BY-SA 2.0 license.
+Content: natural vesicular basalt (Grand Mesa caprock) with gas-bubble pits and a few small natural lichen spots.
+         It has no carvings, engravings, symbols, text or human-made marks, and no sand or wood.
+Attribution is also shown in the v2 page footer.
+
+v2 has no logos or emblems. The LinkedIn "in" mark was removed from the sign-in button.
+
+=== v1 (index.html): Wingate Sandstone (kept for v1 only) ===
+assets/wingate-sandstone-no-thoroughfare-canyon.jpg, assets/stone-face.jpg (cropped)
+Title:   Wingate Sandstone (Lower Jurassic; No Thoroughfare Canyon, Colorado National Monument, Colorado, USA) 2
+Author:  James St. John (https://www.flickr.com/people/47445767@N05)
+Source:  https://www.flickr.com/photos/jsjgeology/23654962490/
+License: CC BY 2.0 - https://creativecommons.org/licenses/by/2.0/
+Changes: cropped (the sky removed); overlay on the page.
+v1 still has the LinkedIn "in" mark on its sign-in button.
