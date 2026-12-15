@@ -106,7 +106,8 @@ test('the cockpit page keeps the lights first and the words honest', () => {
   assert.match(page, /href="\/landing-stone"/);
   assert.match(page, /href="\/landing-stone\/prototype"/);
   assert.match(page, /Steward only/);
-  assert.match(page, /No account is needed to look/);
+  assert.match(page, /Sign-in is required to look/);
+  assert.equal(page.includes('No account is needed to look'), false);
   assert.match(page, /lightMeaning/);
   assert.match(words, /What this means/);
   assert.match(page, /\/brew\/q\/001\/vote/);
