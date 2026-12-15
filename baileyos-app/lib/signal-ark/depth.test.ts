@@ -101,8 +101,13 @@ test('the public Signal Ark sign-in opens the suite gate and does not keep a pag
   const html = readFileSync(new URL('../../../signal-ark/index.html', import.meta.url), 'utf8');
   assert.match(html, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/signal-ark(?!\/)/);
   assert.match(html, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/signal-ark\/steward/);
+  assert.match(html, /Continue with LinkedIn/);
   assert.match(html, /SIGN IN TO ARK/);
   assert.match(html, /SIGN IN AS OWNER \/ STEWARD/);
+  assert.equal(html.includes('id="auth-email"'), false);
+  assert.equal(html.includes('id="auth-pass"'), false);
+  assert.equal(html.includes('auth-email'), false);
+  assert.equal(html.includes('auth-pass'), false);
   assert.equal(html.includes('signInWithPassword'), false);
   assert.equal(html.includes('get_user_role'), false);
   assert.equal(html.includes('supabase-js'), false);

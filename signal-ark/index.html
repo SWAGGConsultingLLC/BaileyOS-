@@ -280,6 +280,7 @@ body{background:var(--dark);font-family:'Rajdhani',sans-serif;color:var(--cyan);
 .form-textarea{resize:vertical;min-height:70px;}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 .form-submit{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:3px;background:linear-gradient(90deg,var(--cyan),var(--gold));color:var(--dark);border:none;padding:11px 24px;cursor:pointer;width:100%;font-weight:700;margin-top:6px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);transition:all .2s;}
+a.form-submit{display:block;text-align:center;text-decoration:none;}
 .form-submit:hover{box-shadow:var(--glow-cyan);}
 
 /* MISC */
@@ -457,8 +458,7 @@ a.home:hover{background:rgba(0,245,255,.12);}
       <div class="profile-panel open auth-panel" id="auth-panel">
         <div class="modal-title" id="auth-title">◈ STEWARD SIGN-IN</div>
         <form id="auth-form" autocomplete="off" onsubmit="event.preventDefault();signIn()">
-          <div class="form-group"><label class="form-label" for="auth-email">Email</label><input type="email" class="form-input" id="auth-email" autocomplete="off"></div>
-          <div class="form-group"><label class="form-label" for="auth-pass">Password</label><input type="password" class="form-input" id="auth-pass" autocomplete="off"></div>
+          <a class="form-submit" id="auth-linkedin" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Continue with LinkedIn</a>
           <button type="submit" class="form-submit" id="auth-submit">⊕ SIGN IN TO ARK</button>
         </form>
         <div class="auth-msg" id="auth-msg" role="status" aria-live="polite">Beneficiary records are private. Sign in as an owner or steward to view them.</div>
@@ -1033,10 +1033,6 @@ function applySession(){
   setAuthMsg('Beneficiary records are private. Sign in as an owner or steward to view them.');
 }
 function signIn(){
-  const email=document.getElementById('auth-email');
-  const pass=document.getElementById('auth-pass');
-  if(email) email.value='';
-  if(pass) pass.value='';
   window.location.assign(GATE_ARK);
 }
 function signOut(){
