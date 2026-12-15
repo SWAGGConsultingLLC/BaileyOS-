@@ -326,7 +326,6 @@ a.home:hover{background:rgba(0,245,255,.12);}
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}
 }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 </head>
 <body>
 <a class="home" href="../">Home</a>
@@ -457,9 +456,9 @@ a.home:hover{background:rgba(0,245,255,.12);}
       <!-- SIGN-IN (beneficiary data is only shown to signed-in owners/stewards) -->
       <div class="profile-panel open auth-panel" id="auth-panel">
         <div class="modal-title" id="auth-title">◈ STEWARD SIGN-IN</div>
-        <form id="auth-form" onsubmit="event.preventDefault();signIn()">
-          <div class="form-group"><label class="form-label" for="auth-email">Email</label><input type="email" class="form-input" id="auth-email" autocomplete="username" required></div>
-          <div class="form-group"><label class="form-label" for="auth-pass">Password</label><input type="password" class="form-input" id="auth-pass" autocomplete="current-password" required></div>
+        <form id="auth-form" autocomplete="off" onsubmit="event.preventDefault();signIn()">
+          <div class="form-group"><label class="form-label" for="auth-email">Email</label><input type="email" class="form-input" id="auth-email" autocomplete="off"></div>
+          <div class="form-group"><label class="form-label" for="auth-pass">Password</label><input type="password" class="form-input" id="auth-pass" autocomplete="off"></div>
           <button type="submit" class="form-submit" id="auth-submit">⊕ SIGN IN TO ARK</button>
         </form>
         <div class="auth-msg" id="auth-msg" role="status" aria-live="polite">Beneficiary records are private. Sign in as an owner or steward to view them.</div>
@@ -867,8 +866,8 @@ Object.entries(CANON).forEach(([key,book]) => {
 // ═══════════════════════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════════════════════
-// Beneficiaries now live in Supabase (table public.ark_beneficiaries, owner/steward only).
-// Older copies saved in this browser are read only for the one-time import offer.
+// Beneficiary records are private. This page does not sign anyone in.
+// Older copies saved in this browser stay on this browser. They are not uploaded.
 function readLocalBene(){ try { const d=JSON.parse(localStorage.getItem('ark_bene_v2')||'[]'); return Array.isArray(d)?d.filter(b=>b&&typeof b==='object'&&b.name!=null):[]; } catch(e){ console.warn('Saved ARK data unreadable',e); return []; } }
 let beneficiaries = [];
 let apiKeys = { grok:'', gemini:'', github:'', claude:'' };
@@ -989,14 +988,14 @@ document.getElementById('bible-search').addEventListener('keydown', e => { if(e.
 // ═══════════════════════════════════════════════════════
 // BENEFICIARIES
 // ═══════════════════════════════════════════════════════
-// ── SUPABASE (publishable key only — safe to ship in a web page; access is enforced by row-level security) ──
-const SUPABASE_URL='https://aklxxrmytplbrjqunkpg.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY='sb_publishable_M7GdgSJ3lyCo1AhF7QJWaw_UNa4330z';
+// The suite gate is the only sign-in. This page does not collect a password or grant a role.
+const GATE_ARK='https://baileyos-app.vercel.app/gate?next=/signal-ark';
+const GATE_STEWARD='https://baileyos-app.vercel.app/gate?next=/signal-ark/steward';
 const BENE_TABLE='ark_beneficiaries';
 const VALID_STATES=['blue','teal','purple','green'];
-const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY):null;
+const sb=null;
 let authUser=null, authRole='';
-const canEdit=()=>!!authUser&&(authRole==='owner'||authRole==='steward');
+const canEdit=()=>false;
 
 function rowToBene(r){ return { id:r.id, name:r.name, state:VALID_STATES.includes(r.state)?r.state:'blue', archetype:r.archetype||'', custom:r.custom||'', notes:r.notes||'', profile:r.profile||{}, added:r.created_at, updated:r.updated_at, history:Array.isArray(r.history)?r.history:[] }; }
 function cleanBene(b){
@@ -1016,45 +1015,36 @@ function setSecureVisible(on){
 }
 function requireEdit(){
   if(canEdit()) return true;
-  document.querySelector('.tab-btn[data-tab=dashboard]').click();
   showToast('⚠ SIGN IN AS OWNER / STEWARD');
+  window.location.assign(GATE_STEWARD);
   return false;
 }
 async function loadBene(){
+  if(!sb){ beneficiaries=[]; renderAll(); return; }
   const { data, error } = await sb.from(BENE_TABLE).select('*').order('created_at',{ascending:false});
   if(error){ showToast('⚠ LOAD FAILED'); console.warn(error.message); return; }
   beneficiaries=(data||[]).map(rowToBene); renderAll();
 }
-async function applySession(session){
-  authUser=session?session.user:null; authRole='';
-  if(authUser){
-    const { data, error } = await sb.rpc('get_user_role',{ p_uid: authUser.id });
-    authRole=error?'':(data||'');
-  }
-  if(canEdit()){
-    document.getElementById('auth-who').textContent='◈ '+authUser.email+' · '+authRole.toUpperCase();
-    setSecureVisible(true); await loadBene(); offerLocalImport();
-  } else {
-    beneficiaries=[]; renderAll(); setSecureVisible(false); closeProfile(); document.getElementById('auth-who').textContent='';
-    if(authUser) setAuthMsg('Signed in as '+authUser.email+', but this account has no owner or steward role yet. Ask the ARK owner to add you.');
-    else if(!sb) setAuthMsg('Secure storage could not load (offline?). Beneficiary data is unavailable.');
-  }
+function applySession(){
+  authUser=null; authRole='';
+  beneficiaries=[]; renderAll(); setSecureVisible(false); closeProfile();
+  const who=document.getElementById('auth-who');
+  if(who) who.textContent='';
+  setAuthMsg('Beneficiary records are private. Sign in as an owner or steward to view them.');
 }
-async function signIn(){
-  if(!sb){ setAuthMsg('Secure storage could not load (offline?).'); return; }
-  const email=document.getElementById('auth-email').value.trim(), password=document.getElementById('auth-pass').value;
-  if(!email||!password){ setAuthMsg('Enter your email and password.'); return; }
-  const btn=document.getElementById('auth-submit'); btn.disabled=true; setAuthMsg('Verifying signal…');
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  btn.disabled=false; document.getElementById('auth-pass').value='';
-  if(error){ setAuthMsg('Sign-in failed: '+error.message); return; }
-  await applySession(data.session); showToast('✓ SIGNED IN');
+function signIn(){
+  const email=document.getElementById('auth-email');
+  const pass=document.getElementById('auth-pass');
+  if(email) email.value='';
+  if(pass) pass.value='';
+  window.location.assign(GATE_ARK);
 }
-async function signOut(){
-  if(sb) await sb.auth.signOut();
-  await applySession(null); setAuthMsg('Signed out. Beneficiary records are hidden.'); showToast('⏻ SIGNED OUT');
+function signOut(){
+  applySession();
+  showToast('⏻ SIGNED OUT');
 }
 async function insertBenes(list){
+  if(!sb) throw new Error('Beneficiary records open through the suite gate.');
   const rows=list.map(cleanBene).filter(Boolean);
   for(let i=0;i<rows.length;i+=200){
     const { error } = await sb.from(BENE_TABLE).insert(rows.slice(i,i+200));
@@ -1063,6 +1053,7 @@ async function insertBenes(list){
   return rows.length;
 }
 async function offerLocalImport(){
+  if(!sb) return;
   const local=readLocalBene();
   if(!local.length||localStorage.getItem('ark_local_import_offered')) return;
   localStorage.setItem('ark_local_import_offered','1');
@@ -1730,10 +1721,7 @@ for(let i=0;i<70;i++){const s=document.createElement('div');s.className='star';s
 // Init
 renderAll();
 setSecureVisible(false);
-if(sb){
-  sb.auth.getSession().then(({data})=>applySession(data.session)).catch(()=>applySession(null));
-  sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_OUT'&&authUser) applySession(null); });
-} else { setAuthMsg('Secure storage could not load (offline?). Beneficiary data is unavailable.'); }
+applySession();
 renderCanon('ps81');
 initOracles();
 </script>

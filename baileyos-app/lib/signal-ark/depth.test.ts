@@ -97,6 +97,21 @@ test('Brittany and Artem are not stewards by name', () => {
   );
 });
 
+test('the public Signal Ark sign-in opens the suite gate and does not keep a page password login', () => {
+  const html = readFileSync(new URL('../../../signal-ark/index.html', import.meta.url), 'utf8');
+  assert.match(html, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/signal-ark(?!\/)/);
+  assert.match(html, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/signal-ark\/steward/);
+  assert.match(html, /SIGN IN TO ARK/);
+  assert.match(html, /SIGN IN AS OWNER \/ STEWARD/);
+  assert.equal(html.includes('signInWithPassword'), false);
+  assert.equal(html.includes('get_user_role'), false);
+  assert.equal(html.includes('supabase-js'), false);
+  assert.equal(html.includes('aklxxrmytplbrjqunkpg'), false);
+  assert.equal(html.includes('sb_publishable'), false);
+  assert.equal(html.includes('email ==='), false);
+  assert.equal(/\bproof\b/.test(html), false);
+});
+
 test('Signal Ark keeps its page and only appends the depth script', () => {
   const original = readFileSync(new URL('../../../signal-ark/index.html', import.meta.url), 'utf8');
   const copy = readFileSync(new URL('../../data/signal-ark/page.html', import.meta.url), 'utf8');
