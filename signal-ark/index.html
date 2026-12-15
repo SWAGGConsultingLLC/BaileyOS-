@@ -457,9 +457,8 @@ a.home:hover{background:rgba(0,245,255,.12);}
       <!-- SIGN-IN (beneficiary data is only shown to signed-in owners/stewards) -->
       <div class="profile-panel open auth-panel" id="auth-panel">
         <div class="modal-title" id="auth-title">◈ STEWARD SIGN-IN</div>
-        <form id="auth-form" autocomplete="off" onsubmit="event.preventDefault();signIn()">
+        <form id="auth-form" autocomplete="off">
           <a class="form-submit" id="auth-linkedin" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Continue with LinkedIn</a>
-          <button type="submit" class="form-submit" id="auth-submit">⊕ SIGN IN TO ARK</button>
         </form>
         <div class="auth-msg" id="auth-msg" role="status" aria-live="polite">Beneficiary records are private. Sign in as an owner or steward to view them.</div>
       </div>
@@ -989,7 +988,6 @@ document.getElementById('bible-search').addEventListener('keydown', e => { if(e.
 // BENEFICIARIES
 // ═══════════════════════════════════════════════════════
 // The suite gate is the only sign-in. This page does not collect a password or grant a role.
-const GATE_ARK='https://baileyos-app.vercel.app/gate?next=/signal-ark';
 const GATE_STEWARD='https://baileyos-app.vercel.app/gate?next=/signal-ark/steward';
 const BENE_TABLE='ark_beneficiaries';
 const VALID_STATES=['blue','teal','purple','green'];
@@ -1031,9 +1029,6 @@ function applySession(){
   const who=document.getElementById('auth-who');
   if(who) who.textContent='';
   setAuthMsg('Beneficiary records are private. Sign in as an owner or steward to view them.');
-}
-function signIn(){
-  window.location.assign(GATE_ARK);
 }
 function signOut(){
   applySession();
