@@ -41,6 +41,7 @@ const SESSION_PREFIXES = [
   '/api/data-nest',
   '/api/landing-stone',
   '/api/steward',
+  '/api/signal-ark',
   '/api/gate/oasis',
 ];
 
