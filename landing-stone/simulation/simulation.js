@@ -1361,14 +1361,6 @@ function mount() {
   $("demo").addEventListener("click", () => setDemo(!demoOn()));
   $("export-json").addEventListener("click", () => exportNow("json"));
   $("export-text").addEventListener("click", () => exportNow("text"));
-  fetch("/api/landing-stone/slots", { cache: "no-store" })
-    .then((res) => (res.ok ? res.json() : null))
-    .then((data) => {
-      if (!data || !Array.isArray(data.slots)) return;
-      ui.slotStatus = data.slots;
-      if (ui.phase !== "running") paint();
-    })
-    .catch(() => {});
   paint();
 }
 
