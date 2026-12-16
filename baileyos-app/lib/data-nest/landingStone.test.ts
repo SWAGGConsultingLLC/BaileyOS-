@@ -35,7 +35,14 @@ test('the Landing Stone page starts pending and the two copies match', () => {
   assert.match(repo, /Feed Health/);
   assert.match(repo, /Chain Integrity/);
   assert.match(repo, /id="lock">PENDING/);
-  assert.match(repo, /\/api\/data-nest\/continuity/);
+  assert.match(repo, /Live lights open after sign-in/);
+  assert.match(repo, /Continue with LinkedIn/);
+  assert.match(repo, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/landing-stone/);
+  assert.equal(repo.includes('/api/data-nest/continuity'), false);
+  assert.equal(repo.includes('/api/landing-stone/slots'), false);
+  assert.equal(repo.includes('fetch('), false);
+  assert.equal(repo.toLowerCase().includes('proof'), false);
+  assert.equal(/\bSAFE\b/.test(repo), false);
   assert.match(repo, /\/landing-stone\/prototype/);
 });
 
@@ -48,9 +55,14 @@ test('the prototype gathers the live record and does not invent a clearance', ()
   assert.match(repo, /Personal context stays on this device/);
   assert.match(repo, /\/landing-stone/);
   assert.match(repo, /\/data-nest/);
-  assert.match(repo, /\/api\/data-nest\/continuity/);
-  assert.match(repo, /\/api\/landing-stone\/slots/);
-  assert.match(repo, /\/api\/data-nest\/validate/);
+  assert.match(repo, /Live lights open after sign-in/);
+  assert.match(repo, /Continue with LinkedIn/);
+  assert.match(repo, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/landing-stone\/prototype/);
+  assert.equal(repo.includes('/api/data-nest/continuity'), false);
+  assert.equal(repo.includes('/api/landing-stone/slots'), false);
+  assert.equal(repo.includes('/api/data-nest/validate'), false);
+  assert.equal(repo.includes('geolocation'), false);
+  assert.equal(repo.includes('fetch('), false);
   assert.match(repo, /National Weather Service/);
   assert.match(repo, /USGS/);
   assert.match(repo, /CoTrip/);
@@ -58,4 +70,12 @@ test('the prototype gathers the live record and does not invent a clearance', ()
   assert.equal(repo.toLowerCase().includes('proof'), false);
   assert.equal(/\bSAFE\b/.test(repo), false);
   assert.match(served, /not an all-clear/);
+});
+
+test('the simulation keeps the open oracle and does not call the gated slot route', () => {
+  const src = fs.readFileSync(path.join(root, 'landing-stone/simulation/simulation.js'), 'utf8');
+  assert.match(src, /\/api\/oracle/);
+  assert.equal(src.includes('/api/landing-stone/slots'), false);
+  assert.equal(src.toLowerCase().includes('proof'), false);
+  assert.equal(/\bSAFE\b/.test(src), false);
 });
