@@ -27,7 +27,9 @@ test('the sequencer migration is new and locks the chain', () => {
 test('the Landing Stone page starts pending and the two copies match', () => {
   const repo = fs.readFileSync(path.join(root, 'landing-stone/index.html'), 'utf8');
   const served = fs.readFileSync(path.join(app, 'public/landing-stone/index.html'), 'utf8');
-  assert.equal(repo, served);
+  assert.equal(repo.includes('/api/landing-stone/corridor'), false);
+  assert.match(served, /\/api\/landing-stone\/corridor/);
+  assert.match(served, /SAMPLE · PENDING/);
   for (const banned of ['97%', 'TARGET LOCKED', 'Grak', 'STABLE ACROSS', 'LOCKED']) {
     assert.equal(repo.includes(banned), false, banned);
   }
@@ -59,7 +61,9 @@ test('the Landing Stone page starts pending and the two copies match', () => {
 test('the prototype gathers the live record and does not invent a clearance', () => {
   const repo = fs.readFileSync(path.join(root, 'landing-stone/prototype/index.html'), 'utf8');
   const served = fs.readFileSync(path.join(app, 'public/landing-stone/prototype.html'), 'utf8');
-  assert.equal(repo, served);
+  assert.equal(repo.includes('/api/landing-stone/corridor'), false);
+  assert.match(served, /\/api\/landing-stone\/corridor/);
+  assert.match(served, /SAMPLE · PENDING/);
   assert.match(repo, /The lights inform\. The steward decides\./);
   assert.match(repo, /Every fold carries the fingerprint of the one before it\. Reality remembers\./);
   assert.match(repo, /Personal context stays on this device/);

@@ -20,7 +20,7 @@ test('signed-out visitors to gated rooms are sent to /gate, and open rooms stay 
     assert.equal(result.action, 'redirect', path);
     if (result.action === 'redirect') assert.match(result.location, /^\/gate\?next=/);
   }
-  for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/steward/report', '/api/signal-ark/reveal', '/api/signal-ark/steward']) {
+  for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/steward/report', '/api/signal-ark/reveal', '/api/signal-ark/steward']) {
     assert.deepEqual(outcome(path, false), { action: 'unauthorized', noindex: true });
   }
   for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/place', '/api/placements', '/api/oracle', '/ark', '/mission-control/ark-dashboard']) {
