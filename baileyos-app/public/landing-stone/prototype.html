@@ -61,14 +61,14 @@ button {
   <p class="note">SAMPLE only. This page does not invent alerts, votes, or a witness.</p>
   <nav class="corridor" aria-label="Linear corridor">
     <ol>
-      <li><a href="/canon/">81 Canon deep link</a></li>
-      <li><a href="/signal-ark">Signal Ark</a></li>
-      <li aria-current="step">Landing Stone<span class="mark">SAMPLE · PENDING</span></li>
-      <li>Type Check<span class="mark">PENDING</span></li>
-      <li>Replay Validation<span class="mark">PENDING</span></li>
-      <li>Witness Log<span class="mark">PENDING</span></li>
-      <li>Independent Verification<span class="mark">PENDING</span></li>
-      <li>Steward Review<span class="mark">PENDING</span></li>
+      <li data-step="canon"><a href="/canon/">81 Canon deep link</a><span class="mark">linked</span></li>
+      <li data-step="signal-ark"><a href="/signal-ark">Signal Ark</a><span class="mark">linked</span></li>
+      <li data-step="landing-stone" aria-current="step">Landing Stone<span class="mark">SAMPLE · PENDING</span></li>
+      <li data-step="type-check">Type Check<span class="mark">PENDING</span></li>
+      <li data-step="replay-validation">Replay Validation<span class="mark">PENDING</span></li>
+      <li data-step="witness-log">Witness Log<span class="mark">PENDING</span></li>
+      <li data-step="independent-verification">Independent Verification<span class="mark">PENDING</span></li>
+      <li data-step="steward-review">Steward Review<span class="mark">PENDING</span></li>
     </ol>
     <p class="note">Sign-in does not activate this step, mark consensus, or authorize a live write. NO ACTIVE VETO is not shown here and is not a decision. Steward Review is the only step where anything is decided.</p>
   </nav>
@@ -127,5 +127,25 @@ button {
     <div id="feeds"></div>
   </section>
 </main>
+<script>
+(function () {
+  fetch('/api/landing-stone/corridor', { cache: 'no-store', headers: { accept: 'application/json' } })
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (body) {
+      if (!body || !Array.isArray(body.steps)) return;
+      body.steps.forEach(function (step) {
+        if (!step || typeof step.id !== 'string' || typeof step.mark !== 'string') return;
+        if (!/^[a-z-]+$/.test(step.id)) return;
+        var node = document.querySelector('[data-step="' + step.id + '"] .mark');
+        if (node) node.textContent = step.mark;
+        if (step.id === 'landing-stone' && step.mark === 'LIVE · PENDING' && typeof step.reason === 'string') {
+          var line = document.getElementById('lock-line');
+          if (line) line.textContent = 'LIVE · PENDING — ' + step.reason;
+        }
+      });
+    })
+    .catch(function () {});
+})();
+</script>
 </body>
 </html>
