@@ -26,6 +26,9 @@ jobs:
       # The Next.js app lives in this repo for Vercel. It is not part of the static site.
       - name: Leave the Next.js app out of the Pages site
         run: rm -rf baileyos-app
+      # The SQL design doc is kept in the repository but is not part of the public site.
+      - name: Leave the Supabase SQL file out of the Pages site
+        run: rm -rf supabase
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
