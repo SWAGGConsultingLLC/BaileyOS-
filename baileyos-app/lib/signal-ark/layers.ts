@@ -3,8 +3,8 @@ import { ARCHIVE_NOT_CONNECTED, ARCHIVE_NOT_TIED, DEFAULT_LAYERS, DEPTHS, type D
 
 export const LAYER_TABLE = 'signal_ark_layers';
 export const LAYER_LOG_TABLE = 'signal_ark_layer_log';
-export const MIGRATION_FILE = '20261215170000_signal_ark_depth_layers.sql';
-export const NOT_CONNECTED_NOTE = 'Layer controls are not connected. The migration is waiting on approval. Nothing was saved.';
+export const MIGRATION_FILE = '20261215163125_signal_ark_depth_layers.sql';
+export const NOT_CONNECTED_NOTE = 'Layer controls are not connected. The migration is applied. Nothing was saved.';
 
 const RETENTION_MS = 28 * 24 * 60 * 60 * 1000;
 

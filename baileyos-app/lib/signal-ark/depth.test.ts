@@ -149,7 +149,7 @@ test('the steward panel reads the server grant and does not grant by name or ema
   const route = readFileSync(new URL('../../app/api/signal-ark/steward/route.ts', import.meta.url), 'utf8');
   const page = readFileSync(new URL('../../app/signal-ark/steward/page.tsx', import.meta.url), 'utf8');
   const htmlRoute = readFileSync(new URL('../../app/signal-ark/route.ts', import.meta.url), 'utf8');
-  const migration = readFileSync(new URL('../../supabase/migrations/20261215170000_signal_ark_depth_layers.sql', import.meta.url), 'utf8');
+  const migration = readFileSync(new URL('../../supabase/migrations/20261215163125_signal_ark_depth_layers.sql', import.meta.url), 'utf8');
   assert.match(route, /stewardDepthAccess/);
   assert.match(route, /readStewardGrant/);
   assert.match(page, /Steward only/);
@@ -171,7 +171,7 @@ test('the panel shows real inquiry evidence and the not-connected archive', () =
   const reveal = revealAtDepth(scan, 'tied');
   const report: PanelReport = {
     connected: false,
-    migration: '20261215170000_signal_ark_depth_layers.sql',
+    migration: '20261215163125_signal_ark_depth_layers.sql',
     notice: NOT_CONNECTED_NOTE,
     places: { surface: 'Four Signals, after the ark is open', opened: 'Dashboard', canon: '81 Canon tab', tied: 'AI Agents tab' },
     layers: DEFAULT_LAYERS.map(layer => ({ ...layer })),
@@ -195,7 +195,7 @@ test('the panel shows real inquiry evidence and the not-connected archive', () =
   assert.match(html, /372 lines/);
   assert.match(html, /Sirach/);
   assert.match(html, /not connected/);
-  assert.match(html, /20261215170000_signal_ark_depth_layers\.sql/);
+  assert.match(html, /20261215163125_signal_ark_depth_layers\.sql/);
   assert.doesNotMatch(html, /\bproof\b|tamper-proof|\bSAFE\b/);
   const denied = renderToStaticMarkup(createElement(StewardPanel, {
     message: 'Steward only',

@@ -77,7 +77,7 @@ export function StewardPanel(props: {
             <button type="button" className="mt-4 inline-flex min-h-12 items-center rounded-full bg-white px-4 font-semibold text-black disabled:opacity-50" onClick={onSave} disabled={saving || draft.length === 0}>
               {saving ? 'Saving' : 'Save layer controls'}
             </button>
-            <p className="mt-3 text-sm text-gray-400">Migration waiting on approval: {report.migration}</p>
+            <p className="mt-3 text-sm text-gray-400">Migration applied: {report.migration}</p>
           </section>
           <section aria-labelledby="inquiries">
             <h2 id="inquiries" className="text-xl font-semibold text-white">Inquiries</h2>
