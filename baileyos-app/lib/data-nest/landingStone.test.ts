@@ -35,9 +35,19 @@ test('the Landing Stone page starts pending and the two copies match', () => {
   assert.match(repo, /Feed Health/);
   assert.match(repo, /Chain Integrity/);
   assert.match(repo, /id="lock">PENDING/);
-  assert.match(repo, /Live lights open after sign-in/);
-  assert.match(repo, /Continue with LinkedIn/);
-  assert.match(repo, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/landing-stone/);
+  assert.match(repo, /SAMPLE · PENDING/);
+  assert.equal(repo.includes('Sign in to light'), false);
+  assert.equal(repo.includes('Continue with LinkedIn'), false);
+  const corridor = repo.slice(repo.indexOf('aria-label="Linear corridor"'));
+  const steps = ['81 Canon deep link', 'Signal Ark', 'Landing Stone', 'Type Check', 'Replay Validation', 'Witness Log', 'Independent Verification', 'Steward Review'];
+  let at = -1;
+  for (const step of steps) {
+    const next = corridor.indexOf(step);
+    assert.ok(next > at, step);
+    at = next;
+  }
+  assert.match(repo, /Steward Review is the only step where anything is decided/);
+  assert.match(repo, /NO ACTIVE VETO/);
   assert.equal(repo.includes('/api/data-nest/continuity'), false);
   assert.equal(repo.includes('/api/landing-stone/slots'), false);
   assert.equal(repo.includes('fetch('), false);
@@ -55,9 +65,19 @@ test('the prototype gathers the live record and does not invent a clearance', ()
   assert.match(repo, /Personal context stays on this device/);
   assert.match(repo, /\/landing-stone/);
   assert.match(repo, /\/data-nest/);
-  assert.match(repo, /Live lights open after sign-in/);
-  assert.match(repo, /Continue with LinkedIn/);
-  assert.match(repo, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/landing-stone\/prototype/);
+  assert.match(repo, /SAMPLE · PENDING/);
+  assert.equal(repo.includes('Sign in to light'), false);
+  assert.equal(repo.includes('Continue with LinkedIn'), false);
+  const corridor = repo.slice(repo.indexOf('aria-label="Linear corridor"'));
+  const steps = ['81 Canon deep link', 'Signal Ark', 'Landing Stone', 'Type Check', 'Replay Validation', 'Witness Log', 'Independent Verification', 'Steward Review'];
+  let at = -1;
+  for (const step of steps) {
+    const next = corridor.indexOf(step);
+    assert.ok(next > at, step);
+    at = next;
+  }
+  assert.match(repo, /Steward Review is the only step where anything is decided/);
+  assert.match(repo, /NO ACTIVE VETO/);
   assert.equal(repo.includes('/api/data-nest/continuity'), false);
   assert.equal(repo.includes('/api/landing-stone/slots'), false);
   assert.equal(repo.includes('/api/data-nest/validate'), false);
