@@ -4,8 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Landing Stone prototype</title>
-<meta name="description" content="One page for the live Landing Stone record. The lights inform. The steward decides.">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+<meta name="description" content="One page for the sample Landing Stone record. The lights inform. The steward decides.">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
@@ -48,49 +47,31 @@ button {
 .state { font-weight: 700; letter-spacing: 0.04em; }
 .note { color: #d9c7a4; margin-top: 0.4rem; }
 .light-row { opacity: .72; }
-a.light-door{
-  display:inline-block;
-  margin:0.35rem 0 0.7rem;
-  text-decoration:none;
-  font-family:'Orbitron',monospace;
-  font-size:10px;
-  letter-spacing:2px;
-  background:linear-gradient(90deg,#00f5ff,#ffd700);
-  color:#050810;
-  padding:8px 14px;
-  font-weight:700;
-  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
-}
-a.light-door:hover{color:#050810;text-decoration:none;}
-a.light-door:focus-visible{outline:2px solid #ffd700;outline-offset:3px;}
-a.gate-door{
-  display:block;
-  text-align:center;
-  text-decoration:none;
-  font-family:'Orbitron',monospace;
-  font-size:10px;
-  letter-spacing:3px;
-  background:linear-gradient(90deg,#00f5ff,#ffd700);
-  color:#050810;
-  padding:11px 24px;
-  width:100%;
-  font-weight:700;
-  margin-top:0.9rem;
-  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
-}
-a.gate-door:hover{
-  color:#050810;
-  text-decoration:none;
-  box-shadow:0 0 10px #00f5ff,0 0 30px rgba(0,245,255,0.4);
-}
-a.gate-door:focus-visible{ outline:2px solid #ffd700; outline-offset:3px; }
+.corridor ol{display:flex;flex-wrap:wrap;gap:0.35rem;list-style:none;padding:0;margin:0.6rem 0 0;}
+.corridor li{border:1px solid rgba(201,148,58,0.45);padding:0.28rem 0.4rem;font-family:ui-monospace,monospace;font-size:0.72rem;line-height:1.35;}
+.corridor li[aria-current="step"]{color:#fff;border-color:#C9943A;}
+.corridor .mark{display:block;opacity:.75;}
+.corridor p{margin-top:0.55rem;}
 </style>
 </head>
 <body>
 <main>
   <p class="kicker">LANDING STONE · PROTOTYPE</p>
-  <h1>One page for the live record</h1>
-  <p class="note">Live lights open after sign-in. This page does not invent alerts, votes, or a witness.</p>
+  <h1>One page for the sample record</h1>
+  <p class="note">SAMPLE only. This page does not invent alerts, votes, or a witness.</p>
+  <nav class="corridor" aria-label="Linear corridor">
+    <ol>
+      <li><a href="/canon/">81 Canon deep link</a></li>
+      <li><a href="/signal-ark">Signal Ark</a></li>
+      <li aria-current="step">Landing Stone<span class="mark">SAMPLE · PENDING</span></li>
+      <li>Type Check<span class="mark">PENDING</span></li>
+      <li>Replay Validation<span class="mark">PENDING</span></li>
+      <li>Witness Log<span class="mark">PENDING</span></li>
+      <li>Independent Verification<span class="mark">PENDING</span></li>
+      <li>Steward Review<span class="mark">PENDING</span></li>
+    </ol>
+    <p class="note">Sign-in does not activate this step, mark consensus, or authorize a live write. NO ACTIVE VETO is not shown here and is not a decision. Steward Review is the only step where anything is decided.</p>
+  </nav>
   <nav class="nav" aria-label="Existing pages">
     <a href="/landing-stone">Landing Stone lights</a>
     <a href="/landing-stone/cockpit">Steward cockpit</a>
@@ -118,21 +99,17 @@ a.gate-door:focus-visible{ outline:2px solid #ffd700; outline-offset:3px; }
   <section class="card" aria-live="polite">
     <h2>Lights and the outside witness</h2>
     <p id="lock" class="state">PENDING</p>
-    <p id="lock-line">Live lights open after sign-in</p>
+    <p id="lock-line">SAMPLE · PENDING</p>
     <div id="lights">
-      <p class="row light-row">Consensus: PENDING — Live lights open after sign-in</p>
-      <a class="light-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone">Sign in to light this</a>
-      <p class="row light-row">Feed Health: PENDING — Live lights open after sign-in</p>
-      <a class="light-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone">Sign in to light this</a>
-      <p class="row light-row">Chain Integrity: PENDING — Live lights open after sign-in</p>
-      <a class="light-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone">Sign in to light this</a>
+      <p class="row light-row">Consensus: SAMPLE · PENDING</p>
+      <p class="row light-row">Feed Health: SAMPLE · PENDING</p>
+      <p class="row light-row">Chain Integrity: SAMPLE · PENDING</p>
     </div>
-    <a class="gate-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone/prototype">Continue with LinkedIn</a>
   </section>
 
   <section class="card">
     <h2>Hash chain</h2>
-    <p>The head opens after sign-in. It is not shown on this page.</p>
+    <p>The head is not shown on this sample.</p>
     <p class="hash" id="head">Head: not available</p>
     <p class="hash" id="computed">Computed: not available</p>
   </section>
@@ -140,14 +117,13 @@ a.gate-door:focus-visible{ outline:2px solid #ffd700; outline-offset:3px; }
   <section class="card">
     <h2>AI seats</h2>
     <p class="note">A missing key is not configured and does not vote. Fewer than 3 responding seats is QUORUM INCOMPLETE.</p>
-    <div id="seats"><p>Live lights open after sign-in</p></div>
+    <div id="seats"><p>SAMPLE · PENDING. No seat answers are shown.</p></div>
   </section>
 
   <section class="card">
-    <h2>Live feeds</h2>
+    <h2>Feeds</h2>
     <p>National Weather Service, USGS earthquakes, and CDOT CoTrip. An empty feed is not an all-clear.</p>
-    <a class="gate-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone/prototype">Continue with LinkedIn</a>
-    <p class="note" id="feed-note">Live lights open after sign-in</p>
+    <p class="note" id="feed-note">SAMPLE · PENDING. No feed was requested.</p>
     <div id="feeds"></div>
   </section>
 </main>
