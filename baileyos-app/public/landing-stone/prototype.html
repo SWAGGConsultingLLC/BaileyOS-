@@ -47,6 +47,22 @@ button {
 .row { padding: 0.65rem 0; border-bottom: 1px solid rgba(242, 226, 196, 0.12); }
 .state { font-weight: 700; letter-spacing: 0.04em; }
 .note { color: #d9c7a4; margin-top: 0.4rem; }
+.light-row { opacity: .72; }
+a.light-door{
+  display:inline-block;
+  margin:0.35rem 0 0.7rem;
+  text-decoration:none;
+  font-family:'Orbitron',monospace;
+  font-size:10px;
+  letter-spacing:2px;
+  background:linear-gradient(90deg,#00f5ff,#ffd700);
+  color:#050810;
+  padding:8px 14px;
+  font-weight:700;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+}
+a.light-door:hover{color:#050810;text-decoration:none;}
+a.light-door:focus-visible{outline:2px solid #ffd700;outline-offset:3px;}
 a.gate-door{
   display:block;
   text-align:center;
@@ -104,9 +120,12 @@ a.gate-door:focus-visible{ outline:2px solid #ffd700; outline-offset:3px; }
     <p id="lock" class="state">PENDING</p>
     <p id="lock-line">Live lights open after sign-in</p>
     <div id="lights">
-      <p class="row">Consensus: PENDING — Live lights open after sign-in</p>
-      <p class="row">Feed Health: PENDING — Live lights open after sign-in</p>
-      <p class="row">Chain Integrity: PENDING — Live lights open after sign-in</p>
+      <p class="row light-row">Consensus: PENDING — Live lights open after sign-in</p>
+      <a class="light-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone">Sign in to light this</a>
+      <p class="row light-row">Feed Health: PENDING — Live lights open after sign-in</p>
+      <a class="light-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone">Sign in to light this</a>
+      <p class="row light-row">Chain Integrity: PENDING — Live lights open after sign-in</p>
+      <a class="light-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone">Sign in to light this</a>
     </div>
     <a class="gate-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone/prototype">Continue with LinkedIn</a>
   </section>

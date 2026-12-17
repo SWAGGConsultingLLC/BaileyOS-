@@ -1,6 +1,8 @@
 (function () {
   var rank = { surface: 0, opened: 1, canon: 2, tied: 3 };
   var depth = 'surface';
+  var locked = document.getElementById('ark-locked');
+  if (locked) locked.hidden = true;
   var host = document.createElement('section');
   host.id = 'ark-depth';
   host.setAttribute('aria-live', 'polite');

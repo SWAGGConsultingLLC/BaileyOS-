@@ -323,6 +323,11 @@ a.form-submit{display:block;text-align:center;text-decoration:none;}
 button:focus-visible,[tabindex="0"]:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
 a.home{position:fixed;left:10px;bottom:10px;z-index:1100;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 12px;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;line-height:1;color:#00f5ff;background:rgba(5,8,16,.94);border:1px solid rgba(0,245,255,.45);text-decoration:none;}
 a.home:hover{background:rgba(0,245,255,.12);}
+.ark-locked{margin:16px 0 88px;}
+.ark-locked .agent-card{opacity:.45;cursor:default;}
+.ark-locked .agent-card:hover,.ark-locked .agent-card.selected{border-color:rgba(0,245,255,.2);background:transparent;box-shadow:none;}
+.ark-locked .agent-card:hover .agent-indicator{background:transparent;box-shadow:none;}
+.ark-locked a.api-set-btn{margin-left:auto;text-decoration:none;display:inline-block;}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}
 }
@@ -449,6 +454,24 @@ a.home:hover{background:rgba(0,245,255,.12);}
         <div class="fish-arrow">→</div>
         <div class="fish-stage" style="color:var(--green-sig)"><div class="fish-emoji">🟢</div><div class="fish-state-name">FREED</div><div class="fish-state-desc">Fed · Ps 81:16</div></div>
       </div>
+      <section class="ark-locked" id="ark-locked" aria-label="Locked depth">
+        <div class="section-title">◈ DEPTH</div>
+        <div class="agent-card">
+          <span class="agent-icon" aria-hidden="true">🔒</span>
+          <div class="agent-info"><h4>opened</h4></div>
+          <a class="api-set-btn" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Sign in to light this</a>
+        </div>
+        <div class="agent-card">
+          <span class="agent-icon" aria-hidden="true">🔒</span>
+          <div class="agent-info"><h4>canon</h4></div>
+          <a class="api-set-btn" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Sign in to light this</a>
+        </div>
+        <div class="agent-card">
+          <span class="agent-icon" aria-hidden="true">🔒</span>
+          <div class="agent-info"><h4>tied</h4></div>
+          <a class="api-set-btn" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Sign in to light this</a>
+        </div>
+      </section>
     </div>
 
     <!-- ═══ DASHBOARD ═══ -->

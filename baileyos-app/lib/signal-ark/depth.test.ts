@@ -105,6 +105,12 @@ test('the public Signal Ark sign-in opens the suite gate and does not keep a pag
   assert.equal(html.includes('SIGN IN TO ARK'), false);
   assert.equal(html.includes('function signIn'), false);
   assert.match(html, /SIGN IN AS OWNER \/ STEWARD/);
+  assert.match(html, /id="ark-locked"/);
+  assert.match(html, /<h4>opened<\/h4>/);
+  assert.match(html, /<h4>canon<\/h4>/);
+  assert.match(html, /<h4>tied<\/h4>/);
+  assert.match(html, /Sign in to light this/);
+  assert.equal(html.includes('/api/signal-ark'), false);
   assert.equal(html.includes('id="auth-email"'), false);
   assert.equal(html.includes('id="auth-pass"'), false);
   assert.equal(html.includes('auth-email'), false);
@@ -130,6 +136,7 @@ test('Signal Ark keeps its page and only appends the depth script', () => {
   assert.equal(served.includes('age_verifications'), false);
   assert.equal(served.includes('age_assertions'), false);
   assert.match(client, /\/api\/signal-ark\/reveal\?depth=/);
+  assert.match(client, /getElementById\('ark-locked'\)/);
   assert.doesNotMatch(client, /\bproof\b|tamper-proof|\bSAFE\b/);
   const extra = withDepth('<style>#puzzle-box-screen{position:fixed}</style><body></body>', 'var x = 1;');
   assert.match(extra, /#puzzle-box-screen\{position:fixed\}/);

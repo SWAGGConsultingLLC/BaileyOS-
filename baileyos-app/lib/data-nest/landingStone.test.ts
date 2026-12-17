@@ -37,6 +37,8 @@ test('the Landing Stone page starts pending and the two copies match', () => {
   assert.match(repo, /id="lock">PENDING/);
   assert.match(repo, /Live lights open after sign-in/);
   assert.match(repo, /Continue with LinkedIn/);
+  assert.match(repo, /Sign in to light this/);
+  assert.equal((repo.match(/Sign in to light this/g) || []).length, 3);
   assert.match(repo, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/landing-stone/);
   assert.equal(repo.includes('/api/data-nest/continuity'), false);
   assert.equal(repo.includes('/api/landing-stone/slots'), false);
@@ -57,6 +59,8 @@ test('the prototype gathers the live record and does not invent a clearance', ()
   assert.match(repo, /\/data-nest/);
   assert.match(repo, /Live lights open after sign-in/);
   assert.match(repo, /Continue with LinkedIn/);
+  assert.match(repo, /Sign in to light this/);
+  assert.equal((repo.match(/Sign in to light this/g) || []).length, 3);
   assert.match(repo, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/landing-stone\/prototype/);
   assert.equal(repo.includes('/api/data-nest/continuity'), false);
   assert.equal(repo.includes('/api/landing-stone/slots'), false);

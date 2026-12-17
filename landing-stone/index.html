@@ -36,7 +36,23 @@ body {
 .status .lock.lock-ANCHORED { color:#0c8; }
 .compass { font-size:3rem; margin:1.25rem 0 1rem; line-height:1; }
 .lights { text-align:left; width:100%; display:flex; flex-direction:column; gap:0.9rem; }
-.light { border-top:1px solid rgba(201,148,58,0.28); padding-top:0.7rem; }
+.light { border-top:1px solid rgba(201,148,58,0.28); padding-top:0.7rem; opacity:.72; }
+a.light-door{
+  display:inline-block;
+  margin-top:0.55rem;
+  text-align:center;
+  text-decoration:none;
+  font-family:'Orbitron',monospace;
+  font-size:10px;
+  letter-spacing:2px;
+  background:linear-gradient(90deg,#00f5ff,#ffd700);
+  color:#050810;
+  padding:8px 14px;
+  font-weight:700;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+}
+a.light-door:hover{color:#050810;text-decoration:none;box-shadow:0 0 10px #00f5ff,0 0 30px rgba(0,245,255,0.4);}
+a.light-door:focus-visible{outline:2px solid #ffd700;outline-offset:3px;}
 .light-name { font-size:0.68rem; letter-spacing:0.12em; opacity:0.8; }
 .light-state { margin-top:0.2rem; font-size:1rem; font-weight:700; letter-spacing:0.14em; }
 .light-state.state-GREEN { color:#0c8; }
@@ -116,16 +132,19 @@ a.gate-door:focus-visible{ outline:2px solid #ffd700; outline-offset:3px; }
       <div class="light-name">Consensus</div>
       <div class="light-state state-PENDING" id="consensus-state">PENDING</div>
       <p class="light-line" id="consensus-line">Live lights open after sign-in</p>
+      <a class="light-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone">Sign in to light this</a>
     </section>
     <section class="light">
       <div class="light-name">Feed Health</div>
       <div class="light-state state-PENDING" id="feed-state">PENDING</div>
       <p class="light-line" id="feed-line">Live lights open after sign-in</p>
+      <a class="light-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone">Sign in to light this</a>
     </section>
     <section class="light">
       <div class="light-name">Chain Integrity</div>
       <div class="light-state state-PENDING" id="chain-state">PENDING</div>
       <p class="light-line" id="chain-line">Live lights open after sign-in</p>
+      <a class="light-door" href="https://baileyos-app.vercel.app/gate?next=/landing-stone">Sign in to light this</a>
     </section>
   </div>
   <div class="meta">
