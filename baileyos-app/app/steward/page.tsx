@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { QuestionManager } from '@/components/steward/QuestionManager';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 import type { PublicTally, VoteOption } from '@/lib/brew/question001';
+import type { QuestionCatalogView, QuestionDraft } from '@/lib/brew/questions';
 
 type Report = {
   members: number;
@@ -10,9 +12,18 @@ type Report = {
   question: PublicTally & { prompt: string; votes: { at: string; option: VoteOption }[] };
 };
 
+function isCatalog(value: unknown): value is QuestionCatalogView {
+  if (!value || typeof value !== 'object') return false;
+  const row = value as QuestionCatalogView;
+  return typeof row.connected === 'boolean' && typeof row.activeId === 'string' && Array.isArray(row.questions);
+}
+
 export default function StewardReport() {
   const [message, setMessage] = useState('Checking access.');
   const [report, setReport] = useState<Report | null>(null);
+  const [catalog, setCatalog] = useState<QuestionCatalogView | null>(null);
+  const [formNote, setFormNote] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const client = suiteSupabase();
@@ -37,9 +48,69 @@ export default function StewardReport() {
         return;
       }
       setReport({ members: body.members, recentSignIns: body.recentSignIns, question: body.question });
+      const questions = await fetch('/api/steward/questions', { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' });
+      const catalogBody = await questions.json().catch(() => ({}));
+      if (questions.status === 403) {
+        setReport(null);
+        setCatalog(null);
+        setMessage('Steward only');
+        return;
+      }
+      if (!questions.ok || !isCatalog(catalogBody)) {
+        setFormNote(questions.status === 401 ? 'Sign in required.' : 'The questions could not be read.');
+      } else {
+        setCatalog(catalogBody);
+      }
       setMessage('');
     }).catch(() => setMessage('Sign in required.'));
   }, []);
+
+  async function sendQuestion(body: unknown) {
+    const client = suiteSupabase();
+    if (!client) {
+      setFormNote('Sign in required.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const { data } = await client.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) {
+        setFormNote('Sign in required.');
+        return;
+      }
+      const res = await fetch('/api/steward/questions', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (res.status === 403) {
+        setMessage('Steward only');
+        setReport(null);
+        setCatalog(null);
+        return;
+      }
+      if (!res.ok || !isCatalog(payload)) {
+        setFormNote(typeof payload.error === 'string' ? payload.error : 'The question could not be saved.');
+        return;
+      }
+      setCatalog(payload);
+      setFormNote(payload.saved ? 'Saved.' : '');
+    } catch {
+      setFormNote('The question could not be saved.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function onSave(question: QuestionDraft, active: boolean) {
+    void sendQuestion({ action: 'save', active, question });
+  }
+
+  function onActivate(id: string) {
+    void sendQuestion({ action: 'activate', id });
+  }
 
   return (
     <main className="mx-auto max-w-xl px-4 py-10">
@@ -65,6 +136,9 @@ export default function StewardReport() {
             </ul>
           )}
         </div>
+      )}
+      {report && (
+        <QuestionManager catalog={catalog} note={formNote} saving={saving} onSave={onSave} onActivate={onActivate} />
       )}
       <a className="mt-8 inline-flex min-h-12 items-center font-semibold text-cyan-300 underline" href="/">Back to the map</a>
     </main>

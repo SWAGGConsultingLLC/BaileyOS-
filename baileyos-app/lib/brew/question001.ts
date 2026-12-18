@@ -31,14 +31,18 @@ export function voteLabel(option: VoteOption): string {
 
 export function brewReturnPath(value: string | null): string | null {
   if (value === QUESTION_VOTE_PATH || value === CHECKIN_RETURN || value === MAP_RETURN) return value;
+  if (value && /^\/brew\/q\/\d{3}\/vote$/.test(value)) return value;
   return null;
 }
 
 export type PublicOption = { option: VoteOption; label: string; count: number; percent: number };
 export type PublicTally = { total: number; options: PublicOption[] };
 
-export function publicTally(counts: Record<VoteOption, number>): PublicTally {
-  const options = VOTE_OPTIONS.map(item => ({ ...item, count: counts[item.option] }));
+export function publicTally(
+  counts: Record<VoteOption, number>,
+  labels: readonly { option: VoteOption; label: string }[] = VOTE_OPTIONS,
+): PublicTally {
+  const options = labels.map(item => ({ option: item.option, label: item.label, count: counts[item.option] }));
   const total = options.reduce((sum, item) => sum + item.count, 0);
   return {
     total,
@@ -68,6 +72,8 @@ export type QuestionWindow = {
   opensAt: string | null;
   closesAt: string | null;
   closed: boolean;
+  status?: 'draft' | 'open' | 'closed' | null;
+  archived?: boolean;
 };
 
 export type PublicResults = PublicTally & {
@@ -105,6 +111,13 @@ export function votingClosesMessage(closesAt: string): string {
 }
 
 export function questionStatusMessage(window: QuestionWindow): string {
-  if (!window.closesAt) return '';
-  return window.closed ? closedQuestionMessage(window.closesAt) : votingClosesMessage(window.closesAt);
+  if (!window.closed) {
+    if (!window.closesAt) return '';
+    return votingClosesMessage(window.closesAt);
+  }
+  if (window.closesAt && questionIsClosed(window.closesAt)) return closedQuestionMessage(window.closesAt);
+  if (window.archived) return 'This question is archived. Final results are below.';
+  if (window.status === 'draft') return 'This question is still a draft.';
+  if (window.opensAt && !questionIsClosed(window.opensAt)) return `Voting opens ${formatQuestionDate(window.opensAt)}.`;
+  return closedQuestionMessage(window.closesAt);
 }
