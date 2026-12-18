@@ -59,7 +59,7 @@ test('the share page names the image and the open graph title', () => {
 
 test('brew pages link back to the map and the vote log is not cached', () => {
   const link = readFileSync(new URL('../../components/BackToMap.tsx', import.meta.url), 'utf8');
-  assert.match(link, /Back to map/);
+  assert.match(link, /Back to the map/);
   assert.match(link, /MAP_HOME = '\/';/);
   assert.doesNotMatch(link, /baileyos-app\.vercel\.app/);
   const pages = ['mission/page.tsx', 'q/001/page.tsx', 'q/001/vote/page.tsx', 'q/001/verify/page.tsx'];

@@ -2,8 +2,8 @@ import React from 'react';
 
 export const MAP_HOME = '/';
 
-export function BackToMap() {
+export function BackToMap({ flush = false }: { flush?: boolean }) {
   return (
-    <a className="mt-4 inline-flex min-h-12 items-center font-semibold text-cyan-300 underline" href={MAP_HOME}>Back to map</a>
+    <a className={`${flush ? '' : 'mt-4 '}flex min-h-12 w-full items-center font-semibold text-cyan-300 underline`} href={MAP_HOME}>Back to the map</a>
   );
 }

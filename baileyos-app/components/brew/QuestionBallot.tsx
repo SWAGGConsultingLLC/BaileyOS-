@@ -8,9 +8,29 @@ import { linkedInReturnInProgress, prepareSuiteHref } from '@/components/SuiteEn
 import { rememberTappedSuiteFlow } from '@/lib/suite/flow';
 import { BREW_RETURN_KEY, closedQuestionMessage, questionIsClosed, voteLabel, votingClosesMessage, type PublicResults, type PublicTally, type VoteOption } from '@/lib/brew/question001';
 import { questionPath } from '@/lib/brew/questions';
+import { BrewNav, brewTextLinkClass } from './BrewNav';
+import { ResultsBlock } from './ResultsBlock';
 
 type Mine = { option: VoteOption | null; label: string | null };
 type QuestionBody = Partial<PublicResults> & { id?: string; prompt?: string; error?: string };
+
+export type BallotInitial = {
+  prompt: string;
+  message: string;
+  closed: boolean;
+  total: number;
+  options: PublicTally['options'];
+};
+
+export function ballotInitial(question: BallotInitial): BallotInitial {
+  return {
+    prompt: question.prompt,
+    message: question.message,
+    closed: question.closed,
+    total: question.total,
+    options: question.options,
+  };
+}
 
 const LINKEDIN_VOTE = 'Voting needs a LinkedIn sign-in. These choices sign you in with LinkedIn and bring you back to this question.';
 
@@ -24,17 +44,19 @@ function applyWindow(body: QuestionBody, setClosed: (value: boolean) => void, se
   else if (closesAt) setWindowMessage(votingClosesMessage(closesAt));
 }
 
-export function QuestionBallot({ questionId }: { questionId: string }) {
-  const votePath = `${questionPath(questionId)}/vote`;
-  const [prompt, setPrompt] = useState('');
-  const [tally, setTally] = useState<PublicTally | null>(null);
+export function QuestionBallot({ questionId, initial, place = 'question' }: { questionId: string; initial?: BallotInitial; place?: 'question' | 'vote' }) {
+  const path = questionPath(questionId);
+  const votePath = `${path}/vote`;
+  const seeded = initial !== undefined;
+  const [prompt, setPrompt] = useState(initial?.prompt ?? '');
+  const [tally, setTally] = useState<PublicTally | null>(initial ? { total: initial.total, options: initial.options } : null);
   const [mine, setMine] = useState<Mine | null>(null);
   const [needsLinkedIn, setNeedsLinkedIn] = useState(true);
   const [href, setHref] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [closed, setClosed] = useState(false);
-  const [windowMessage, setWindowMessage] = useState('');
+  const [closed, setClosed] = useState(initial?.closed ?? false);
+  const [windowMessage, setWindowMessage] = useState(initial?.message ?? '');
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
@@ -43,13 +65,13 @@ export function QuestionBallot({ questionId }: { questionId: string }) {
       const body = await res.json().catch(() => ({}));
       if (cancel) return;
       if (!res.ok || typeof body.prompt !== 'string') {
-        setMissing(true);
+        if (!seeded) setMissing(true);
         return;
       }
       setPrompt(body.prompt);
       if (typeof body.total === 'number' && Array.isArray(body.options)) setTally(body);
       applyWindow(body, setClosed, setWindowMessage);
-    }).catch(() => { if (!cancel) setMissing(true); });
+    }).catch(() => { if (!cancel && !seeded) setMissing(true); });
     if (!linkedInReturnInProgress(window.location.href)) {
       prepareSuiteHref(window.location.origin + '/suite').then(ready => {
         if (!cancel && 'href' in ready) setHref(ready.href);
@@ -74,7 +96,7 @@ export function QuestionBallot({ questionId }: { questionId: string }) {
       setMine({ option: body.option ?? null, label: body.label ?? null });
     }).catch(() => { if (!cancel) setNeedsLinkedIn(true); });
     return () => { cancel = true; };
-  }, [questionId]);
+  }, [questionId, seeded]);
 
   async function choose(option: VoteOption) {
     const client = suiteSupabase();
@@ -143,27 +165,24 @@ export function QuestionBallot({ questionId }: { questionId: string }) {
       {showChoices && (
         <div className="mt-6 space-y-3">
           {options.map(item => needsLinkedIn ? (
-            <a key={item.option} href={href ?? undefined} onClick={() => { if (href) rememberTappedSuiteFlow(href); sessionStorage.setItem(BREW_RETURN_KEY, votePath); }} className={`flex min-h-12 items-center rounded-lg bg-white px-4 font-semibold text-black ${href ? '' : 'pointer-events-none opacity-60'}`}>
+            <a key={item.option} href={href ?? undefined} onClick={() => { if (href) rememberTappedSuiteFlow(href); sessionStorage.setItem(BREW_RETURN_KEY, votePath); }} className={`flex min-h-12 w-full items-center rounded-lg bg-white px-4 py-3 font-semibold text-black ${href ? '' : 'pointer-events-none opacity-60'}`}>
               {item.option}. {item.label}
             </a>
           ) : (
-            <button key={item.option} type="button" disabled={busy} onClick={() => choose(item.option)} className="flex min-h-12 w-full items-center rounded-lg bg-white px-4 text-left font-semibold text-black disabled:opacity-60">
+            <button key={item.option} type="button" disabled={busy} onClick={() => choose(item.option)} className="flex min-h-12 w-full items-center rounded-lg bg-white px-4 py-3 text-left font-semibold text-black disabled:opacity-60">
               {item.option}. {item.label}
             </button>
           ))}
         </div>
       )}
-      {tally && (
-        <section className="mt-8">
-          <h2 className="text-sm font-bold tracking-widest text-gray-400">RESULTS</h2>
-          <p className="mt-2 text-gray-200">Verified votes: {tally.total}</p>
-          <ul className="mt-2 space-y-1 text-gray-300">
-            {tally.options.map(item => <li key={item.option}>{item.option}. {item.label}: {item.count} ({item.percent}%)</li>)}
-          </ul>
-        </section>
-      )}
-      <a className="mt-8 inline-flex min-h-12 items-center font-semibold text-cyan-300 underline" href={questionPath(questionId)}>Back to the question</a>
-      <div><BackToMap /></div>
+      {tally && <ResultsBlock total={tally.total} options={tally.options} />}
+      <BrewNav>
+        {place === 'vote' && <a className={brewTextLinkClass} href={path}>Back to the question</a>}
+        {place === 'question' && <a className={brewTextLinkClass} href={`${path}/verify`}>Outside reviewers can check the vote log.</a>}
+        {questionId !== '001' && <a className={brewTextLinkClass} href="/brew/q/001">Question #001 archive</a>}
+        {place === 'question' && <a className={brewTextLinkClass} href="/brewing">Back to 360° Brewing</a>}
+        <BackToMap flush />
+      </BrewNav>
     </main>
   );
 }

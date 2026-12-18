@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { BackToMap } from '@/components/BackToMap';
 import { BrewLogo } from '@/components/BrewLogo';
+import { BrewNav, brewTextLinkClass } from '@/components/brew/BrewNav';
+import { ResultsBlock } from '@/components/brew/ResultsBlock';
 import { linkedInReturnInProgress, prepareSuiteHref } from '@/components/SuiteEntrance';
 import { rememberTappedSuiteFlow } from '@/lib/suite/flow';
 import { BREW_RETURN_KEY, QUESTION_PROMPT, QUESTION_VOTE_PATH, VOTE_OPTIONS, closedQuestionMessage, questionIsClosed, voteLabel, votingClosesMessage, type PublicResults, type PublicTally, type VoteOption } from '@/lib/brew/question001';
@@ -139,29 +141,21 @@ export default function QuestionVote() {
       {showChoices && (
         <div className="mt-6 space-y-3">
           {VOTE_OPTIONS.map(item => needsLinkedIn ? (
-            <a key={item.option} href={href ?? undefined} onClick={() => { if (href) rememberTappedSuiteFlow(href); sessionStorage.setItem(BREW_RETURN_KEY, QUESTION_VOTE_PATH); }} className={`flex min-h-12 items-center rounded-lg bg-white px-4 font-semibold text-black ${href ? '' : 'pointer-events-none opacity-60'}`}>
+            <a key={item.option} href={href ?? undefined} onClick={() => { if (href) rememberTappedSuiteFlow(href); sessionStorage.setItem(BREW_RETURN_KEY, QUESTION_VOTE_PATH); }} className={`flex min-h-12 w-full items-center rounded-lg bg-white px-4 py-3 font-semibold text-black ${href ? '' : 'pointer-events-none opacity-60'}`}>
               {item.option}. {item.label}
             </a>
           ) : (
-            <button key={item.option} type="button" disabled={busy} onClick={() => choose(item.option)} className="flex min-h-12 w-full items-center rounded-lg bg-white px-4 text-left font-semibold text-black disabled:opacity-60">
+            <button key={item.option} type="button" disabled={busy} onClick={() => choose(item.option)} className="flex min-h-12 w-full items-center rounded-lg bg-white px-4 py-3 text-left font-semibold text-black disabled:opacity-60">
               {item.option}. {item.label}
             </button>
           ))}
         </div>
       )}
-      {tally && (
-        <section className="mt-8">
-          <h2 className="text-sm font-bold tracking-widest text-gray-400">RESULTS</h2>
-          <p className="mt-2 text-gray-200">Verified votes: {tally.total}</p>
-          <ul className="mt-2 space-y-1 text-gray-300">
-            {tally.options.map(item => (
-              <li key={item.option}>{item.option}. {item.label}: {item.count} ({item.percent}%)</li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <a className="mt-8 inline-flex min-h-12 items-center font-semibold text-cyan-300 underline" href="/brew/q/001">Back to the question</a>
-      <div><BackToMap /></div>
+      {tally && <ResultsBlock total={tally.total} options={tally.options} />}
+      <BrewNav>
+        <a className={brewTextLinkClass} href="/brew/q/001">Back to the question</a>
+        <BackToMap flush />
+      </BrewNav>
     </main>
   );
 }
