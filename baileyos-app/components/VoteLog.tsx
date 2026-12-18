@@ -6,14 +6,14 @@ import type { PublicTally, VoteOption } from '@/lib/brew/question001';
 type Row = { at: string; option: VoteOption; receipt: string };
 type Log = { tally: PublicTally; votes: Row[] };
 
-export function VoteLog({ initial }: { initial: Log }) {
+export function VoteLog({ initial, src = '/api/brew/q/001/verify' }: { initial: Log; src?: string }) {
   const [log, setLog] = useState(initial);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
     let cancel = false;
     const load = () => {
-      fetch('/api/brew/q/001/verify', { cache: 'no-store' }).then(res => res.json()).then(body => {
+      fetch(src, { cache: 'no-store' }).then(res => res.json()).then(body => {
         if (cancel) return;
         if (!body?.tally || !Array.isArray(body.votes)) {
           setMessage('The vote log could not be read.');
@@ -32,7 +32,7 @@ export function VoteLog({ initial }: { initial: Log }) {
       window.removeEventListener('pageshow', onShow);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, []);
+  }, [src]);
 
   return (
     <>

@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { browserSupabase, suiteSupabase } from '@/lib/supabaseBrowser';
 import { AccountPanel } from '@/components/AccountPanel';
+import { ActiveQuestion } from '@/components/brew/ActiveQuestion';
 import { BrewLockup } from '@/components/BrewLockup';
 import { BrewLogo } from '@/components/BrewLogo';
 import { LinkedInButton } from '@/components/LinkedInButton';
@@ -202,6 +203,7 @@ export default function Home() {
       <div className="mt-2 text-sm font-bold tracking-[0.35em] text-cyanx">BAILEYOS</div>
       <h1 className="mt-3 text-4xl font-extrabold text-white">Show up. Get placed.</h1>
       <p className="mt-2 text-gray-400">BaileyOS is a community map by SWAGG Consulting. People can share roughly where they are, and they can join 360° Brewing questions. An account is optional and does not place you on the map.</p>
+      <ActiveQuestion />
       <section className="mt-5 rounded-2xl border border-gray-800 p-4" aria-labelledby="question-001-heading">
         <BrewLogo size={64} />
         <h2 id="question-001-heading" className="mt-3 text-lg font-semibold text-white">Question #001</h2>
