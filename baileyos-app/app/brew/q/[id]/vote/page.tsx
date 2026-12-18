@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
-import { QuestionBallot, ballotInitial } from '@/components/brew/QuestionBallot';
+import { QuestionBallot } from '@/components/brew/QuestionBallot';
+import { ballotInitial } from '@/lib/brew/ballot';
 import { QUESTION_ID } from '@/lib/brew/question001';
 import { readPublicQuestion } from '@/lib/brew/catalog';
 import { questionKey } from '@/lib/brew/questions';

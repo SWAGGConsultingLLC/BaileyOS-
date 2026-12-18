@@ -7,6 +7,7 @@ import { BrewLogo } from '@/components/BrewLogo';
 import { linkedInReturnInProgress, prepareSuiteHref } from '@/components/SuiteEntrance';
 import { rememberTappedSuiteFlow } from '@/lib/suite/flow';
 import { BREW_RETURN_KEY, closedQuestionMessage, questionIsClosed, voteLabel, votingClosesMessage, type PublicResults, type PublicTally, type VoteOption } from '@/lib/brew/question001';
+import type { BallotInitial } from '@/lib/brew/ballot';
 import { questionPath } from '@/lib/brew/questions';
 import { BrewNav, brewTextLinkClass } from './BrewNav';
 import { ResultsBlock } from './ResultsBlock';
@@ -14,23 +15,7 @@ import { ResultsBlock } from './ResultsBlock';
 type Mine = { option: VoteOption | null; label: string | null };
 type QuestionBody = Partial<PublicResults> & { id?: string; prompt?: string; error?: string };
 
-export type BallotInitial = {
-  prompt: string;
-  message: string;
-  closed: boolean;
-  total: number;
-  options: PublicTally['options'];
-};
-
-export function ballotInitial(question: BallotInitial): BallotInitial {
-  return {
-    prompt: question.prompt,
-    message: question.message,
-    closed: question.closed,
-    total: question.total,
-    options: question.options,
-  };
-}
+export type { BallotInitial };
 
 const LINKEDIN_VOTE = 'Voting needs a LinkedIn sign-in. These choices sign you in with LinkedIn and bring you back to this question.';
 

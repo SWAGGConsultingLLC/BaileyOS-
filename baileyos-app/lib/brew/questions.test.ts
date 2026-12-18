@@ -264,6 +264,8 @@ test('brewing links stack, and question 002 does not render as question 001', ()
   const archive = readFileSync(new URL('../../app/brew/q/001/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /questionId=\{question\.id\}/);
   assert.match(page, /readPublicQuestion/);
+  assert.match(page, /from '@\/lib\/brew\/ballot'/);
+  assert.doesNotMatch(page, /ballotInitial \} from '@\/components\/brew\/QuestionBallot'/);
   assert.doesNotMatch(page, /redirect\(['"]\/brew\/q\/001/);
   assert.match(votePage, /params\.id === QUESTION_ID\) notFound/);
   assert.match(votePage, /questionId=\{question\.id\}/);

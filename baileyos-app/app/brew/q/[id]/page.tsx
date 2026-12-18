@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { QuestionBallot, ballotInitial } from '@/components/brew/QuestionBallot';
+import { QuestionBallot } from '@/components/brew/QuestionBallot';
+import { ballotInitial } from '@/lib/brew/ballot';
 import { readPublicQuestion } from '@/lib/brew/catalog';
 import { questionKey } from '@/lib/brew/questions';
 
