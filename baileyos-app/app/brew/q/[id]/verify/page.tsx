@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { BackToMap } from '@/components/BackToMap';
 import { BrewLogo } from '@/components/BrewLogo';
+import { BrewNav, brewTextLinkClass } from '@/components/brew/BrewNav';
 import { VoteLog } from '@/components/VoteLog';
 import { readPublicQuestion } from '@/lib/brew/catalog';
 import { readVerification } from '@/lib/brew/store';
@@ -25,10 +26,10 @@ export default async function QuestionVerifyPage({ params }: { params: { id: str
       <h1 className="mt-2 text-3xl font-bold">Question #{question.id} vote log</h1>
       <p className="mt-4 text-gray-300">Each row is a time, an option, and a receipt. The receipt is a per-question hash. It does not show who voted.</p>
       {log ? <VoteLog initial={log} src={`/api/brew/q/${question.id}/verify`} /> : <p className="mt-4 text-amber-100">The vote log could not be read.</p>}
-      <div className="mt-8 flex flex-col">
-        <a className="inline-flex min-h-12 items-center font-semibold text-cyan-300 underline" href={questionPath(question.id)}>Back to the question</a>
-        <BackToMap />
-      </div>
+      <BrewNav>
+        <a className={brewTextLinkClass} href={questionPath(question.id)}>Back to the question</a>
+        <BackToMap flush />
+      </BrewNav>
     </main>
   );
 }

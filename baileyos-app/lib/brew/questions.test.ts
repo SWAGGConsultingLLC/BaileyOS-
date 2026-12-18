@@ -12,6 +12,7 @@ import {
   activationAllowed,
   cleanQuestionDraft,
   questionWindowFromRow,
+  choiceLabel,
   questionWriteAllowed,
   resolveActiveId,
   schemaMissing,
@@ -19,6 +20,8 @@ import {
   type ManagedQuestion,
   type QuestionCatalogView,
 } from './questions.ts';
+import { BrewingHomeView } from '../../components/brew/BrewingHome.tsx';
+import { QuestionBallot } from '../../components/brew/QuestionBallot.tsx';
 
 const OPEN_002 = {
   id: '002',
@@ -142,6 +145,7 @@ test('steward question routes stay behind the account grant and voting stays on 
   assert.equal(gateKind('/steward'), 'session');
   assert.equal(gateKind('/api/steward/questions'), 'session');
   assert.equal(gateKind('/api/brew/active'), 'open');
+  assert.equal(gateKind('/brew/q/002'), 'open');
   assert.equal(gateKind('/brew/q/002/vote'), 'open');
   const copy = [
     route,
@@ -150,7 +154,10 @@ test('steward question routes stay behind the account grant and voting stays on 
     catalog,
     readFileSync(new URL('../../components/steward/QuestionManager.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brewing/page.tsx', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../components/brew/BrewingHome.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../components/brew/QuestionBallot.tsx', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../app/brew/q/[id]/page.tsx', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../app/brew/q/001/page.tsx', import.meta.url), 'utf8'),
   ].join('\n');
   assert.match(copy, /Voting needs a LinkedIn sign-in/);
   assert.equal(/\bproof\b|tamper-proof|\bSAFE\b|—/.test(copy), false);
@@ -202,4 +209,73 @@ test('the steward form shows question 001 as archived and does not offer a rewri
   }));
   assert.match(offline, /The migration is not applied/);
   assert.match(offline, /disabled/);
+});
+
+const QUESTION_002 = {
+  prompt: 'When an AI agent acts on a real business or hiring decision, what must be required before it runs?',
+  message: 'Voting closes Jan 15, 2027',
+  closed: false,
+  total: 0,
+  options: [
+    { option: 'A' as const, label: 'A named human steward with Hold authority and a public record', count: 0, percent: 0 },
+    { option: 'B' as const, label: 'Automated guardrails and logs without a human checkpoint', count: 0, percent: 0 },
+    { option: 'C' as const, label: 'Abstain, record my presence only', count: 0, percent: 0 },
+  ],
+};
+
+test('brewing links stack, and question 002 does not render as question 001', () => {
+  const home = renderToStaticMarkup(createElement(BrewingHomeView, { id: '002', prompt: QUESTION_002.prompt }));
+  assert.match(home, /flex-col/);
+  assert.match(home, /href="\/brew\/q\/002"/);
+  assert.match(home, /Open Question #002/);
+  assert.match(home, /href="\/brew\/q\/001"/);
+  assert.match(home, /Question #001 archive/);
+  assert.match(home, /href="\/"/);
+  assert.match(home, /Back to the map/);
+  assert.equal(home.includes('Open Question #002Question #001 archive'), false);
+  assert.doesNotMatch(home, /inline-flex/);
+  const archivedOnly = renderToStaticMarkup(createElement(BrewingHomeView, { id: '001', prompt: 'Before any shared AI answer' }));
+  assert.equal(archivedOnly.includes('Question #001 archive'), false);
+  assert.match(archivedOnly, /Open Question #001/);
+
+  const question = renderToStaticMarkup(createElement(QuestionBallot, { questionId: '002', place: 'question', initial: QUESTION_002 }));
+  assert.match(question, /Question #002/);
+  assert.equal(question.includes(QUESTION_002.prompt), true);
+  assert.match(question, /A named human steward with Hold authority and a public record/);
+  assert.match(question, /Automated guardrails and logs without a human checkpoint/);
+  assert.match(question, /Abstain, record my presence only/);
+  assert.match(question, /Voting closes Jan 15, 2027/);
+  assert.match(question, /Voting needs a LinkedIn sign-in/);
+  assert.match(question, /Verified votes: 0/);
+  assert.match(question, /href="\/brew\/q\/002\/verify"/);
+  assert.match(question, /href="\/brew\/q\/001"/);
+  assert.match(question, /Back to 360° Brewing/);
+  assert.doesNotMatch(question, /outside auditors/);
+  assert.doesNotMatch(question, /Back to the question/);
+  assert.equal(question.includes('Open Question #002Question #001 archive'), false);
+
+  const vote = renderToStaticMarkup(createElement(QuestionBallot, { questionId: '002', place: 'vote', initial: QUESTION_002 }));
+  assert.match(vote, /href="\/brew\/q\/002"/);
+  assert.match(vote, /Back to the question/);
+  assert.doesNotMatch(vote, /href="\/brew\/q\/001\/vote"/);
+
+  const page = readFileSync(new URL('../../app/brew/q/[id]/page.tsx', import.meta.url), 'utf8');
+  const votePage = readFileSync(new URL('../../app/brew/q/[id]/vote/page.tsx', import.meta.url), 'utf8');
+  const archive = readFileSync(new URL('../../app/brew/q/001/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /questionId=\{question\.id\}/);
+  assert.match(page, /readPublicQuestion/);
+  assert.match(page, /from '@\/lib\/brew\/ballot'/);
+  assert.doesNotMatch(page, /ballotInitial \} from '@\/components\/brew\/QuestionBallot'/);
+  assert.doesNotMatch(page, /redirect\(['"]\/brew\/q\/001/);
+  assert.match(votePage, /params\.id === QUESTION_ID\) notFound/);
+  assert.match(votePage, /questionId=\{question\.id\}/);
+  assert.match(archive, /readPublicResults/);
+  assert.match(archive, /BackToMap/);
+  assert.match(archive, /QUESTION_TITLE/);
+  assert.equal(choiceLabel(QUESTION_002.options, 'A'), QUESTION_002.options[0].label);
+  assert.equal(choiceLabel(QUESTION_002.options, 'B'), QUESTION_002.options[1].label);
+  assert.notEqual(choiceLabel(QUESTION_002.options, 'A'), 'Outside review required first');
+  const voteRoute = readFileSync(new URL('../../app/api/brew/q/[id]/vote/route.ts', import.meta.url), 'utf8');
+  assert.match(voteRoute, /choiceLabel\(question\.options/);
+  assert.equal(/\bproof\b|tamper-proof|\bSAFE\b|—/.test(home + question + vote), false);
 });

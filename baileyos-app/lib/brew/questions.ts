@@ -98,6 +98,10 @@ export function questionPath(id: string): string {
   return id === QUESTION_ID ? '/brew/q/001' : `/brew/q/${id}`;
 }
 
+export function choiceLabel(options: readonly { option: string; label: string }[], option: string): string {
+  return options.find(item => item.option === option)?.label || option;
+}
+
 export function blankQuestion(): QuestionDraft {
   return { id: '', prompt: '', choiceA: '', choiceB: '', choiceC: '', opensAt: null, closesAt: null, status: 'draft' };
 }

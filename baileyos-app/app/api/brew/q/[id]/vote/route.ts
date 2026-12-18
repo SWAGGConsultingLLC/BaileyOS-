@@ -1,5 +1,6 @@
-import { voteLabel, voteOption } from '@/lib/brew/question001';
+import { voteOption } from '@/lib/brew/question001';
 import { readPublicQuestion } from '@/lib/brew/catalog';
+import { choiceLabel } from '@/lib/brew/questions';
 import { QuestionClosedError, readOwnVote, recordVote, subjectIsVerified } from '@/lib/brew/store';
 import { fetchSuiteUser } from '@/lib/suite/hosted';
 import { decideSuiteSubject, suiteConfig } from '@/lib/suite/verify';
@@ -38,7 +39,7 @@ export async function GET(req: Request, context: { params: { id: string } }) {
   if (!who.ok) return Response.json({ error: 'Sign in required.' }, { status: 401 });
   try {
     const option = await readOwnVote(who.subject, question.id);
-    return Response.json({ question: question.id, option, label: option ? voteLabel(option) : null });
+    return Response.json({ question: question.id, option, label: option ? choiceLabel(question.options, option) : null });
   } catch {
     return Response.json({ error: 'The vote could not be read.' }, { status: 500 });
   }
@@ -59,7 +60,7 @@ export async function POST(req: Request, context: { params: { id: string } }) {
       question: question.id,
       recorded: true,
       option: saved.option,
-      label: voteLabel(saved.option),
+      label: choiceLabel(question.options, saved.option),
       already: saved.already,
     });
   } catch (err) {
