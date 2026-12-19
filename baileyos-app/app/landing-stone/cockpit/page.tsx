@@ -171,6 +171,8 @@ export default function CockpitPage() {
         <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/landing-stone/workspace">Workspace</a>
         <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/landing-stone/prototype">Prototype</a>
         <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/landing-stone/type-check">Type check</a>
+        <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/age-gate">Age Gate</a>
+        <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/drone">Drone continuity</a>
       </nav>
 
       <section className="mt-6 border-t border-[#C9943A]/40 pt-4" aria-label="Lights">
