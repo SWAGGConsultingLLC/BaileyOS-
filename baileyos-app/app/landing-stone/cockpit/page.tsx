@@ -168,6 +168,7 @@ export default function CockpitPage() {
       <nav className="mt-4 grid gap-2" aria-label="Existing pages">
         <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/data-nest">Data Nest</a>
         <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/landing-stone">Landing Stone</a>
+        <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/landing-stone/workspace">Workspace</a>
         <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/landing-stone/prototype">Prototype</a>
       </nav>
 
