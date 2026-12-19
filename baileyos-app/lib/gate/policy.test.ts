@@ -15,12 +15,12 @@ function outcome(pathname: string, hasSession: boolean, oasisMatches = false) {
 }
 
 test('signed-out visitors to gated rooms are sent to /gate, and open rooms stay open', () => {
-  for (const path of ['/data-nest', '/data-nest/verify', '/landing-stone', '/landing-stone/', '/landing-stone/cockpit', '/landing-stone/prototype', '/landing-stone/index.html', '/landing-stone/prototype.html', '/steward', '/signal-ark', '/launch', '/oasis']) {
+  for (const path of ['/data-nest', '/data-nest/verify', '/landing-stone', '/landing-stone/', '/landing-stone/workspace', '/landing-stone/cockpit', '/landing-stone/prototype', '/landing-stone/index.html', '/landing-stone/prototype.html', '/steward', '/signal-ark', '/launch', '/oasis']) {
     const result = outcome(path, false);
     assert.equal(result.action, 'redirect', path);
     if (result.action === 'redirect') assert.match(result.location, /^\/gate\?next=/);
   }
-  for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/steward/report', '/api/signal-ark/reveal', '/api/signal-ark/steward']) {
+  for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/landing-stone/workspace', '/api/steward/report', '/api/signal-ark/reveal', '/api/signal-ark/steward']) {
     assert.deepEqual(outcome(path, false), { action: 'unauthorized', noindex: true });
   }
   for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/place', '/api/placements', '/api/oracle', '/ark', '/mission-control/ark-dashboard']) {
