@@ -57,7 +57,7 @@ export function corridorReport(log: CorridorLog): { steps: CorridorStep[] } {
     { id: 'canon', name: '81 Canon', mark: 'linked', href: '/canon' },
     { id: 'signal-ark', name: 'Signal Ark', mark: 'linked', href: '/signal-ark' },
     { id: 'landing-stone', name: 'Landing Stone', mark: landing.mark, href: '/landing-stone', reason: landing.reason },
-    { id: 'type-check', name: 'Type Check', mark: 'PENDING' },
+    { id: 'type-check', name: 'Type Check', mark: 'PENDING', href: '/landing-stone/type-check' },
     { id: 'replay-validation', name: 'Replay Validation', mark: 'PENDING' },
     { id: 'witness-log', name: 'Witness Log', mark: 'PENDING' },
     { id: 'independent-verification', name: 'Independent Verification', mark: 'PENDING' },
