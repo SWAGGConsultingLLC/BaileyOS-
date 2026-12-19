@@ -45,6 +45,10 @@ test('the inspectable dictionary suggests project terms for likely mishearings',
   assert.equal(letters?.suggestions[0], 'SQL');
   assert.equal(inspectTypedText('Open BaileyOS and GitHub.').flags.some((flag) => flag.kind === 'dictionary'), false);
   assert.equal(inspectTypedText('edit typeCheck.ts').flags.some((flag) => flag.kind === 'dictionary'), false);
+  assert.equal(
+    inspectTypedText('please type the command for Grok Bot on versel').flags.some((flag) => flag.span.toLowerCase().includes('grok bot on')),
+    false,
+  );
 });
 
 test('long unpunctuated run-on blocks are flagged', () => {

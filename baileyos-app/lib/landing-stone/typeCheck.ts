@@ -172,9 +172,12 @@ function dictionaryHit(span: string): { term: string; why: string } | null {
   if (COMMON_WORDS.has(key) || compact.length < 4) return null;
 
   let best: { term: string; score: number; why: string } | null = null;
+  const spanWords = key.split(' ').filter(Boolean).length;
   for (const entry of TYPE_CHECK_DICTIONARY) {
     const termCompact = compactKey(entry.term);
+    const termWords = normalizeKey(entry.term).split(' ').filter(Boolean).length;
     if (termCompact.length < 4) continue;
+    if (spanWords !== termWords && Math.abs(compact.length - termCompact.length) > 1) continue;
     const distance = levenshtein(compact, termCompact);
     const limit = termCompact.length <= 6 ? 1 : 2;
     const phonetic = soundex(compact) === soundex(termCompact) && compact[0] === termCompact[0];
