@@ -15,7 +15,7 @@ function outcome(pathname: string, hasSession: boolean, oasisMatches = false) {
 }
 
 test('signed-out visitors to gated rooms are sent to /gate, and open rooms stay open', () => {
-  for (const path of ['/data-nest', '/data-nest/verify', '/landing-stone', '/landing-stone/', '/landing-stone/workspace', '/landing-stone/cockpit', '/landing-stone/prototype', '/landing-stone/index.html', '/landing-stone/prototype.html', '/steward', '/signal-ark', '/launch', '/oasis']) {
+  for (const path of ['/data-nest', '/data-nest/verify', '/landing-stone', '/landing-stone/', '/landing-stone/workspace', '/landing-stone/cockpit', '/landing-stone/prototype', '/landing-stone/type-check', '/landing-stone/index.html', '/landing-stone/prototype.html', '/steward', '/signal-ark', '/launch', '/oasis']) {
     const result = outcome(path, false);
     assert.equal(result.action, 'redirect', path);
     if (result.action === 'redirect') assert.match(result.location, /^\/gate\?next=/);
