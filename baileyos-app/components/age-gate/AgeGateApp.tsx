@@ -110,7 +110,7 @@ export function AgeGateApp() {
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-3xl bg-[#05080f] px-4 py-6 text-[#f2e2c4]">
+    <main className="mx-auto min-h-screen w-full max-w-5xl bg-[#05080f] px-4 py-6 text-[#f2e2c4]">
       <p className="font-mono text-xs tracking-[0.16em] text-[#C9943A]">BAILEYOS · AGE GATE · Grand Junction, CO</p>
       <h1 className="mt-2 text-3xl text-white">On-device age threshold</h1>
       <p className="mt-3 text-lg">Delta Zero: birth year stays in this browser memory. It is never sent over the network. Zero PII is stored. Optional local state expires after 28 days.</p>

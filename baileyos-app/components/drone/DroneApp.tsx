@@ -28,7 +28,7 @@ function modeTone(mode: OperatingMode): string {
 export function DroneApp() {
   const [liveMode, setLiveMode] = useState<OperatingMode>('online');
   const [preview, setPreview] = useState<ModePreview>('live');
-  const [hintLabel, setHintLabel] = useState('Reading this browser.');
+  const [hintLabel, setHintLabel] = useState('Reading this browser');
 
   useEffect(() => {
     function refresh() {
@@ -59,7 +59,7 @@ export function DroneApp() {
   const previewing = preview !== 'live';
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-3xl bg-[#05080f] px-4 py-6 text-[#f2e2c4]">
+    <main className="mx-auto min-h-screen w-full max-w-5xl bg-[#05080f] px-4 py-6 text-[#f2e2c4]">
       <p className="font-mono text-xs tracking-[0.16em] text-[#C9943A]">BAILEYOS · DRONE · Grand Junction, CO</p>
       <h1 className="mt-2 text-3xl text-white">Field continuity</h1>
       <p className="mt-3 text-lg">Online, Degraded, and Dark live here, where field and drone operations happen. Flight telemetry is not configured. This page reads this browser only.</p>
@@ -87,6 +87,7 @@ export function DroneApp() {
             <button
               key={option.id}
               type="button"
+              aria-pressed={preview === option.id}
               onClick={() => setPreview(option.id)}
               className={`${TAP} ${preview === option.id ? 'border-[#C9943A] bg-[#C9943A]/15 text-white' : 'border-[#C9943A]/40 text-[#f2e2c4]'}`}
             >
@@ -96,7 +97,7 @@ export function DroneApp() {
         </div>
       </section>
 
-      <section className="mt-6 grid gap-3 md:grid-cols-3" aria-label="Three operating modes">
+      <section className="mt-6 grid gap-3 lg:grid-cols-3" aria-label="Three operating modes">
         {(['online', 'degraded', 'dark'] as const).map((mode) => {
           const card = continuityRules(mode);
           return (

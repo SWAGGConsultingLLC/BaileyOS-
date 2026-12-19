@@ -62,6 +62,8 @@ test('the Drone page owns continuity, and Age Gate links to it', () => {
   const repoLanding = readFileSync(new URL('../../../landing-stone/index.html', import.meta.url), 'utf8');
   const cockpit = readFileSync(new URL('../../app/landing-stone/cockpit/page.tsx', import.meta.url), 'utf8');
   assert.match(drone, /Mode preview/);
+  assert.match(drone, /aria-pressed/);
+  assert.match(drone, /lg:grid-cols-3/);
   assert.match(drone, /Live detection/);
   assert.match(drone, /not configured/);
   assert.match(drone, /href="\/age-gate"/);
