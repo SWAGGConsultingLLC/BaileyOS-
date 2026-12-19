@@ -15,5 +15,5 @@ export function UiViewApp() {
     }).catch(() => setToken(null));
   }, []);
 
-  return <CompassCockpit token={token} embedded />;
+  return <CompassCockpit token={token} />;
 }

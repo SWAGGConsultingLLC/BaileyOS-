@@ -39,7 +39,7 @@ export default function CompassMap({
         touchPitch: true,
         dragRotate: true,
         pitchWithRotate: true,
-        attributionControl: {},
+        attributionControl: { compact: true },
         style: {
           version: 8,
           sources: {
@@ -63,6 +63,8 @@ export default function CompassMap({
         },
       });
       map.on('load', () => {
+        map.resize();
+        map.jumpTo({ pitch: UI_VIEW_PITCH, bearing: map.getBearing() });
         try {
           map.setTerrain({ source: 'terrain', exaggeration: 1.35 });
         } catch {
@@ -84,6 +86,9 @@ export default function CompassMap({
       });
       map.on('rotate', () => onBearingRef.current(map.getBearing()));
       map.on('pitch', () => onBearingRef.current(map.getBearing()));
+      const onResize = () => map.resize();
+      window.addEventListener('resize', onResize);
+      map.once('remove', () => window.removeEventListener('resize', onResize));
       mapRef.current = map;
     });
     return () => {
@@ -113,7 +118,7 @@ export default function CompassMap({
     if (Math.abs(map.getBearing() - bearing) < 0.4) return;
   }, [bearing]);
 
-  return <div ref={el} className="absolute inset-0 h-full w-full" />;
+  return <div ref={el} className="ui-view-map" />;
 }
 
 function publish(map: import('maplibre-gl').Map, hexes: HexFeature[]) {

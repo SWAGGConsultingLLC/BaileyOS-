@@ -7,7 +7,18 @@ html, body { background: #05080f; color: #e5e7eb; }
 /* Darken OpenStreetMap tiles to match the theme */
 .osm-dark { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
 .maplibregl-canvas { outline: none; }
+.ui-view-map,
+.ui-view-map .maplibregl-map {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ui-view-map .maplibregl-canvas { filter: brightness(0.42) saturate(0.7) contrast(1.08); }
+.ui-view-map .maplibregl-ctrl-bottom-right,
+.ui-view-map .maplibregl-ctrl-bottom-left { bottom: 3.4rem; }
 .compass-bezel { box-shadow: inset 0 0 0 2px #C9943A, 0 0 40px rgba(0,0,0,0.55); }
+.hud-chip { background: rgba(5, 8, 15, 0.72); border-radius: 999px; padding: 0.2rem 0.55rem; text-shadow: 0 1px 2px #000; }
 @keyframes nest-sweep { to { transform: rotate(360deg); } }
 .nest-sweep {
   border-radius: 9999px;

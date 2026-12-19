@@ -230,7 +230,7 @@ export default function CockpitPage() {
         <p className="mt-2 text-sm"><a className="text-[#9ad7ff] underline" href="/ui-view">Open the shared 3D compass cockpit</a></p>
       </div>
       {show3d && (
-        <div className="relative mt-4 h-[70vh] overflow-hidden rounded border border-[#C9943A]/40">
+        <div className="relative mt-4 h-[80vh] overflow-hidden rounded border border-[#C9943A]/40">
           <CompassCockpit token={token} embedded />
         </div>
       )}

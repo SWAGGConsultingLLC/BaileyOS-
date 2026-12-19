@@ -17,8 +17,8 @@ export const GRAND_JUNCTION_VIEW = {
   north: 39.30,
 } as const;
 
-export const UI_VIEW_PITCH = 65;
-export const UI_VIEW_ZOOM = 11.15;
+export const UI_VIEW_PITCH = 68;
+export const UI_VIEW_ZOOM = 12.05;
 
 export type LivePoint = {
   id: string;

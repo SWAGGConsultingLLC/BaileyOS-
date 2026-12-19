@@ -227,10 +227,10 @@ export function AgeGateApp() {
           <button
             type="button"
             onClick={authorizeOverride}
-            disabled={!readout.stewardReachable || hardVeto || !recoverable}
+            disabled={!readout.stewardReachable || hardVeto || !recoverable || authorized}
             className={`${TAP} border-emerald-400/50 text-emerald-200 disabled:opacity-40`}
           >
-            {overrideButtonLabel({ stewardReachable: readout.stewardReachable, hardVeto, recoverable })}
+            {authorized ? 'Override already recorded' : overrideButtonLabel({ stewardReachable: readout.stewardReachable, hardVeto, recoverable })}
           </button>
           <button type="button" onClick={holdGate} className={`${TAP} border-rose-400/50 text-rose-200`}>
             Hold

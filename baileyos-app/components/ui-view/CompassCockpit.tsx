@@ -163,28 +163,28 @@ export function CompassCockpit({
 
   return (
     <section
-      className={`${embedded ? 'relative h-full min-h-[70vh]' : 'fixed inset-0 z-50'} overflow-hidden bg-[#05080f] text-[#f2e2c4]`}
+      className={`${embedded ? 'relative h-full min-h-[80vh]' : 'fixed inset-0 z-50'} overflow-hidden bg-[#05080f] text-[#f2e2c4]`}
       aria-label="3D compass ui.view"
     >
       <CompassMap hexes={hexes} bearing={bearing} resetNorthKey={resetNorthKey} onBearing={setBearing} />
 
       <div className="pointer-events-none absolute inset-0">
-        <div className="compass-bezel absolute inset-[3%] rounded-full border-[10px] border-[#8a6230] shadow-[inset_0_0_0_2px_#C9943A,0_0_40px_rgba(0,0,0,0.55)]" />
-        <div className="absolute inset-[6%] rounded-full border border-[#C9943A]/50" />
+        <div className="compass-bezel absolute left-1/2 top-[46%] aspect-square h-[min(86vw,78%)] -translate-x-1/2 -translate-y-1/2 rounded-full border-[10px] border-[#8a6230]" />
+        <div className="absolute left-1/2 top-[46%] aspect-square h-[min(80vw,72%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C9943A]/50" />
 
         {seats.map((seat) => (
           <p
             key={seat.cardinal}
-            className={`absolute font-mono text-[10px] tracking-[0.14em] text-[#C9943A] sm:text-xs ${seatClass(seat.cardinal)}`}
+            className={`hud-chip absolute font-mono text-[10px] tracking-[0.14em] text-[#C9943A] sm:text-xs ${seatClass(seat.cardinal)}`}
           >
             {seat.cardinal} - {seat.name}
-            <span className="mt-0.5 block text-[9px] tracking-normal text-[#f2e2c4]/80">{seat.status}</span>
+            <span className="mt-0.5 block text-[9px] tracking-normal text-[#f2e2c4]">{seat.status}</span>
           </p>
         ))}
 
         <button
           type="button"
-          className="pointer-events-auto absolute left-1/2 top-[58%] flex h-28 w-10 -translate-x-1/2 items-start justify-center"
+          className="pointer-events-auto absolute left-1/2 top-[52%] flex h-28 w-10 -translate-x-1/2 items-start justify-center"
           style={{ transform: `translateX(-50%) rotate(${-bearing}deg)`, transformOrigin: '50% 100%' }}
           onClick={() => setResetNorthKey((value) => value + 1)}
           aria-label="Reset compass bearing to north"
@@ -192,44 +192,44 @@ export function CompassCockpit({
           <span className="block h-24 w-0 border-l-[7px] border-r-[7px] border-b-[88px] border-l-transparent border-r-transparent border-b-[#e0b15a] drop-shadow-[0_0_8px_rgba(224,177,90,0.8)]" />
         </button>
 
-        <div className="absolute inset-x-[8%] bottom-[7%] text-center">
-          <svg viewBox="0 0 320 70" className="mx-auto w-full max-w-md" aria-hidden="true">
-            <path d="M20 18 Q160 78 300 18" fill="none" stroke="#C9943A" strokeWidth="2" />
+        <div className="absolute inset-x-[10%] bottom-[4.6rem] text-center">
+          <svg viewBox="0 0 320 54" className="mx-auto w-full max-w-md" aria-hidden="true">
+            <path d="M24 10 Q160 58 296 10" fill="none" stroke="#C9943A" strokeWidth="2" />
           </svg>
-          <div className="-mt-10 grid grid-cols-3 gap-1 px-2 font-mono text-[9px] tracking-[0.08em] text-[#C9943A] sm:text-[11px]">
-            <p>{consensus}</p>
-            <p>FEED HEALTH<br /><span className="text-[#f2e2c4]">{feedHealth}</span></p>
-            <p>CHAIN INTEGRITY<br /><span className="text-[#f2e2c4]">{chain}</span></p>
+          <div className="-mt-8 grid grid-cols-3 gap-1 px-2 font-mono text-[9px] tracking-[0.08em] text-[#C9943A] sm:text-[11px]">
+            <p className="hud-chip">CONSENSUS<br /><span className="text-[#f2e2c4]">{consensus}</span></p>
+            <p className="hud-chip">FEED HEALTH<br /><span className="text-[#f2e2c4]">{feedHealth}</span></p>
+            <p className="hud-chip">CHAIN INTEGRITY<br /><span className="text-[#f2e2c4]">{chain}</span></p>
           </div>
-          <p className="mt-1 font-mono text-xs tracking-[0.16em] text-white">{badge}</p>
+          <p className="hud-chip mx-auto mt-1 inline-flex font-mono text-xs tracking-[0.16em] text-white">Online / Degraded / Dark · {badge}</p>
         </div>
       </div>
 
       <div className="pointer-events-auto absolute left-3 right-3 top-3 flex items-start justify-between gap-2">
-        <div>
+        <div className="hud-chip max-w-[80%]">
           <p className="font-mono text-[10px] tracking-[0.16em] text-[#C9943A]">UI.VIEW · {GRAND_JUNCTION.name}</p>
-          <p className="text-xs text-[#f2e2c4]/80">{empty || `${hexes.length} live hexes. ${feedNote}`}</p>
+          <p className="text-xs text-[#f2e2c4]">{empty || `${hexes.length} live hexes. ${feedNote}`}</p>
         </div>
         {onClose && (
-          <button type="button" className="min-h-11 rounded-full border border-[#C9943A]/60 px-3 text-sm" onClick={onClose}>
+          <button type="button" className="min-h-11 rounded-full border border-[#C9943A]/60 bg-black/60 px-3 text-sm" onClick={onClose}>
             Close 3D
           </button>
         )}
       </div>
 
-      <nav className="pointer-events-auto absolute bottom-3 left-3 right-3 grid grid-cols-4 gap-1" aria-label="Cockpit links">
-        <a className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#C9943A]/40 bg-black/50 px-1 text-[10px] text-[#C9943A]" href="/age-gate">Age Gate</a>
-        <a className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#C9943A]/40 bg-black/50 px-1 text-[10px] text-[#C9943A]" href="/drone">Drone</a>
-        <a className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#C9943A]/40 bg-black/50 px-1 text-[10px] text-[#C9943A]" href="/landing-stone/cockpit">Cockpit</a>
-        <a className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#C9943A]/40 bg-black/50 px-1 text-[10px] text-[#C9943A]" href="/data-nest">Data Nest</a>
+      <nav className="pointer-events-auto absolute bottom-2 left-2 right-2 grid grid-cols-4 gap-1" aria-label="Cockpit links">
+        <a className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#C9943A]/40 bg-black/70 px-1 text-[10px] text-[#C9943A]" href="/age-gate">Age Gate</a>
+        <a className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#C9943A]/40 bg-black/70 px-1 text-[10px] text-[#C9943A]" href="/drone">Drone</a>
+        <a className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#C9943A]/40 bg-black/70 px-1 text-[10px] text-[#C9943A]" href="/landing-stone/cockpit">Cockpit</a>
+        <a className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#C9943A]/40 bg-black/70 px-1 text-[10px] text-[#C9943A]" href="/data-nest">Data Nest</a>
       </nav>
     </section>
   );
 }
 
 function seatClass(cardinal: 'N' | 'E' | 'W' | 'S'): string {
-  if (cardinal === 'N') return 'left-1/2 top-[7%] -translate-x-1/2 text-center';
-  if (cardinal === 'S') return 'bottom-[18%] left-1/2 -translate-x-1/2 text-center';
-  if (cardinal === 'W') return 'left-[7%] top-1/2 -translate-y-1/2 text-left';
-  return 'right-[7%] top-1/2 -translate-y-1/2 text-right';
+  if (cardinal === 'N') return 'left-1/2 top-[11%] -translate-x-1/2 text-center';
+  if (cardinal === 'S') return 'bottom-[22%] left-1/2 -translate-x-1/2 text-center';
+  if (cardinal === 'W') return 'left-[6%] top-[46%] -translate-y-1/2 text-left';
+  return 'right-[6%] top-[46%] -translate-y-1/2 text-right';
 }
