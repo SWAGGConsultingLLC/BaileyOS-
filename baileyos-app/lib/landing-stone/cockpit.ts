@@ -32,7 +32,7 @@ export function decideCockpitAct(input: {
   if (!input.signedIn || !input.steward) return { ok: false, status: input.signedIn ? 403 : 401, error: 'Steward only' };
   if (input.act === 'convene') {
     if (!input.hasReport) {
-      return { ok: false, status: 400, error: 'No live report is attached. Open Data Nest and run a real check first.' };
+      return { ok: false, status: 400, error: 'No live Data Nest report is attached. Open Data Nest, set a place, and run Python validation first.' };
     }
     return { ok: true, act: 'convene' };
   }

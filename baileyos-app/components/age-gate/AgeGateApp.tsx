@@ -9,6 +9,13 @@ import {
   stewardOverride,
   type AssuranceReadout as Readout,
 } from '@/lib/age-gate/assurance';
+import {
+  gateHoldReadout,
+  isHardVeto,
+  isRecoverableException,
+  overrideButtonLabel,
+  witnessEntryVerified,
+} from '@/lib/age-gate/override';
 import { clearAgeGateLocalState } from '@/lib/age-gate/localState';
 import {
   DEFAULT_THRESHOLD,
@@ -60,6 +67,13 @@ export function AgeGateApp() {
     setWitness(readWitnessLog(storage(), Date.now()));
   }, []);
 
+  const evaluationTimeUtc = useMemo(() => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), [check, liveMode, authorized]);
+  const overrideContext = useMemo(() => ({
+    replayHit: false,
+    evaluationTimeUtc,
+    bundleAgeHours: null,
+  }), [evaluationTimeUtc]);
+
   const readout: Readout = useMemo(() => evaluateGate({
     source: check ? 'self-attestation' : 'none',
     thresholdOutcome: check?.outcome ?? null,
@@ -73,6 +87,9 @@ export function AgeGateApp() {
       revoked: null,
     },
   }), [check, liveMode]);
+  const hardVeto = isHardVeto(readout, overrideContext);
+  const recoverable = isRecoverableException(readout, overrideContext);
+  const gateHolds = !(authorized && recoverable && !hardVeto);
 
   function prepareCheck(event: React.FormEvent) {
     event.preventDefault();
@@ -84,7 +101,7 @@ export function AgeGateApp() {
     setNote('Self-attestation fallback prepared. Credential trust is Untrusted. The gate holds until a steward acts under logged authority.');
   }
 
-  function writeWitness(action: WitnessEntry['action']) {
+  function writeWitness(action: WitnessEntry['action']): WitnessEntry {
     const entry = buildWitnessEntry({
       id: newWitnessId(),
       recordedAt: Date.now(),
@@ -96,6 +113,7 @@ export function AgeGateApp() {
       mode: liveMode,
     });
     setWitness(appendWitnessEntry(storage(), entry, Date.now()));
+    return entry;
   }
 
   function authorizeOverride() {
@@ -103,14 +121,24 @@ export function AgeGateApp() {
       setNote('Steward unreachable. Fail-closed. The gate holds. Nothing auto-opens.');
       return;
     }
-    const decision = stewardOverride({ readout, loggedAuthority });
+    const decision = stewardOverride({ readout, loggedAuthority, context: overrideContext });
+    if (decision.hardVeto) {
+      setAuthorized(false);
+      setNote('Hard veto. Axis 1 Fail, confirmed revocation, replay, missing UTC time, and a stale bundle cannot be overridden. The gate holds.');
+      return;
+    }
     if (!decision.allowed) {
       setNote('Override refused. A steward must act under logged authority. No silent override.');
       return;
     }
-    writeWitness(check ? 'self-attestation-acceptance' : 'steward-override');
+    const entry = writeWitness(check ? 'self-attestation-acceptance' : 'steward-override');
+    if (!witnessEntryVerified(entry) || !decision.opensGate) {
+      setAuthorized(false);
+      setNote('Override refused. A verified PII-free Witness Log entry is required. The gate holds.');
+      return;
+    }
     setAuthorized(true);
-    setNote('Steward override recorded in the local Witness Log. The three-axis readout is unchanged. Self-attestation did not auto-clear the gate.');
+    setNote('Recoverable steward override recorded in the local Witness Log. The three-axis readout is unchanged.');
   }
 
   function holdGate() {
@@ -143,7 +171,7 @@ export function AgeGateApp() {
         <a className={`${TAP} border-[#9ad7ff]/40 text-[#9ad7ff]`} href="/data-nest">Data Nest</a>
       </nav>
 
-      <AssuranceReadout readout={readout} />
+      <AssuranceReadout readout={readout} gateHolds={gateHolds} />
 
       <section className="mt-6 border-t border-[#C9943A]/40 pt-4" aria-label="Authoritative path">
         <h2 className="text-xl text-white">Authoritative path</h2>
@@ -183,7 +211,7 @@ export function AgeGateApp() {
       <section className="mt-6 border-t border-[#C9943A]/40 pt-4" aria-label="Human authorization">
         <h2 className="text-xl text-white">AI prepares. Human authorizes.</h2>
         <p className="mt-2 text-lg">{check?.recommendation ?? 'Prepare a self-attestation fallback, or wait for a trusted external issuer credential.'}</p>
-        <p className="mt-2 text-lg">Any Fail on Verification validity or Untrusted on Credential trust forces fail-closed, regardless of Operational assurance, unless a steward explicitly overrides under logged authority.</p>
+        <p className="mt-2 text-lg">Axis 1 Fail, confirmed revocation, a replay hit, missing or invalid UTC time, and a stale bundle are hard vetoes. A steward override cannot open those. Recoverable exceptions, such as Untrusted self-attestation with Axis 1 Pass, need logged authority and a verified PII-free Witness Log entry.</p>
         <p className="mt-2 text-lg">Steward ABSCS81 decides. A prepared check is not a decision. NO ACTIVE VETO is a status label, not an opening.</p>
         <label className="mt-3 flex min-h-12 items-center gap-3 text-lg">
           <input
@@ -194,15 +222,15 @@ export function AgeGateApp() {
           Steward acts under logged authority
         </label>
         <p role="status" className="mt-2 text-lg">{note}</p>
-        <p className="mt-2 font-mono text-sm tracking-[0.12em] text-[#C9943A]">{authorized ? 'OVERRIDE LOGGED · AXES UNCHANGED · GATE HOLDS' : 'HELD'}</p>
+        <p className="mt-2 font-mono text-sm tracking-[0.12em] text-[#C9943A]">{gateHoldReadout({ gateHolds, overrideLogged: authorized, hardVeto })}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <button
             type="button"
             onClick={authorizeOverride}
-            disabled={!readout.stewardReachable}
+            disabled={!readout.stewardReachable || hardVeto || !recoverable}
             className={`${TAP} border-emerald-400/50 text-emerald-200 disabled:opacity-40`}
           >
-            Steward override
+            {overrideButtonLabel({ stewardReachable: readout.stewardReachable, hardVeto, recoverable })}
           </button>
           <button type="button" onClick={holdGate} className={`${TAP} border-rose-400/50 text-rose-200`}>
             Hold

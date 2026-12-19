@@ -6,6 +6,8 @@ html, body { background: #05080f; color: #e5e7eb; }
 
 /* Darken OpenStreetMap tiles to match the theme */
 .osm-dark { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
+.maplibregl-canvas { outline: none; }
+.compass-bezel { box-shadow: inset 0 0 0 2px #C9943A, 0 0 40px rgba(0,0,0,0.55); }
 @keyframes nest-sweep { to { transform: rotate(360deg); } }
 .nest-sweep {
   border-radius: 9999px;

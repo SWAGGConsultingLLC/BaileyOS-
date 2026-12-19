@@ -5,7 +5,8 @@ import {
   type AssuranceReadout as Readout,
 } from '@/lib/age-gate/assurance';
 
-export function AssuranceReadout({ readout }: { readout: Readout }) {
+export function AssuranceReadout({ readout, gateHolds }: { readout: Readout; gateHolds?: boolean }) {
+  const holds = gateHolds ?? readout.gateHolds;
   const lines = formatAxisLines(readout);
   return (
     <section className="mt-6 border-t border-[#C9943A]/40 pt-4" aria-label="Three-axis assurance">
@@ -28,7 +29,7 @@ export function AssuranceReadout({ readout }: { readout: Readout }) {
       <p className="sr-only">{lines.join('. ')}</p>
       <p className="mt-3 text-lg">{readout.summary}</p>
       <p className="mt-2 font-mono text-sm tracking-[0.12em] text-[#C9943A]">
-        {readout.failClosed ? 'FAIL-CLOSED · GATE HOLDS' : 'GATE HOLDS · NOTHING AUTO-OPENS'}
+        {!holds ? 'RECOVERABLE OVERRIDE · GATE OPEN' : readout.failClosed ? 'FAIL-CLOSED · GATE HOLDS' : 'GATE HOLDS · NOTHING AUTO-OPENS'}
       </p>
       {readout.quorumLabel === QUORUM_INCOMPLETE && (
         <p className="mt-2 text-lg">QUORUM INCOMPLETE. Informational only. Thresholds do not change. The steward decides.</p>

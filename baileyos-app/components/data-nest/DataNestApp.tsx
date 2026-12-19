@@ -32,6 +32,8 @@ import { chatEnabled, nextAutoMode, type NestMode } from '@/lib/data-nest/mode';
 import { type FeedRow, type LiveItem, type NeedsSetup } from '@/lib/data-nest/liveFeeds';
 import { Swarm } from './Swarm';
 import { Radar } from './Radar';
+import { CompassCockpit } from '@/components/ui-view/CompassCockpit';
+import { clearLiveReport, writeLiveReport } from '@/lib/ui-view/liveReport';
 
 const NestMap = dynamic(() => import('./NestMap'), { ssr: false });
 
@@ -93,6 +95,7 @@ export function DataNestApp() {
   const [voice, setVoice] = useState(false);
   const [chat, setChat] = useState<{ role: 'user' | 'assistant'; content: string }[]>([]);
   const [draft, setDraft] = useState('');
+  const [show3d, setShow3d] = useState(false);
   const spoken = useRef(new Set<string>());
   const lastFix = useRef<{ t: number; lat: number; lon: number } | null>(null);
 
@@ -241,6 +244,7 @@ export function DataNestApp() {
     setBusy(null);
     if (!ok || !data.package) { setNote(data.error || 'Python did not run.'); return; }
     setSeal(data.package);
+    writeLiveReport(window.sessionStorage, data.package);
     setItems(data.items || items);
     setFreshness(data.freshness || freshness);
     setNeeds(data.needsSetup || needs);
@@ -333,6 +337,7 @@ export function DataNestApp() {
     setItems([]);
     setFreshness({});
     setSeal(null);
+    clearLiveReport(window.sessionStorage);
     setGemini(null);
     setGeminiVote(null);
     setQueen(null);
@@ -479,7 +484,9 @@ export function DataNestApp() {
             ))}
           </div>
           <NestMap features={scene} center={center} pickEnabled={typing} onPick={(lat, lon) => { setWatching(false); setFix({ lat, lon, accuracy: null, speed: null, heading: null, at: new Date().toISOString() }); }} />
-          <button type="button" disabled className="min-h-12 w-full rounded-2xl border border-slate-700 text-slate-500" aria-disabled="true">3D view, coming soon</button>
+          <button type="button" className="min-h-12 w-full rounded-2xl border border-cyan-400/50 text-cyan-100" onClick={() => setShow3d(true)}>Open 3D compass ui.view</button>
+          <p className="text-xs text-slate-400"><a className="text-cyan-200 underline" href="/ui-view">Open the shared 3D compass cockpit</a> · <a className="text-cyan-200 underline" href="/landing-stone/cockpit">Steward cockpit</a></p>
+          {show3d && <CompassCockpit token={token} onClose={() => setShow3d(false)} />}
           <div className="grid grid-cols-4 gap-2 text-sm">
             {(['swarm', 'radar', 'corridor', 'log'] as const).map((name) => (
               <button key={name} type="button" className={`min-h-11 rounded-xl ${tab === name ? 'bg-cyan-300 text-black' : 'border border-slate-700'}`} onClick={() => setTab(name)}>{name}</button>

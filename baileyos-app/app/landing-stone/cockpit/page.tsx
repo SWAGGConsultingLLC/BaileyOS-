@@ -2,9 +2,12 @@
 
 import React, { useEffect, useState } from 'react';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
-import { QUESTION_PROMPT, VOTE_OPTIONS, type VoteOption } from '@/lib/brew/question001';
+import { type VoteOption } from '@/lib/brew/question001';
+import { questionPath } from '@/lib/brew/questions';
 import { DEFAULT_CENTER, placeRelative, pointOnRing } from '@/lib/landing-stone/compass';
 import { lightMeaning } from '@/lib/landing-stone/cockpit';
+import { CompassCockpit } from '@/components/ui-view/CompassCockpit';
+import { CONVENE_NEEDS_REPORT, readLiveReport, writeLiveReport, type LiveReport } from '@/lib/ui-view/liveReport';
 
 type Light = { state?: string; line?: string };
 type Seat = { id: string; name: string; seat: string; bearing: number; status: string };
@@ -14,7 +17,17 @@ type RingItem = { id: string; title: string; layer: string; lat: number | null; 
 type RingFeed = { id: string; name: string; status: string; detail: string };
 type Ring = { feeds?: RingFeed[]; items?: RingItem[]; terrain?: { status?: string; elevation_m?: number | null; image?: string | null; source?: string } };
 type BrewOption = { option: string; label: string; count: number; percent: number };
-type Brew = { total?: number; options?: BrewOption[]; message?: string; error?: string };
+type Brew = {
+  id?: string;
+  prompt?: string;
+  status?: string;
+  closed?: boolean;
+  archived?: boolean;
+  total?: number;
+  options?: BrewOption[];
+  message?: string;
+  error?: string;
+};
 type Center = { lat: number; lon: number; name: string; label: 'default' | 'opt-in' };
 type Deck = {
   steward?: boolean;
@@ -62,6 +75,8 @@ export default function CockpitPage() {
   const [ring, setRing] = useState<Ring | null>(null);
   const [terrainFailed, setTerrainFailed] = useState(false);
   const [brew, setBrew] = useState<Brew | null>(null);
+  const [liveReport, setLiveReport] = useState<LiveReport | null>(null);
+  const [show3d, setShow3d] = useState(true);
 
   async function loadRing(next: Center) {
     const res = await fetch(`/api/landing-stone/cockpit/ring?lat=${next.lat}&lon=${next.lon}`, { cache: 'no-store' });
@@ -77,28 +92,58 @@ export default function CockpitPage() {
     });
     const body = await res.json().catch(() => ({}));
     setDeck(body);
-    if (body.steward) setNote('You are the steward. Everyone else can still look.');
+    if (body.steward) setNote('You are the steward. Sign-in is required to look.');
     else if (bearer) setNote('You can look and vote. Convene, Approve, and Stand down are steward only.');
-    else setNote('Anyone can look. No account is needed. Convene, Approve, and Stand down are steward only.');
+    else setNote('Sign-in is required to look. Convene, Approve, and Stand down are steward only.');
   }
 
   async function refreshBrew() {
-    const res = await fetch('/api/brew/q/001/results', { cache: 'no-store' });
+    const res = await fetch('/api/brew/active', { cache: 'no-store' });
     const body = await res.json().catch(() => ({ error: 'The tally could not be read.' }));
     setBrew(body);
   }
 
+  async function attachLiveReport(bearer = token) {
+    const stored = readLiveReport(window.sessionStorage);
+    if (stored) {
+      setLiveReport(stored);
+      return stored;
+    }
+    if (!bearer) {
+      setLiveReport(null);
+      return null;
+    }
+    const res = await fetch('/api/data-nest/validate', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ lat: 39.06, lon: -108.55, radiusKm: 80 }),
+    });
+    const body = await res.json().catch(() => ({}));
+    const next = res.ok ? writeLiveReport(window.sessionStorage, body.package) : null;
+    setLiveReport(next);
+    return next;
+  }
+
   async function castVote(option: VoteOption) {
     if (!token) return;
-    setNote('Sending your vote through Question #001.');
-    const res = await fetch('/api/brew/q/001/vote', {
+    const id = typeof brew?.id === 'string' ? brew.id : '';
+    if (!id) {
+      setNote('The active question could not be read.');
+      return;
+    }
+    if (brew?.closed || brew?.status === 'closed' || brew?.archived) {
+      setNote(brew.message || `Question #${id} is closed.`);
+      return;
+    }
+    setNote(`Sending your vote through Question #${id}.`);
+    const res = await fetch(`/api/brew/q/${id}/vote`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
       body: JSON.stringify({ option }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setNote(typeof body.error === 'string' ? body.error : 'The vote could not be recorded. Open Question #001.');
+      setNote(typeof body.error === 'string' ? body.error : `The vote could not be recorded. Open Question #${id}.`);
       return;
     }
     setNote(body.already ? 'Your vote was already recorded.' : 'Your vote is recorded.');
@@ -115,9 +160,11 @@ export default function CockpitPage() {
       const next = data.session?.access_token || '';
       setToken(next);
       load(next);
+      attachLiveReport(next).catch(() => setLiveReport(null));
     }).catch(() => load(''));
     loadRing(DEFAULT_CENTER);
     refreshBrew().catch(() => setBrew({ error: 'The tally could not be read.' }));
+    attachLiveReport('').catch(() => setLiveReport(null));
   }, []);
 
   function shareLocation() {
@@ -136,11 +183,19 @@ export default function CockpitPage() {
 
   async function act(name: 'convene' | 'approve' | 'stand_down') {
     if (!deck?.steward || !token) return;
+    let report = liveReport;
+    if (name === 'convene') {
+      report = report || await attachLiveReport(token);
+      if (!report) {
+        setNote(CONVENE_NEEDS_REPORT);
+        return;
+      }
+    }
     setNote('Sending the steward act.');
     const res = await fetch('/api/landing-stone/cockpit', {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ act: name }),
+      body: JSON.stringify(name === 'convene' && report ? { act: name, ...report } : { act: name }),
     });
     const body = await res.json().catch(() => ({}));
     setNote(typeof body.error === 'string' ? body.error : body.stored ? `${name} recorded.` : 'The act was not stored.');
@@ -158,13 +213,27 @@ export default function CockpitPage() {
   });
   const brewOptions = brew?.options || [];
   const brewTotal = brew?.total || 0;
+  const brewId = typeof brew?.id === 'string' ? brew.id : '';
+  const brewClosed = brew?.closed === true || brew?.status === 'closed' || brew?.archived === true;
+  const brewPath = brewId ? questionPath(brewId) : '/brewing';
 
   return (
     <main className="mx-auto min-h-screen max-w-lg bg-[#05080f] px-4 py-6 text-[#f2e2c4]">
       <p className="font-mono text-xs tracking-[0.16em] text-[#C9943A]">LANDING STONE · COCKPIT</p>
       <h1 className="mt-2 text-3xl text-white">Your view</h1>
       <p className="mt-3 text-xl text-white">The lights inform. The steward decides.</p>
-      <p className="mt-2 text-lg">Sign-in is required to look. Share your location only if you want. Voting uses Question #001.</p>
+      <p className="mt-2 text-lg">Sign-in is required to look. Share your location only if you want. Voting uses the active 360° Brewing question.</p>
+      <div className="mt-4">
+        <button type="button" className="min-h-14 w-full rounded border border-[#C9943A]/70 px-4 text-left text-lg" onClick={() => setShow3d((value) => !value)}>
+          {show3d ? 'Hide 3D compass ui.view' : 'Open 3D compass ui.view'}
+        </button>
+        <p className="mt-2 text-sm"><a className="text-[#9ad7ff] underline" href="/ui-view">Open the shared 3D compass cockpit</a></p>
+      </div>
+      {show3d && (
+        <div className="relative mt-4 h-[70vh] overflow-hidden rounded border border-[#C9943A]/40">
+          <CompassCockpit token={token} embedded />
+        </div>
+      )}
       <nav className="mt-4 grid gap-2" aria-label="Existing pages">
         <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/data-nest">Data Nest</a>
         <a className="inline-flex min-h-14 items-center rounded border border-[#9ad7ff]/40 px-4 text-lg text-[#9ad7ff]" href="/landing-stone">Landing Stone</a>
@@ -257,26 +326,28 @@ export default function CockpitPage() {
             ? `${ring?.terrain?.source} elevation ${ring?.terrain?.elevation_m} m under the ring.`
             : 'terrain not connected'}
         </p>
-        <p className="mt-2 text-sm">{QUESTION_PROMPT}</p>
+        <p className="mt-2 text-sm">{brew?.prompt || 'The active question is loading.'}</p>
         <p className="text-sm">
-          <a className="text-[#9ad7ff] underline" href="/brew/q/001">Question #001</a>
+          {brewId ? <a className="text-[#9ad7ff] underline" href={brewPath}>Question #{brewId}</a> : 'Active question'}
           {' '}
-          {brew?.error ? 'The tally could not be read.' : brew?.message || (brewTotal === 0 ? 'No votes are recorded yet.' : `${brewTotal} verified votes, counted in the open.`)}
+          {brew?.error ? 'The tally could not be read.' : brewClosed ? (brew?.message || `Question #${brewId} is closed.`) : brew?.message || (brewTotal === 0 ? 'No votes are recorded yet.' : `${brewTotal} verified votes, counted in the open.`)}
         </p>
         <div className="mt-3 grid gap-2">
-          {(brewOptions.length ? brewOptions : VOTE_OPTIONS.map((item) => ({ ...item, count: 0, percent: 0 }))).map((option) => (
+          {brewClosed ? (
+            <p className="text-lg">This question is closed. Votes are not accepted.</p>
+          ) : brewOptions.map((option) => (
             token ? (
               <button key={option.option} type="button" onClick={() => castVote(option.option as VoteOption)} className="min-h-14 w-full rounded bg-white px-4 text-left text-lg font-semibold text-black">
                 {option.option}. {option.label}{typeof option.count === 'number' ? ` · ${option.count}` : ''}
               </button>
             ) : (
-              <a key={option.option} href="/brew/q/001/vote" className="inline-flex min-h-14 w-full items-center rounded bg-white px-4 text-lg font-semibold text-black">
+              <a key={option.option} href={`${brewPath}/vote`} className="inline-flex min-h-14 w-full items-center rounded bg-white px-4 text-lg font-semibold text-black">
                 {option.option}. {option.label}{typeof option.count === 'number' ? ` · ${option.count}` : ''}
               </a>
             )
           ))}
         </div>
-        <p className="mt-2 text-lg">Voting uses the existing Question #001 flow. LinkedIn sign-in is required to vote. Looking needs no account.</p>
+        <p className="mt-2 text-lg">Voting uses the active question from 360° Brewing. LinkedIn sign-in is required to vote. Sign-in is required to look.</p>
         <ul className="mt-2 space-y-1 text-sm">
           {(ring?.feeds || []).map((feed) => (
             <li key={feed.id}>{feed.name}: {feed.detail}</li>
@@ -300,7 +371,7 @@ export default function CockpitPage() {
             <button
               key={name}
               type="button"
-              disabled={!steward}
+              disabled={!steward || (name === 'convene' && !liveReport)}
               onClick={() => act(name)}
               className="min-h-14 w-full rounded border border-[#C9943A]/70 px-4 text-left text-lg uppercase tracking-wide disabled:opacity-40"
             >
@@ -308,7 +379,12 @@ export default function CockpitPage() {
             </button>
           ))}
         </div>
-        <p className="mt-3 text-sm">Convene needs a real Data Nest report. This deck does not create one. Approve and stand down are steward records, not votes, and they do not change the lights.</p>
+        <p className="mt-3 text-sm">{liveReport ? `Live Data Nest report ${liveReport.report_sha256.slice(0, 12)} is attached.` : CONVENE_NEEDS_REPORT} Approve and stand down are steward records, not votes, and they do not change the lights.</p>
+        {!liveReport && (
+          <button type="button" className="mt-2 min-h-12 w-full rounded border border-[#C9943A]/70 px-4 text-left" onClick={() => { void attachLiveReport(token); }}>
+            Attach a live Data Nest report
+          </button>
+        )}
         {(deck?.acts || []).length > 0 && (
           <ul className="mt-3 space-y-1 font-mono text-xs break-all">
             {deck?.acts?.map((item) => (
