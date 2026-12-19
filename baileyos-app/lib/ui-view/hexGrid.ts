@@ -26,6 +26,11 @@ export type LivePoint = {
   lon: number;
   kind: string;
   weight?: number;
+  title?: string;
+  layer?: string;
+  sourceUrl?: string;
+  sourceName?: string;
+  issuedAt?: string | null;
 };
 
 export type PlacementNeighborhood = {
@@ -44,7 +49,7 @@ export type HexCell = {
 export type HexFeature = {
   type: 'Feature';
   id: string;
-  properties: { hex: string; count: number; height: number; color: string; kinds: string };
+  properties: { hex: string; count: number; height: number; color: string; kinds: string; pulse: number };
   geometry: { type: 'Polygon'; coordinates: [number, number][][] };
 };
 
@@ -120,7 +125,11 @@ export function hexPolygon(hex: string): [number, number][] | null {
   }
 }
 
-export function hexFeatureCollection(cells: HexCell[]): { type: 'FeatureCollection'; features: HexFeature[] } {
+export function hexFeatureCollection(
+  cells: HexCell[],
+  pulseHexes: Iterable<string> = [],
+): { type: 'FeatureCollection'; features: HexFeature[] } {
+  const pulse = new Set(pulseHexes);
   const features: HexFeature[] = [];
   for (const cell of cells) {
     const ring = hexPolygon(cell.hex);
@@ -132,8 +141,9 @@ export function hexFeatureCollection(cells: HexCell[]): { type: 'FeatureCollecti
         hex: cell.hex,
         count: cell.count,
         height: cell.height,
-        color: cell.color,
+        color: pulse.has(cell.hex) ? '#f2e2c4' : cell.color,
         kinds: cell.kinds.join(','),
+        pulse: pulse.has(cell.hex) ? 1 : 0,
       },
       geometry: { type: 'Polygon', coordinates: [ring] },
     });
@@ -141,10 +151,22 @@ export function hexFeatureCollection(cells: HexCell[]): { type: 'FeatureCollecti
   return { type: 'FeatureCollection', features };
 }
 
+export function pointsByHex(points: LivePoint[]): Map<string, LivePoint[]> {
+  const grouped = new Map<string, LivePoint[]>();
+  for (const point of points) {
+    if (!isLiveCoordinate(point.lat, point.lon)) continue;
+    const hex = latLngToCell(point.lat, point.lon, H3_RES);
+    const list = grouped.get(hex) || [];
+    list.push(point);
+    grouped.set(hex, list);
+  }
+  return grouped;
+}
+
 export function emptyLiveMessage(input: { feedsLoaded: boolean; placementsLoaded: boolean; hexCount: number }): string | null {
   if (input.hexCount > 0) return null;
   if (!input.feedsLoaded && !input.placementsLoaded) return 'Waiting for live feeds and placements.';
   if (!input.feedsLoaded) return 'Waiting for live feeds. Placement hexes are not on the map yet.';
   if (!input.placementsLoaded) return 'Waiting for placements. Feed hexes are not on the map yet.';
-  return 'No live points in this view. This is not an all-clear.';
+  return '0 live signals in radius. This is not an all-clear.';
 }
