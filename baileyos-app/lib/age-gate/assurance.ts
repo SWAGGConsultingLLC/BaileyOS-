@@ -25,7 +25,7 @@ export type EvidenceSource = 'none' | 'self-attestation' | 'authoritative';
 
 export type RevocationStatus = 'Unknown' | 'Revoked' | 'Not revoked';
 
-export const EXTERNAL_ISSUER_STATUS = 'not configured — awaiting Step 2 credential trust policy';
+export const EXTERNAL_ISSUER_STATUS = 'not configured — AG-TRUST-001 ratified, awaiting external issuer key';
 export const QUORUM_INCOMPLETE = 'QUORUM INCOMPLETE';
 export const ZERO_PII_BOUNDARY =
   'Age Gate OS retains no identifying attributes or birth dates. An external issuer may process personal information during issuance outside this system\'s boundary.';

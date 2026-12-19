@@ -149,7 +149,7 @@ export function AgeGateApp() {
         <h2 className="text-xl text-white">Authoritative path</h2>
         <p className="mt-2 text-lg">Authoritative age evidence comes from a credential signed by a trusted external issuer.</p>
         <p className="mt-2 text-lg">External issuer integration: {EXTERNAL_ISSUER_STATUS}.</p>
-        <p className="mt-2 text-lg">ZKP circuits and offline WASM verification stay blocked until Step 2 credential trust policy is ratified.</p>
+        <p className="mt-2 text-lg">ZKP circuits and offline WASM verification stay blocked. AG-TRUST-001 is ratified. External issuer integration is awaiting the external issuer key.</p>
       </section>
 
       <section className="mt-6 border-t border-[#C9943A]/40 pt-4" aria-label="Continuity reference">

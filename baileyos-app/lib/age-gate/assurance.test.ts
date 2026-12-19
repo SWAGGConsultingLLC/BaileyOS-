@@ -170,7 +170,7 @@ test('Age Gate and Drone render the exact axis vocabulary and omit forbidden wor
   assert.match(src, /Credential trust/);
   assert.match(src, /Operational assurance/);
   assert.match(src, /Requires steward review/);
-  assert.match(src, /not configured — awaiting Step 2 credential trust policy/);
+  assert.match(src, /not configured — AG-TRUST-001 ratified, awaiting external issuer key/);
   assert.match(src, /self-attestation fallback/i);
   assert.match(src, /Age Gate OS retains no identifying attributes or birth dates/);
   assert.equal(src.toLowerCase().includes('proof'), false);
@@ -180,5 +180,5 @@ test('Age Gate and Drone render the exact axis vocabulary and omit forbidden wor
   assert.equal(/confidence meter/i.test(src), false);
   assert.equal(src.includes('WASM'), true);
   assert.equal(/zkp circuit/i.test(src), true);
-  assert.equal(EXTERNAL_ISSUER_STATUS, 'not configured — awaiting Step 2 credential trust policy');
+  assert.equal(EXTERNAL_ISSUER_STATUS, 'not configured — AG-TRUST-001 ratified, awaiting external issuer key');
 });
