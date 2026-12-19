@@ -57,6 +57,7 @@ test('connection hints come from the browser object and do not invent drone metr
 
 test('the Drone page owns continuity, and Age Gate links to it', () => {
   const drone = readFileSync(new URL('../../components/drone/DroneApp.tsx', import.meta.url), 'utf8');
+  const readout = readFileSync(new URL('../../components/age-gate/AssuranceReadout.tsx', import.meta.url), 'utf8');
   const age = readFileSync(new URL('../../components/age-gate/AgeGateApp.tsx', import.meta.url), 'utf8');
   const landing = readFileSync(new URL('../../public/landing-stone/index.html', import.meta.url), 'utf8');
   const repoLanding = readFileSync(new URL('../../../landing-stone/index.html', import.meta.url), 'utf8');
@@ -73,14 +74,28 @@ test('the Drone page owns continuity, and Age Gate links to it', () => {
   assert.match(drone, /Grand Junction, CO/);
   assert.match(drone, /NO ACTIVE VETO/);
   assert.match(drone, /tamper-evident decision record/);
+  assert.match(drone, /AssuranceReadout/);
+  assert.match(readout, /Verification validity/);
+  assert.match(readout, /Credential trust/);
+  assert.match(readout, /Operational assurance/);
+  assert.match(age, /AssuranceReadout/);
+  assert.match(drone, /72 h freshness bound/);
+  assert.match(drone, /Revocation status in Dark mode/);
+  assert.match(drone, /spec \/ planned/);
+  assert.match(drone, /Steward unreachable/);
   assert.equal(drone.includes('90-day'), false);
   assert.equal(drone.toLowerCase().includes('proof'), false);
   assert.equal(drone.includes('tamper-proof'), false);
   assert.equal(/\bSAFE\b/.test(drone), false);
+  assert.equal(/\bGO\b/.test(drone), false);
   assert.equal(drone.includes('fetch('), false);
   assert.match(age, /href="\/drone"/);
   assert.match(age, /28 days/);
   assert.match(age, /never sent/);
+  assert.match(age, /self-attestation fallback/i);
+  assert.match(age, /Witness Log/);
+  assert.match(age, /Clear/);
+  assert.equal(/\bGO\b/.test(age), false);
   assert.equal(age.includes('Mode preview'), false);
   assert.equal(age.toLowerCase().includes('proof'), false);
   assert.equal(/\bSAFE\b/.test(age), false);
