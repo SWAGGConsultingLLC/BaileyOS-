@@ -98,7 +98,7 @@ export default function NestMap({
     <div className="overflow-hidden rounded-3xl border border-cyan-400/30">
       <div ref={el} className="h-72 w-full" />
       <p className="bg-[#07111f] px-3 py-2 text-xs text-slate-400">
-        Map tiles © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Pitch stays flat. 3D is not on.
+        Map tiles © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. This map stays flat. Open 3D compass ui.view for the pitched cockpit.
         {pickEnabled ? ' Tap the map to set your place.' : ''}
       </p>
     </div>

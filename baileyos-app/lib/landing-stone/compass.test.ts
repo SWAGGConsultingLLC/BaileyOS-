@@ -63,7 +63,7 @@ test('steward acts stay closed until a steward is signed in', () => {
   assert.equal(decideCockpitAct({ signedIn: true, steward: false, act: 'stand_down', hasReport: false, head: null }).status, 403);
   const convene = decideCockpitAct({ signedIn: true, steward: true, act: 'convene', hasReport: false, head: null });
   assert.equal(convene.ok, false);
-  if (!convene.ok) assert.match(convene.error, /No live report/);
+  if (!convene.ok) assert.match(convene.error, /No live Data Nest report/);
   const approve = decideCockpitAct({ signedIn: true, steward: true, act: 'approve', hasReport: false, head: null });
   assert.equal(approve.ok, false);
   const down = decideCockpitAct({ signedIn: true, steward: true, act: 'stand_down', hasReport: false, head: null });
@@ -100,7 +100,7 @@ test('the cockpit page keeps the lights first and the words honest', () => {
   assert.match(page, /The lights inform\. The steward decides\./);
   assert.match(page, /Grand Junction, CO/);
   assert.match(page, /terrain not connected/);
-  assert.match(page, /Question #001/);
+  assert.match(page, /\/api\/brew\/active/);
   assert.match(page, />You</);
   assert.match(page, /href="\/data-nest"/);
   assert.match(page, /href="\/landing-stone"/);
@@ -113,8 +113,12 @@ test('the cockpit page keeps the lights first and the words honest', () => {
   assert.equal(page.includes('No account is needed to look'), false);
   assert.match(page, /lightMeaning/);
   assert.match(words, /What this means/);
-  assert.match(page, /\/brew\/q\/001\/vote/);
-  assert.match(page, /disabled=\{!steward\}/);
+  assert.match(page, /\/api\/brew\/q\/\$\{id\}\/vote/);
+  assert.match(page, /disabled=\{!steward \|\| \(name === 'convene' && !liveReport\)\}/);
+  assert.match(page, /3D compass ui.view/);
+  assert.equal(page.includes('Anyone can look. No account is needed'), false);
+  assert.equal(page.includes('Looking needs no account'), false);
+  assert.equal(page.includes('Question #001'), false);
   assert.equal(/\bSAFE\b/.test(page), false);
   assert.equal(page.toLowerCase().includes('proof'), false);
   assert.match(migration, /steward_cockpit_acts/);

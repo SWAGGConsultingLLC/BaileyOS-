@@ -6,6 +6,7 @@
 
 import type { OperatingMode } from '../drone/continuity';
 import type { ThresholdOutcome } from './threshold';
+import { hardVetoReasons, isRecoverableException } from './override';
 
 export const VERIFICATION_VALIDITY = ['Pass', 'Fail'] as const;
 export const CREDENTIAL_TRUST = ['Trusted', 'Untrusted', 'Unknown'] as const;
@@ -249,11 +250,20 @@ export function evaluateGate(context: GateContext): AssuranceReadout {
 export function stewardOverride(input: {
   readout: AssuranceReadout;
   loggedAuthority: boolean;
-}): { allowed: boolean; witnessRequired: true; opensGate: boolean; silent: false } {
-  if (!input.loggedAuthority) {
-    return { allowed: false, witnessRequired: true, opensGate: false, silent: false };
+  context?: {
+    replayHit?: boolean;
+    evaluationTimeUtc?: string | null;
+    bundleAgeHours?: number | null;
+    bundleSkewHours?: number | null;
+  };
+}): { allowed: boolean; witnessRequired: true; opensGate: boolean; silent: false; hardVeto: boolean } {
+  const reasons = hardVetoReasons(input.readout, input.context);
+  const hardVeto = reasons.length > 0;
+  if (!input.loggedAuthority || input.readout.stewardReachable === false || hardVeto) {
+    return { allowed: false, witnessRequired: true, opensGate: false, silent: false, hardVeto };
   }
-  return { allowed: true, witnessRequired: true, opensGate: true, silent: false };
+  const recoverable = isRecoverableException(input.readout, input.context);
+  return { allowed: recoverable, witnessRequired: true, opensGate: recoverable, silent: false, hardVeto: false };
 }
 
 export function formatAxisLines(axes: AssuranceAxes): string[] {

@@ -153,9 +153,15 @@ test('a steward override requires logged authority and is never silent', () => {
     witnessRequired: true,
     opensGate: false,
     silent: false,
+    hardVeto: false,
   });
   assert.equal(stewardOverride({ readout, loggedAuthority: true }).allowed, true);
+  assert.equal(stewardOverride({ readout, loggedAuthority: true }).opensGate, true);
   assert.equal(stewardOverride({ readout, loggedAuthority: true }).silent, false);
+  const hard = evaluateGate({ source: 'none', mode: 'online', stewardReachable: true });
+  assert.equal(stewardOverride({ readout: hard, loggedAuthority: true }).allowed, false);
+  assert.equal(stewardOverride({ readout: hard, loggedAuthority: true }).opensGate, false);
+  assert.equal(stewardOverride({ readout: hard, loggedAuthority: true }).hardVeto, true);
 });
 
 test('Age Gate and Drone render the exact axis vocabulary and omit forbidden wording', () => {
@@ -164,6 +170,7 @@ test('Age Gate and Drone render the exact axis vocabulary and omit forbidden wor
     'components/age-gate/AssuranceReadout.tsx',
     'components/drone/DroneApp.tsx',
     'lib/age-gate/assurance.ts',
+    'lib/age-gate/override.ts',
   ];
   const src = files.map((file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')).join('\n');
   assert.match(src, /Verification validity/);
