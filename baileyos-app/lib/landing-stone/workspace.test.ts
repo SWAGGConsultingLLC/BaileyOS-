@@ -23,6 +23,8 @@ function files(): string {
   return [
     'lib/landing-stone/workspace.ts',
     'lib/landing-stone/workspace.test.ts',
+    'lib/landing-stone/handover.ts',
+    'components/landing-stone/HandoverBrief.tsx',
     'app/api/landing-stone/workspace/route.ts',
     'app/landing-stone/workspace/page.tsx',
     'app/landing-stone/workspace/layout.tsx',
@@ -135,15 +137,18 @@ test('signed-out workspace paths stay behind the LinkedIn gate', () => {
   assert.equal(gateOutcome({ pathname: '/canon', hasSession: false, oasisMatches: false }).action, 'allow');
 });
 
-test('workspace sources stay read-only and avoid banned copy', () => {
+test('workspace sources keep review acts read-only and avoid banned copy', () => {
   const text = files();
   const route = readFileSync(new URL('app/api/landing-stone/workspace/route.ts', ROOT), 'utf8');
   const page = readFileSync(new URL('app/landing-stone/workspace/page.tsx', ROOT), 'utf8');
+  const panel = readFileSync(new URL('components/landing-stone/HandoverBrief.tsx', ROOT), 'utf8');
   assert.match(route, /listRulingBodies/);
   assert.match(route, /loadSlotConfig/);
   assert.match(route, /readStewardGrant/);
   assert.match(route, /isActiveSteward/);
   assert.match(route, /Sign-in required/);
+  assert.match(route, /readCurrentHandover/);
+  assert.match(route, /save_handover/);
   assert.equal(route.includes('appendSequenced'), false);
   assert.equal(route.includes('appendLinkage'), false);
   assert.equal(/\.(insert|update|delete|upsert)\(/.test(route), false);
@@ -153,13 +158,21 @@ test('workspace sources stay read-only and avoid banned copy', () => {
   assert.equal(route.includes('age_assertions'), false);
   assert.equal(text.includes('\u2014'), false);
   assert.equal(page.toLowerCase().includes('proof'), false);
+  assert.equal(panel.toLowerCase().includes('proof'), false);
   assert.equal(page.includes('tamper-proof'), false);
   assert.equal(/\bSAFE\b/.test(page), false);
+  assert.equal(/\bSAFE\b/.test(panel), false);
   assert.match(page, /Grand Junction, CO/);
   assert.match(page, /min-h-12/);
   assert.match(page, /NO ACTIVE VETO/);
   assert.match(page, /Steward ABSCS81 decides/);
   assert.match(page, /https:\/\/os\.swaggconsulting\.com\/canon/);
+  assert.match(page, /HandoverBrief/);
+  assert.match(panel, /Copy Full Handover/);
+  assert.match(panel, /Copy for Gemini/);
+  assert.match(panel, /Copy for Kimi/);
+  assert.match(panel, /Copy for Grok/);
+  assert.match(panel, /Save Handover/);
   assert.equal(page.includes('81.grok.me'), false);
   assert.equal(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(page), false);
 });
