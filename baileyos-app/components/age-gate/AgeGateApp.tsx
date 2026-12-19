@@ -194,7 +194,7 @@ export function AgeGateApp() {
           Steward acts under logged authority
         </label>
         <p role="status" className="mt-2 text-lg">{note}</p>
-        <p className="mt-2 font-mono text-sm tracking-[0.12em] text-[#C9943A]">{authorized ? 'AUTHORIZED UNDER LOGGED OVERRIDE' : 'HELD'}</p>
+        <p className="mt-2 font-mono text-sm tracking-[0.12em] text-[#C9943A]">{authorized ? 'OVERRIDE LOGGED · AXES UNCHANGED · GATE HOLDS' : 'HELD'}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <button
             type="button"

@@ -46,14 +46,14 @@ export function checkAgeThreshold(
   if (years > threshold) {
     return {
       outcome: 'above',
-      recommendation: 'Prepared: the year count is above the threshold. A human still authorizes.',
+      recommendation: 'Prepared: the self-attested year is above the threshold. Credential trust stays Untrusted. A steward still decides.',
       humanAuthorizationRequired,
     };
   }
   if (years < threshold) {
     return {
       outcome: 'below',
-      recommendation: 'Prepared: the year count is below the threshold. The gate stays held.',
+      recommendation: 'Prepared: the self-attested year is below the threshold. Credential trust stays Untrusted. The gate stays held.',
       humanAuthorizationRequired,
     };
   }

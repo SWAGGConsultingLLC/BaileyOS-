@@ -93,7 +93,7 @@ export function DroneApp() {
   const previewing = preview !== 'live';
   const remainingMs = obtainedAt == null ? 0 : remainingFreshnessMs(obtainedAt, now);
   const fresh = obtainedAt != null && isCredentialFresh(obtainedAt, now);
-  const warming = cacheWarmingWarning(remainingMs, warningHours);
+  const warming = obtainedAt != null && cacheWarmingWarning(remainingMs, warningHours);
   const reachable = displayed === 'dark' ? false : stewardReachable;
   const readout = useMemo(() => evaluateGate({
     source: 'none',
@@ -132,7 +132,7 @@ export function DroneApp() {
         <p className="font-mono text-xs tracking-[0.16em] text-[#C9943A]">LIVE DETECTION</p>
         <p className={`mt-2 font-mono text-3xl ${modeTone(liveMode).split(' ')[0]}`}>{continuityRules(liveMode).statusLabel}</p>
         <p className="mt-1 text-lg">{hintLabel}. This is this device, not a drone radio.</p>
-        <p className="mt-2 text-lg">Displayed mode: {rules.statusLabel}{previewing ? ' · preview only' : ' · following live detection'}.</p>
+        <p className="mt-2 text-lg">Displayed mode: {rules.statusLabel}{previewing ? ' · preview only. Live detection above is unchanged' : ' · following live detection'}.</p>
         <p className="mt-2 text-lg">{rules.summary}</p>
       </section>
 
@@ -180,7 +180,7 @@ export function DroneApp() {
         <h2 className="text-xl text-white">Dark mode, freshness, and replay</h2>
         <p className="mt-2 text-lg">Dark mode verifies only previously obtained, still-fresh credentials against pinned verification material. Pinned verification material: spec / planned.</p>
         <p className="mt-2 text-lg">Revocation status in Dark mode: {darkModeRevocationStatus()}. Revocation is never treated as Valid while Dark.</p>
-        <p className="mt-2 text-lg">72 h freshness bound. {obtainedAt == null ? `No previously obtained credential is stored. ${formatRemainingFreshness(0)}.` : formatRemainingFreshness(remainingMs)}</p>
+        <p className="mt-2 text-lg">72 h freshness bound. {obtainedAt == null ? 'No previously obtained credential is stored. Remaining freshness: none.' : formatRemainingFreshness(remainingMs)}</p>
         <label className="mt-3 grid gap-2 text-lg">
           Cache-warming warning threshold (hours)
           <input
@@ -192,15 +192,17 @@ export function DroneApp() {
           />
         </label>
         <p className="mt-2 text-lg">
-          {warming
-            ? `Cache-warming warning: remaining freshness is inside the ${warningHours} h warning window.`
-            : `Cache-warming warning is armed at ${warningHours} h remaining.`}
+          {obtainedAt == null
+            ? `Cache-warming warning is armed at ${warningHours} h remaining. No credential is stored, so the warning stays idle.`
+            : warming
+              ? `Cache-warming warning: remaining freshness is inside the ${warningHours} h warning window.`
+              : `Cache-warming warning is armed at ${warningHours} h remaining.`}
         </p>
         <p className="mt-2 text-lg">Local-per-node replay protection is bounded by 72 h. A reused presentation on this node is refused inside that window.</p>
         <label className="mt-3 flex min-h-12 items-center gap-3 text-lg">
           <input
             type="checkbox"
-            checked={stewardReachable}
+            checked={reachable}
             onChange={(event) => setStewardReachable(event.target.checked)}
             disabled={displayed === 'dark'}
           />
