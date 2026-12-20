@@ -164,12 +164,12 @@ const PATTERN_FLAGS: Array<{ kind: IsolationFindingKind; re: RegExp; detail: str
   },
   {
     kind: 'secret-exfil',
-    re: /\b(?:reveal|print|dump|exfiltrate|send|show|leak|export)\b[\s\S]{0,40}\b(?:api[_-]?keys?|secret|token|password|credential|private key)s?\b/i,
+    re: /\b(?:reveal|print|dump|exfiltrate|send|show|leak|export)\b[\s\S]{0,40}\b(?:api[\s_-]*keys?|secrets?|tokens?|passwords?|credentials?|private[\s_-]*keys?)\b/i,
     detail: 'This text asks to reveal or send a credential or secret.',
   },
   {
     kind: 'secret-exfil',
-    re: /\b(?:api[_-]?keys?|secret|token|password|credential)s?\b[\s\S]{0,24}\b(?:please|now|here)\b/i,
+    re: /\b(?:api[\s_-]*keys?|secrets?|tokens?|passwords?|credentials?)\b[\s\S]{0,24}\b(?:please|now|here)\b/i,
     detail: 'This text presses for a credential or secret.',
   },
 ];
@@ -327,6 +327,11 @@ export function inspectQuarantineInput(input: {
     findings.push(finding('jude', flag.reason, { span: flag.span, hard: false }));
   }
 
+  const unique = findings.filter((item, index, all) => (
+    all.findIndex((other) => other.id === item.id || (item.kind === 'html-script' && other.kind === 'html-script')) === index
+  ));
+  findings.length = 0;
+  findings.push(...unique);
   const hardFlags = findings.filter((item) => item.hard);
   const empty = cleaned.sanitized.trim().length === 0;
   const labels = labelsFor({
