@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  appendDictationTranscript,
   applyFlagSuggestion,
   inspectTypedText,
   reviewStatus,
@@ -116,8 +117,13 @@ export default function TypeCheckPage() {
     recognition.lang = 'en-US';
     recognition.onresult = (event) => {
       const piece = event.results[0]?.[0]?.transcript || '';
-      if (piece) replaceText(text ? `${text.trim()} ${piece}` : piece);
-      setListenNote('Dictation added. Review every flag before you confirm.');
+      if (piece) {
+        setText((current) => appendDictationTranscript(current, piece));
+        setKeptIds([]);
+        setConfirmed(false);
+        setCopied(false);
+      }
+      setListenNote('Dictation added to the current text. Review every flag before you confirm.');
     };
     recognition.onerror = () => {
       setListening(false);
@@ -161,6 +167,7 @@ export default function TypeCheckPage() {
           <button type="button" className={GOLD} onClick={() => replaceText('')}>Clear</button>
         </div>
         <p className="mt-2 text-base">{listenNote}</p>
+        <p className="mt-1 text-base">You can keep typing while listening. Dictation appends to the text that is in the field.</p>
       </section>
 
       <section className="mt-6 border-t border-[#C9943A]/40 pt-4" aria-label="Flagged text">
