@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { HexFeature } from '@/lib/ui-view/hexGrid';
-import { GRAND_JUNCTION, UI_VIEW_PITCH, UI_VIEW_ZOOM } from '@/lib/ui-view/hexGrid';
+import { UI_VIEW_PITCH, UI_VIEW_ZOOM } from '@/lib/ui-view/hexGrid';
 
 const EMPTY = { type: 'FeatureCollection' as const, features: [] as HexFeature[] };
 
@@ -11,17 +11,31 @@ export default function CompassMap({
   hexes,
   bearing,
   resetNorthKey,
+  flyKey,
+  center,
+  alignBearing,
   onBearing,
+  onHexClick,
 }: {
   hexes: HexFeature[];
   bearing: number;
   resetNorthKey: number;
+  flyKey: number;
+  center: { lat: number; lon: number };
+  alignBearing: number | null;
   onBearing: (bearing: number) => void;
+  onHexClick: (hex: string) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('maplibre-gl').Map | null>(null);
   const onBearingRef = useRef(onBearing);
+  const onHexClickRef = useRef(onHexClick);
+  const hexesRef = useRef(hexes);
+  const centerRef = useRef(center);
   onBearingRef.current = onBearing;
+  onHexClickRef.current = onHexClick;
+  hexesRef.current = hexes;
+  centerRef.current = center;
 
   useEffect(() => {
     if (!el.current || mapRef.current) return;
@@ -29,9 +43,10 @@ export default function CompassMap({
     void import('maplibre-gl').then((mod) => {
       if (cancelled || !el.current) return;
       const maplibregl = mod.default;
+      const start = centerRef.current;
       const map = new maplibregl.Map({
         container: el.current,
-        center: [GRAND_JUNCTION.lon, GRAND_JUNCTION.lat],
+        center: [start.lon, start.lat],
         zoom: UI_VIEW_ZOOM,
         pitch: UI_VIEW_PITCH,
         bearing: 0,
@@ -82,10 +97,16 @@ export default function CompassMap({
             'fill-extrusion-opacity': 0.78,
           },
         });
-        publish(map, hexes);
+        publish(map, hexesRef.current);
       });
       map.on('rotate', () => onBearingRef.current(map.getBearing()));
       map.on('pitch', () => onBearingRef.current(map.getBearing()));
+      map.on('click', 'hex-extrude', (event) => {
+        const hex = event.features?.[0]?.properties?.hex;
+        if (typeof hex === 'string' && hex) onHexClickRef.current(hex);
+      });
+      map.on('mouseenter', 'hex-extrude', () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', 'hex-extrude', () => { map.getCanvas().style.cursor = ''; });
       const onResize = () => map.resize();
       window.addEventListener('resize', onResize);
       map.once('remove', () => window.removeEventListener('resize', onResize));
@@ -96,7 +117,7 @@ export default function CompassMap({
       mapRef.current?.remove();
       mapRef.current = null;
     };
-    // The map is created once. Later effects publish hexes and reset bearing.
+    // The map is created once. Later effects publish hexes, fly, and reset bearing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -111,6 +132,24 @@ export default function CompassMap({
     if (!map || resetNorthKey === 0) return;
     map.easeTo({ bearing: 0, pitch: UI_VIEW_PITCH, duration: 500 });
   }, [resetNorthKey]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || flyKey === 0) return;
+    map.flyTo({
+      center: [center.lon, center.lat],
+      pitch: UI_VIEW_PITCH,
+      zoom: UI_VIEW_ZOOM,
+      duration: 900,
+      essential: true,
+    });
+  }, [flyKey, center.lat, center.lon]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || alignBearing == null) return;
+    map.easeTo({ bearing: alignBearing, pitch: UI_VIEW_PITCH, duration: 700 });
+  }, [alignBearing]);
 
   useEffect(() => {
     const map = mapRef.current;

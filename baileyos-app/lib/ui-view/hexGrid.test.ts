@@ -38,7 +38,7 @@ test('hex extrusion uses only real live coordinates and placement hexes', () => 
 
 test('an empty live map stays honest and does not invent points', () => {
   assert.equal(emptyLiveMessage({ feedsLoaded: false, placementsLoaded: false, hexCount: 0 }), 'Waiting for live feeds and placements.');
-  assert.equal(emptyLiveMessage({ feedsLoaded: true, placementsLoaded: true, hexCount: 0 }), 'No live points in this view. This is not an all-clear.');
+  assert.equal(emptyLiveMessage({ feedsLoaded: true, placementsLoaded: true, hexCount: 0 }), '0 live signals in radius. This is not an all-clear.');
   assert.equal(emptyLiveMessage({ feedsLoaded: true, placementsLoaded: true, hexCount: 2 }), null);
 });
 
