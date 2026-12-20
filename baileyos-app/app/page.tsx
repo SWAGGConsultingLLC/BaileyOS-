@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import { JsonLd } from '@/components/JsonLd';
 import MapHome from '@/components/MapHome';
 import { mapSocialMetadata } from '@/lib/mapPreview';
+import { baileyosJsonLd } from '@/lib/seo/jsonld';
+import { siteUrl } from '@/lib/seo/site';
 
 export async function generateMetadata(): Promise<Metadata> {
   const request = headers();
@@ -12,5 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Page() {
-  return <MapHome />;
+  return (
+    <>
+      <JsonLd data={baileyosJsonLd(siteUrl())} />
+      <MapHome />
+    </>
+  );
 }

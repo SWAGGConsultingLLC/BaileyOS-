@@ -1,0 +1,36 @@
+/** Public origin and Search Console helpers for the Next.js app. */
+
+export const DEFAULT_SITE_URL = 'https://baileyos-app.vercel.app';
+export const PUBLIC_PLACE = 'Grand Junction, CO';
+export const ORGANIZATION_NAME = 'SWAGG Consulting LLC';
+export const ORGANIZATION_URL = 'https://www.swaggconsulting.com';
+
+export function normalizeSiteUrl(value: string | null | undefined): string | null {
+  const raw = (value ?? '').trim().replace(/\/+$/, '');
+  if (!raw) return null;
+  try {
+    const url = new URL(raw.includes('://') ? raw : `https://${raw}`);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    if (url.username || url.password) return null;
+    if (url.pathname !== '/' || url.search || url.hash) return null;
+    if (!url.hostname || url.hostname.includes('..')) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/** Canonical origin: NEXT_PUBLIC_SITE_URL when set, otherwise the Vercel app host. */
+export function siteUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return normalizeSiteUrl(env.NEXT_PUBLIC_SITE_URL) ?? DEFAULT_SITE_URL;
+}
+
+export function googleSiteVerification(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const token = (env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ?? '').trim();
+  return token || undefined;
+}
+
+export function absoluteUrl(path: string, origin = siteUrl()): string {
+  if (path === '/') return `${origin}/`;
+  return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
+}

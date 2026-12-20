@@ -1,12 +1,21 @@
 import type { Metadata } from 'next';
 import { AgeGateApp } from '@/components/age-gate/AgeGateApp';
+import { JsonLd } from '@/components/JsonLd';
+import { AGE_GATE_DESCRIPTION, AGE_GATE_TITLE } from '@/lib/seo/copy';
+import { baileyosJsonLd } from '@/lib/seo/jsonld';
+import { publicPageMetadata } from '@/lib/seo/metadata';
 
-export const metadata: Metadata = {
-  title: 'Age Gate · BaileyOS',
-  description: 'Age Gate OS three-axis assurance. Self-attestation is a fallback. Local Witness Log entries expire after 28 days.',
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = publicPageMetadata({
+  title: AGE_GATE_TITLE,
+  description: AGE_GATE_DESCRIPTION,
+  path: '/age-gate',
+});
 
 export default function AgeGatePage() {
-  return <AgeGateApp />;
+  return (
+    <>
+      <JsonLd data={baileyosJsonLd()} />
+      <AgeGateApp />
+    </>
+  );
 }

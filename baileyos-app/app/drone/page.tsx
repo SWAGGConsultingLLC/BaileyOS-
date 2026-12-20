@@ -1,12 +1,21 @@
 import type { Metadata } from 'next';
 import { DroneApp } from '@/components/drone/DroneApp';
+import { JsonLd } from '@/components/JsonLd';
+import { DRONE_DESCRIPTION, DRONE_TITLE } from '@/lib/seo/copy';
+import { baileyosJsonLd } from '@/lib/seo/jsonld';
+import { publicPageMetadata } from '@/lib/seo/metadata';
 
-export const metadata: Metadata = {
-  title: 'Drone continuity · BaileyOS',
-  description: 'Online, Degraded, and Dark continuity with the three-axis assurance readout. Dark-mode revocation status is Unknown. Flight telemetry is not configured.',
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = publicPageMetadata({
+  title: DRONE_TITLE,
+  description: DRONE_DESCRIPTION,
+  path: '/drone',
+});
 
 export default function DronePage() {
-  return <DroneApp />;
+  return (
+    <>
+      <JsonLd data={baileyosJsonLd()} />
+      <DroneApp />
+    </>
+  );
 }

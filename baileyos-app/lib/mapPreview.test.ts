@@ -9,8 +9,11 @@ test('the map preview describes the business in plain words', () => {
   assert.equal(MAP_DESCRIPTION, mapSocialMetadata({ path: '/' }).description);
   assert.match(MAP_DESCRIPTION, /SWAGG Consulting/);
   assert.match(MAP_DESCRIPTION, /BaileyOS/);
-  assert.match(MAP_DESCRIPTION, /Question #001/);
+  assert.match(MAP_DESCRIPTION, /Signal Finder/);
   assert.match(MAP_DESCRIPTION, /360° Brewing/);
+  assert.match(MAP_DESCRIPTION, /Age Gate OS/);
+  assert.match(MAP_DESCRIPTION, /Grand Junction, CO/);
+  assert.equal(MAP_DESCRIPTION.includes('Question #001'), false);
   assert.equal(MAP_DESCRIPTION.includes('81ABSCS81'), false);
   assert.equal(/steward/i.test(MAP_DESCRIPTION), false);
   assert.equal(MAP_TITLE.includes('81ABSCS81'), false);
@@ -26,12 +29,13 @@ test('the preview image and page address follow the host that served the page', 
   assert.equal(image && typeof image === 'object' && 'height' in image ? image.height : 0, 627);
   const vercel = mapSocialMetadata({ host: 'BaileyOS-App.vercel.app:443', path: '/suite' });
   assert.equal(vercel.openGraph && 'url' in vercel.openGraph ? vercel.openGraph.url : '', 'https://baileyos-app.vercel.app/suite');
-  assert.equal(mapOrigin('evil.example'), 'https://360degreebrewing.swaggconsulting.com');
+  assert.equal(mapOrigin('evil.example'), 'https://baileyos-app.vercel.app');
   assert.equal(mapOrigin('enter.swaggconsulting.com'), 'https://enter.swaggconsulting.com');
   assert.equal(appHosts('').has('360degreebrewing.swaggconsulting.com'), true);
   assert.equal(appHosts('preview.example.com').has('preview.example.com'), true);
   assert.equal(appHosts('not a host').has('not a host'), false);
   assert.equal(custom.twitter?.card, 'summary_large_image');
   const question = readFileSync(new URL('../app/brew/q/001/page.tsx', import.meta.url), 'utf8');
-  assert.match(question, /https:\/\/360degreebrewing\.swaggconsulting\.com\/brew\/q\/001/);
+  assert.match(question, /path: '\/brew\/q\/001'/);
+  assert.match(question, /publicPageMetadata/);
 });
