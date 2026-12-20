@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gateOutcome } from '../gate/policy.ts';
 import {
+  appendDictationTranscript,
   applyFlagSuggestion,
   inspectTypedText,
   levenshtein,
@@ -24,17 +25,55 @@ function spans(text: string, kind: string) {
 test('repeated adjacent words are flagged and a single word is left alone', () => {
   assert.deepEqual(spans('please type type the command', 'repeated-word'), ['type type']);
   assert.deepEqual(spans('send the the file', 'repeated-word'), ['the the']);
+  assert.deepEqual(spans('this is is ready', 'repeated-word'), ['is is']);
+  assert.deepEqual(spans('send it to to the desk', 'repeated-word'), ['to to']);
+  assert.deepEqual(spans('The The file is open', 'repeated-word'), ['The The']);
   assert.equal(inspectTypedText('please type the command').flags.some((flag) => flag.kind === 'repeated-word'), false);
+  const repeated = inspectTypedText('send the the file').flags.find((flag) => flag.kind === 'repeated-word');
+  assert.ok(repeated);
+  assert.equal(applyFlagSuggestion('send the the file', repeated!, repeated!.suggestions[0]), 'send the file');
+});
+
+test('adjacent article collisions keep the second article', () => {
+  assert.deepEqual(spans('a an excuse', 'article-collision'), ['a an']);
+  assert.deepEqual(spans('an a apple', 'article-collision'), ['an a']);
+  assert.deepEqual(spans('need a a cable', 'repeated-word'), ['a a']);
+  assert.deepEqual(spans('need an an adapter', 'repeated-word'), ['an an']);
+  const mixed = inspectTypedText('a an excuse').flags.find((flag) => flag.kind === 'article-collision');
+  assert.ok(mixed);
+  assert.equal(mixed?.suggestions[0], 'an');
+  assert.equal(applyFlagSuggestion('a an excuse', mixed!, mixed!.suggestions[0]), 'an excuse');
+  const flipped = inspectTypedText('use an a cable').flags.find((flag) => flag.kind === 'article-collision');
+  assert.equal(applyFlagSuggestion('use an a cable', flipped!, flipped!.suggestions[0]), 'use a cable');
+  assert.equal(inspectTypedText('use an excuse').flags.some((flag) => flag.kind === 'article-collision'), false);
+});
+
+test('and drop it is flagged as Anthropic across case and punctuation', () => {
+  const terms = TYPE_CHECK_DICTIONARY.map((entry) => entry.term);
+  assert.ok(terms.includes('Anthropic'));
+  const plain = inspectTypedText('and drop it').flags.find((flag) => flag.suggestions[0] === 'Anthropic');
+  assert.ok(plain);
+  assert.equal(plain?.span.toLowerCase(), 'and drop it');
+  assert.equal(applyFlagSuggestion('and drop it', plain!, 'Anthropic'), 'Anthropic');
+  const mixed = inspectTypedText('Ask And Drop It to review the prompt.').flags.find((flag) => flag.suggestions[0] === 'Anthropic');
+  assert.ok(mixed);
+  assert.equal(applyFlagSuggestion('Ask And Drop It to review the prompt.', mixed!, 'Anthropic'), 'Ask Anthropic to review the prompt.');
+  const punctuated = inspectTypedText('call and, drop it.').flags.find((flag) => flag.suggestions[0] === 'Anthropic');
+  assert.ok(punctuated);
+  assert.equal(applyFlagSuggestion('call and, drop it.', punctuated!, 'Anthropic'), 'call Anthropic.');
+  assert.equal(inspectTypedText('drop it on the desk').flags.some((flag) => flag.suggestions[0] === 'Anthropic'), false);
+  assert.equal(inspectTypedText('Open Anthropic and GitHub.').flags.some((flag) => flag.suggestions[0] === 'Anthropic'), false);
 });
 
 test('the inspectable dictionary suggests project terms for likely mishearings', () => {
   const terms = TYPE_CHECK_DICTIONARY.map((entry) => entry.term);
-  for (const term of ['Grok Bot', 'BaileyOS', 'Landing Stone', 'Data Nest', 'Supabase', 'Vercel', 'GitHub', 'TypeScript', 'SQL', 'API', 'pull request', 'type check']) {
+  for (const term of ['Grok Bot', 'BaileyOS', 'Landing Stone', 'Data Nest', 'Supabase', 'Vercel', 'GitHub', 'TypeScript', 'SQL', 'API', 'pull request', 'type check', 'Anthropic']) {
     assert.ok(terms.includes(term), term);
   }
   const grok = inspectTypedText('ask croc bot to open the repo').flags.find((flag) => flag.kind === 'dictionary');
   assert.ok(grok);
   assert.equal(grok?.suggestions[0], 'Grok Bot');
+  assert.ok(terms.includes('Anthropic'));
   const vercel = inspectTypedText('deploy on versel tonight').flags.find((flag) => flag.span.toLowerCase() === 'versel');
   assert.equal(vercel?.suggestions[0], 'Vercel');
   const sql = inspectTypedText('run the sequel query').flags.find((flag) => flag.kind === 'dictionary');
@@ -94,6 +133,7 @@ test('review status stays factual and never uses banned certainty words', () => 
   const src = readFileSync(new URL('./typeCheck.ts', import.meta.url), 'utf8')
     + readFileSync(new URL('../../app/landing-stone/type-check/page.tsx', import.meta.url), 'utf8');
   assert.equal(/\bSAFE\b/.test(src), false);
+  assert.equal(/\bGO\b/.test(src), false);
   assert.equal(src.toLowerCase().includes('proof'), false);
   assert.equal(/tamper-proof/i.test(src), false);
 });
@@ -101,6 +141,18 @@ test('review status stays factual and never uses banned certainty words', () => 
 test('helpers stay deterministic', () => {
   assert.equal(levenshtein('versel', 'vercel'), 1);
   assert.equal(soundex('Vercel'), soundex('Versel'));
+});
+
+test('dictation appends to the latest typed text', () => {
+  assert.equal(appendDictationTranscript('', 'open the cockpit'), 'open the cockpit');
+  assert.equal(appendDictationTranscript('please type', 'the command'), 'please type the command');
+  assert.equal(appendDictationTranscript('please type ', 'the command'), 'please type the command');
+  assert.equal(appendDictationTranscript('manual edit while listening', 'and drop it'), 'manual edit while listening and drop it');
+  const page = readFileSync(new URL('app/landing-stone/type-check/page.tsx', ROOT), 'utf8');
+  assert.match(page, /appendDictationTranscript/);
+  assert.match(page, /setText\(\(current\)/);
+  assert.equal(page.includes('replaceText(text ?'), false);
+  assert.equal(page.includes('text.trim()} ${piece}'), false);
 });
 
 test('the type-check page is gated, linked, and client-side', () => {
