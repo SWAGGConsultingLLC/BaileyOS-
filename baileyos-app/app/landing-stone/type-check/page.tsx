@@ -9,6 +9,7 @@ import {
   TYPE_CHECK_DICTIONARY,
   type TypeCheckFlag,
 } from '@/lib/landing-stone/typeCheck';
+import { QuarantineLane } from '@/components/landing-stone/QuarantineLane';
 
 const TAP = 'inline-flex min-h-14 items-center justify-center rounded border px-4 text-lg';
 const NAV = `${TAP} w-full border-[#9ad7ff]/40 text-[#9ad7ff]`;
@@ -229,6 +230,8 @@ export default function TypeCheckPage() {
           </div>
         ) : null}
       </section>
+
+      <QuarantineLane />
 
       <section className="mt-6 border-t border-[#C9943A]/40 pt-4" aria-label="Project dictionary">
         <h2 className="text-lg text-[#C9943A]">Project dictionary</h2>
