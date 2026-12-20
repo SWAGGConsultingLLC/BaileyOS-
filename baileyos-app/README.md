@@ -2,6 +2,10 @@
 
 Show up. Get placed. A privacy-first placement map centered on downtown Grand Junction, CO.
 
+## Search
+`NEXT_PUBLIC_SITE_URL` sets the canonical origin for `/robots.txt`, `/sitemap.xml`, and page metadata. Leave it blank to use `https://baileyos-app.vercel.app`. Set it to the custom subdomain after that host is attached, for example `https://app.swaggconsulting.com`.
+`NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` is the optional Google Search Console HTML tag token.
+
 ## Run
 1. `npm install`
 2. Create a Supabase project. Run `supabase/migrations/001_init.sql` in the SQL editor. For member profiles, also run `supabase/migrations/20261108142831_member_profiles.sql`. That second file is not applied to production by this repository.

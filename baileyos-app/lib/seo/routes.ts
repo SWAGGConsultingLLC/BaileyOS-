@@ -1,0 +1,36 @@
+/** Public Next.js routes that return HTTP 200 with no sign-in redirect. */
+
+export const PUBLIC_INDEXABLE_PATHS = [
+  '/',
+  '/age-gate',
+  '/drone',
+  '/brewing',
+  '/brew/mission',
+  '/brew/q/001',
+] as const;
+
+export const ROBOTS_ALLOW = [
+  '/',
+  '/age-gate',
+  '/drone',
+  '/brewing',
+  '/canon',
+  '/brew/mission',
+  '/brew/q/',
+] as const;
+
+export const ROBOTS_DISALLOW = [
+  '/gate',
+  '/suite',
+  '/oasis',
+  '/launch',
+  '/data-nest',
+  '/landing-stone',
+  '/ui-view',
+  '/steward',
+  '/signal-ark',
+  '/mission-control',
+  '/living-archive',
+] as const;
+
+export const DEAD_ROBOTS_PATHS = ['/brew', '/ark', '/mission-control/ark-dashboard'] as const;

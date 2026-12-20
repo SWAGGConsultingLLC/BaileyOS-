@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import robots from '../../app/robots.ts';
+import { AGE_GATE_DESCRIPTION, BREWING_DESCRIPTION, DRONE_DESCRIPTION, HOME_DESCRIPTION } from './copy.ts';
+import { baileyosJsonLd, jsonLdScript } from './jsonld.ts';
+import { publicPageMetadata, rootMetadata } from './metadata.ts';
+import { robotsDocument } from './robots.ts';
+import { DEAD_ROBOTS_PATHS, PUBLIC_INDEXABLE_PATHS, ROBOTS_ALLOW, ROBOTS_DISALLOW } from './routes.ts';
+import { sitemapEntries } from './sitemap.ts';
+import { DEFAULT_SITE_URL, googleSiteVerification, normalizeSiteUrl, siteUrl } from './site.ts';
+
+const FORBIDDEN = /\bSAFE\b|\bGO\b|proof|tamper-proof/i;
+const PRIVATE_PLACE = /street|avenue|suite \d|phone|\d{3}[-.\s]\d{3}[-.\s]\d{4}/i;
+
+function seoBlob(): string {
+  return [
+    HOME_DESCRIPTION,
+    AGE_GATE_DESCRIPTION,
+    DRONE_DESCRIPTION,
+    BREWING_DESCRIPTION,
+    jsonLdScript(baileyosJsonLd(DEFAULT_SITE_URL)),
+    JSON.stringify(robotsDocument(DEFAULT_SITE_URL)),
+    JSON.stringify(sitemapEntries([], DEFAULT_SITE_URL)),
+    readFileSync(new URL('../../app/robots.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../app/sitemap.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../../robots.txt', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../../sitemap.xml', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../../index.html', import.meta.url), 'utf8'),
+  ].join('\n');
+}
+
+test('site URL prefers NEXT_PUBLIC_SITE_URL and falls back to the Vercel host', () => {
+  assert.equal(siteUrl({}), DEFAULT_SITE_URL);
+  assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: 'https://app.swaggconsulting.com/' }), 'https://app.swaggconsulting.com');
+  assert.equal(normalizeSiteUrl('https://baileyos-app.vercel.app/extra'), null);
+  assert.equal(normalizeSiteUrl('javascript:alert(1)'), null);
+  assert.equal(googleSiteVerification({}), undefined);
+  assert.equal(googleSiteVerification({ NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ' token-123 ' }), 'token-123');
+});
+
+test('root metadata carries metadataBase and optional Google verification', () => {
+  const plain = rootMetadata({});
+  assert.equal(String(plain.metadataBase), `${DEFAULT_SITE_URL}/`);
+  assert.equal(plain.verification, undefined);
+  const verified = rootMetadata({
+    NEXT_PUBLIC_SITE_URL: 'https://app.swaggconsulting.com',
+    NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: 'abc123',
+  });
+  assert.equal(String(verified.metadataBase), 'https://app.swaggconsulting.com/');
+  assert.deepEqual(verified.verification, { google: 'abc123' });
+});
+
+test('homepage copy covers the public products and place', () => {
+  assert.match(HOME_DESCRIPTION, /BaileyOS/);
+  assert.match(HOME_DESCRIPTION, /Signal Finder/);
+  assert.match(HOME_DESCRIPTION, /360° Brewing/);
+  assert.match(HOME_DESCRIPTION, /Age Gate OS/);
+  assert.match(HOME_DESCRIPTION, /SWAGG Consulting LLC/);
+  assert.match(HOME_DESCRIPTION, /Grand Junction, CO/);
+  assert.equal(HOME_DESCRIPTION.includes('Question #001'), false);
+});
+
+test('public page metadata includes canonical, Open Graph, and Twitter tags', () => {
+  const meta = publicPageMetadata({
+    title: 'Age Gate OS · BaileyOS',
+    description: AGE_GATE_DESCRIPTION,
+    path: '/age-gate',
+    origin: DEFAULT_SITE_URL,
+  });
+  assert.equal(meta.alternates?.canonical, `${DEFAULT_SITE_URL}/age-gate`);
+  assert.equal(meta.openGraph && 'url' in meta.openGraph ? meta.openGraph.url : '', `${DEFAULT_SITE_URL}/age-gate`);
+  assert.equal(meta.twitter?.card, 'summary_large_image');
+});
+
+test('JSON-LD names the organization and software with Grand Junction, CO only', () => {
+  const data = baileyosJsonLd(DEFAULT_SITE_URL);
+  const blob = jsonLdScript(data);
+  assert.match(blob, /"@type":"Organization"/);
+  assert.match(blob, /SWAGG Consulting LLC/);
+  assert.match(blob, /"@type":"WebSite"/);
+  assert.match(blob, /"@type":"SoftwareApplication"/);
+  assert.match(blob, /Grand Junction/);
+  assert.match(blob, /"addressRegion":"CO"/);
+  assert.equal(blob.includes('streetAddress'), false);
+  assert.equal(PRIVATE_PLACE.test(blob), false);
+});
+
+test('sitemap lists only the stable public indexable routes', () => {
+  const entries = sitemapEntries(['/brew/q/002'], DEFAULT_SITE_URL);
+  const urls = entries.map(entry => entry.url);
+  for (const path of PUBLIC_INDEXABLE_PATHS) {
+    const expected = path === '/' ? `${DEFAULT_SITE_URL}/` : `${DEFAULT_SITE_URL}${path}`;
+    assert.equal(urls.includes(expected), true, path);
+  }
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/brew/q/002`), true);
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/canon`), false);
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/gate`), false);
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/brew`), false);
+  const custom = sitemapEntries([], 'https://app.swaggconsulting.com');
+  assert.equal(custom[0]?.url, 'https://app.swaggconsulting.com/');
+});
+
+test('robots allow real public routes and drop dead 404 paths', () => {
+  const doc = robots();
+  const rules = Array.isArray(doc.rules) ? doc.rules[0] : doc.rules;
+  const allow = Array.isArray(rules?.allow) ? rules.allow : [rules?.allow];
+  const disallow = Array.isArray(rules?.disallow) ? rules.disallow : [rules?.disallow];
+  for (const path of ROBOTS_ALLOW) assert.equal(allow.includes(path), true, path);
+  for (const path of ROBOTS_DISALLOW) assert.equal(disallow.includes(path), true, path);
+  for (const path of DEAD_ROBOTS_PATHS) {
+    assert.equal(allow.includes(path), false, path);
+  }
+  assert.equal(doc.sitemap, `${siteUrl()}/sitemap.xml`);
+});
+
+test('GitHub Pages robots and sitemap stay on the static host', () => {
+  const robotsTxt = readFileSync(new URL('../../../robots.txt', import.meta.url), 'utf8');
+  const sitemapXml = readFileSync(new URL('../../../sitemap.xml', import.meta.url), 'utf8');
+  assert.match(robotsTxt, /Sitemap: https:\/\/os\.swaggconsulting\.com\/sitemap\.xml/);
+  assert.match(sitemapXml, /https:\/\/os\.swaggconsulting\.com\//);
+  assert.match(sitemapXml, /https:\/\/os\.swaggconsulting\.com\/canon\//);
+  assert.match(sitemapXml, /https:\/\/os\.swaggconsulting\.com\/landing-stone\//);
+  const home = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
+  assert.match(home, /rel="canonical"/);
+  assert.match(home, /application\/ld\+json/);
+  assert.match(home, /SWAGG Consulting LLC/);
+  assert.match(home, /Grand Junction, CO/);
+});
+
+test('SEO copy and helpers avoid forbidden words and private location details', () => {
+  const blob = seoBlob();
+  assert.equal(FORBIDDEN.test(blob), false);
+  assert.equal(blob.includes('streetAddress'), false);
+  assert.equal(/\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b/.test(blob), false);
+});
