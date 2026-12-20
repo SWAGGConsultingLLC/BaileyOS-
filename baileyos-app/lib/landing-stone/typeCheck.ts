@@ -5,6 +5,7 @@
 
 export type TypeCheckKind =
   | 'repeated-word'
+  | 'article-collision'
   | 'dictionary'
   | 'run-on'
   | 'redacted'
@@ -46,7 +47,10 @@ export const TYPE_CHECK_DICTIONARY: readonly DictionaryEntry[] = [
   { term: 'API', aliases: ['a p i', 'a pie', 'a.p.i.', 'ay pee eye'] },
   { term: 'pull request', aliases: ['pool request', 'pull requests', 'pull reqwest'] },
   { term: 'type check', aliases: ['typecheck', 'type cheque', 'type czech', 'type chick'] },
+  { term: 'Anthropic', aliases: ['and drop it', 'and dropit', 'anthropick', 'an thropic'] },
 ];
+
+const ARTICLES = new Set(['a', 'an']);
 
 const COMMON_WORDS = new Set([
   'a', 'an', 'the', 'and', 'or', 'to', 'of', 'in', 'on', 'for', 'is', 'it', 'be', 'as', 'at',
@@ -198,14 +202,21 @@ function dictionaryHit(span: string): { term: string; why: string } | null {
   return best ? { term: best.term, why: best.why } : null;
 }
 
+function adjacentGap(text: string, prev: WordToken, current: WordToken): string {
+  return text.slice(prev.end, current.start);
+}
+
+function consecutiveTokens(text: string, prev: WordToken, current: WordToken): boolean {
+  return /^[\s,;:'"()\-]*$/.test(adjacentGap(text, prev, current));
+}
+
 function collectRepeatedWords(text: string, tokens: WordToken[]): TypeCheckFlag[] {
   const flags: TypeCheckFlag[] = [];
   for (let i = 1; i < tokens.length; i += 1) {
     const prev = tokens[i - 1];
     const current = tokens[i];
     if (prev.key !== current.key) continue;
-    const between = text.slice(prev.end, current.start);
-    if (!/^\s+$/.test(between)) continue;
+    if (!consecutiveTokens(text, prev, current)) continue;
     flags.push(makeFlag(
       'repeated-word',
       text,
@@ -213,6 +224,55 @@ function collectRepeatedWords(text: string, tokens: WordToken[]): TypeCheckFlag[
       current.end,
       `The word “${current.text}” is repeated next to itself. Speech-to-text often doubles a word.`,
       [current.text],
+    ));
+  }
+  return flags;
+}
+
+function articleSuggestion(first: WordToken, second: WordToken): string {
+  const kept = second.key;
+  if (first.text[0] && first.text[0] === first.text[0].toUpperCase() && first.text[0] !== first.text[0].toLowerCase()) {
+    return kept[0].toUpperCase() + kept.slice(1);
+  }
+  return kept;
+}
+
+function collectArticleCollisions(text: string, tokens: WordToken[]): TypeCheckFlag[] {
+  const flags: TypeCheckFlag[] = [];
+  for (let i = 1; i < tokens.length; i += 1) {
+    const prev = tokens[i - 1];
+    const current = tokens[i];
+    if (!ARTICLES.has(prev.key) || !ARTICLES.has(current.key)) continue;
+    if (prev.key === current.key) continue;
+    if (!consecutiveTokens(text, prev, current)) continue;
+    const suggestion = articleSuggestion(prev, current);
+    flags.push(makeFlag(
+      'article-collision',
+      text,
+      prev.start,
+      current.end,
+      `The articles “${prev.text}” and “${current.text}” sit next to each other. Speech-to-text often leaves both.`,
+      [suggestion],
+    ));
+  }
+  return flags;
+}
+
+function collectVendorMishearings(text: string, tokens: WordToken[]): TypeCheckFlag[] {
+  const flags: TypeCheckFlag[] = [];
+  for (let i = 0; i + 2 < tokens.length; i += 1) {
+    const first = tokens[i];
+    const second = tokens[i + 1];
+    const third = tokens[i + 2];
+    if (first.key !== 'and' || second.key !== 'drop' || third.key !== 'it') continue;
+    if (!consecutiveTokens(text, first, second) || !consecutiveTokens(text, second, third)) continue;
+    flags.push(makeFlag(
+      'dictionary',
+      text,
+      first.start,
+      third.end,
+      'This looks like a mishearing of “Anthropic”. Speech-to-text can turn that vendor name into “and drop it”.',
+      ['Anthropic'],
     ));
   }
   return flags;
@@ -240,7 +300,7 @@ function collectDictionary(text: string, tokens: WordToken[]): TypeCheckFlag[] {
       let spaced = true;
       for (let k = 0; k < n - 1; k += 1) {
         const between = text.slice(tokens[i + k].end, tokens[i + k + 1].start);
-        if (!/^[\s./-]*$/.test(between)) spaced = false;
+        if (!/^[\s./,'’"():;-]*$/.test(between)) spaced = false;
       }
       if (!spaced) continue;
       consider(tokens[i].start, tokens[i + n - 1].end);
@@ -421,9 +481,15 @@ function sortFlags(flags: TypeCheckFlag[]): TypeCheckFlag[] {
 export function inspectTypedText(text: string): TypeCheckReport {
   const source = typeof text === 'string' ? text : '';
   const tokens = tokenizeWords(source);
+  const mishearings = collectVendorMishearings(source, tokens);
+  const dictionary = collectDictionary(source, tokens).filter((flag) => (
+    !mishearings.some((hit) => hit.start <= flag.start && hit.end >= flag.end)
+  ));
   const flags = uniqueFlags(sortFlags([
     ...collectRepeatedWords(source, tokens),
-    ...collectDictionary(source, tokens),
+    ...collectArticleCollisions(source, tokens),
+    ...mishearings,
+    ...dictionary,
     ...collectRunOns(source),
     ...collectRedacted(source),
     ...collectBrokenTokens(source),
@@ -437,6 +503,15 @@ export function applyFlagSuggestion(text: string, flag: TypeCheckFlag, suggestio
   if (flag.start < 0 || flag.end > text.length || flag.start >= flag.end) return text;
   if (text.slice(flag.start, flag.end) !== flag.span) return text;
   return text.slice(0, flag.start) + suggestion + text.slice(flag.end);
+}
+
+/** Append a dictation result to the latest field text without dropping typed edits. */
+export function appendDictationTranscript(current: string, transcript: string): string {
+  const piece = transcript.trim();
+  if (!piece) return current;
+  if (!current) return piece;
+  if (/\s$/.test(current) || /^[,.;:!?)]/.test(piece)) return current + piece;
+  return `${current} ${piece}`;
 }
 
 export function reviewStatus(input: {
