@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { HandoverBrief } from '@/components/landing-stone/HandoverBrief';
+import type { HandoverFields, HandoverView } from '@/lib/landing-stone/handover';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 
 type Step = { id: string; name: string; mark: string; href?: string; reason?: string };
@@ -30,6 +32,8 @@ type Deck = {
   witness?: { source?: string; mark?: string; reason?: string; entries?: WitnessEntry[] };
   steward?: boolean;
   panel?: { writable?: boolean; acts?: string[]; note?: string } | null;
+  handover?: HandoverView;
+  handoverEditor?: { writable?: boolean; note?: string } | null;
   note?: string;
 };
 
@@ -49,6 +53,8 @@ const TAP = 'inline-flex min-h-12 items-center rounded border border-[#C9943A]/7
 export default function WorkspacePage() {
   const [deck, setDeck] = useState<Deck | null>(null);
   const [note, setNote] = useState('Reading the shared Landing Stone state.');
+  const [handoverNote, setHandoverNote] = useState('');
+  const [savingHandover, setSavingHandover] = useState(false);
   const [token, setToken] = useState('');
 
   async function load(bearer = token) {
@@ -93,6 +99,33 @@ export default function WorkspacePage() {
     });
     const body = await res.json().catch(() => ({}));
     setNote(typeof body.error === 'string' ? body.error : 'The steward act was not stored.');
+  }
+
+  async function saveHandover(fields: HandoverFields) {
+    setSavingHandover(true);
+    setHandoverNote('Checking steward access.');
+    try {
+      const res = await fetch('/api/landing-stone/workspace', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action: 'save_handover', ...fields }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.stored !== true) {
+        setHandoverNote(typeof body.error === 'string' ? body.error : 'The handover was not saved.');
+        return;
+      }
+      setHandoverNote('Handover saved.');
+      await load(token);
+    } catch {
+      setHandoverNote('The handover was not saved.');
+    } finally {
+      setSavingHandover(false);
+    }
   }
 
   const steps = deck?.corridor?.length ? deck.corridor : FALLBACK_STEPS;
@@ -180,6 +213,14 @@ export default function WorkspacePage() {
           </div>
         )}
       </section>
+
+      <HandoverBrief
+        handover={deck?.handover || null}
+        steward={steward}
+        saving={savingHandover}
+        note={handoverNote}
+        onSave={saveHandover}
+      />
 
       <section className="mt-6 border border-[#C9943A]/50 p-4" aria-label="Witness Log">
         <h2 className="text-lg text-[#C9943A]">Witness Log</h2>

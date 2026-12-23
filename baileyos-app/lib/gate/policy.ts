@@ -51,7 +51,7 @@ const OASIS_PREFIXES = ['/mission-control', '/living-archive'];
 export const LAUNCH_ROOMS = [
   { href: '/data-nest', title: 'Data Nest', detail: 'Live weather, road and safety alerts.' },
   { href: '/landing-stone', title: 'Landing Stone', detail: 'Continuity module for operation Red Robin.' },
-  { href: '/landing-stone/workspace', title: 'Landing Stone workspace', detail: 'Shared read-only seats, witness log, and steward review.' },
+  { href: '/landing-stone/workspace', title: 'Landing Stone workspace', detail: 'Shared handover brief, seats, witness log, and steward review.' },
   { href: '/landing-stone/cockpit', title: 'Steward cockpit', detail: 'The lights, and the steward view.' },
   { href: '/ui-view', title: '3D compass ui.view', detail: 'Pitched compass cockpit over Grand Junction, CO.' },
   { href: '/steward', title: 'Steward report', detail: 'The consensus report. Access still comes from the existing grant.' },
