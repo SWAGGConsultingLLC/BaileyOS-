@@ -261,6 +261,8 @@ export default function Home() {
       <footer className="mt-10 border-t border-gray-800 py-6 text-center text-sm leading-6 text-gray-500">
         <p>BaileyOS is a <a className="inline-flex min-h-11 items-center px-1 font-semibold text-gray-300 underline" href="https://www.swaggconsulting.com" target="_blank" rel="noopener noreferrer">SWAGG Consulting</a> project.</p>
         <p className="mt-2"><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/data-nest">Data Nest</a> is local overwatch for Grand Junction and I-70.</p>
+        <p className="mt-2"><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/age-gate">Age Gate</a></p>
+        <p><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/drone">Drone continuity</a></p>
       </footer>
       </div>
     </main>

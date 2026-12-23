@@ -29,6 +29,7 @@ test('the Landing Stone page starts pending and the two copies match', () => {
   const served = fs.readFileSync(path.join(app, 'public/landing-stone/index.html'), 'utf8');
   assert.equal(repo.includes('/api/landing-stone/corridor'), false);
   assert.match(served, /\/api\/landing-stone\/corridor/);
+  assert.match(served, /\/api\/landing-stone\/slots/);
   assert.match(served, /SAMPLE · PENDING/);
   for (const banned of ['97%', 'TARGET LOCKED', 'Grak', 'STABLE ACROSS', 'LOCKED']) {
     assert.equal(repo.includes(banned), false, banned);

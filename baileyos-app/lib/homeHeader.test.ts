@@ -43,6 +43,8 @@ test('the public map header does not show the steward mark and links to Question
   const map = src.indexOf('<MapView');
   const footer = src.indexOf('BaileyOS is a');
   assert.ok(map > 0 && footer > map);
+  assert.match(src, /href="\/age-gate"/);
+  assert.match(src, /href="\/drone"/);
   assert.match(src, /href="https:\/\/www\.swaggconsulting\.com"/);
   assert.match(src, /target="_blank"/);
   assert.match(src, /rel="noopener noreferrer"/);

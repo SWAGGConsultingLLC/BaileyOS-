@@ -34,6 +34,7 @@ const OPEN_EXACT = new Set([
 const SESSION_PREFIXES = [
   '/data-nest',
   '/landing-stone',
+  '/ui-view',
   '/steward',
   '/signal-ark',
   '/launch',
@@ -52,6 +53,7 @@ export const LAUNCH_ROOMS = [
   { href: '/landing-stone', title: 'Landing Stone', detail: 'Continuity module for operation Red Robin.' },
   { href: '/landing-stone/workspace', title: 'Landing Stone workspace', detail: 'Shared handover brief, seats, witness log, and steward review.' },
   { href: '/landing-stone/cockpit', title: 'Steward cockpit', detail: 'The lights, and the steward view.' },
+  { href: '/ui-view', title: '3D compass ui.view', detail: 'Pitched compass cockpit over Grand Junction, CO.' },
   { href: '/steward', title: 'Steward report', detail: 'The consensus report. Access still comes from the existing grant.' },
   { href: '/signal-ark', title: 'Signal Ark', detail: 'Signals inside the suite.' },
   { href: '/mission-control', title: 'Mission Control', detail: 'Opens after the 18+ step.' },

@@ -26,10 +26,12 @@ export async function GET(req: Request) {
   if (!center) {
     return Response.json({ error: 'Send a coarsened area (2 decimal degrees).' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
+  const radiusRaw = Number(query.searchParams.get('radiusKm') ?? 80);
+  const radiusKm = Number.isFinite(radiusRaw) ? Math.max(10, Math.min(150, radiusRaw)) : 80;
   let live: Awaited<ReturnType<typeof loadLive>> | null = null;
   let failed = false;
   try {
-    live = await loadLive(center.lat, center.lon, 80);
+    live = await loadLive(center.lat, center.lon, radiusKm);
   } catch {
     failed = true;
   }

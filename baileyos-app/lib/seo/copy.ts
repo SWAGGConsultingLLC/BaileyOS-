@@ -1,0 +1,23 @@
+import { ORGANIZATION_NAME, PUBLIC_PLACE } from './site';
+
+export const HOME_TITLE = 'BaileyOS by SWAGG Consulting';
+export const HOME_DESCRIPTION =
+  `BaileyOS from ${ORGANIZATION_NAME} in ${PUBLIC_PLACE} includes the neighborhood map, Signal Finder, 360° Brewing, and Age Gate OS.`;
+
+export const AGE_GATE_TITLE = 'Age Gate OS · BaileyOS';
+export const AGE_GATE_DESCRIPTION =
+  `Age Gate OS from ${ORGANIZATION_NAME} in ${PUBLIC_PLACE}. Three-axis assurance with a self-attestation fallback. Local Witness Log entries expire after 28 days.`;
+
+export const DRONE_TITLE = 'Drone continuity · BaileyOS';
+export const DRONE_DESCRIPTION =
+  `Drone continuity readout for BaileyOS in ${PUBLIC_PLACE}. Online, Degraded, and Dark states with the three-axis assurance readout.`;
+
+export const BREWING_TITLE = '360° Brewing · BaileyOS';
+export const BREWING_DESCRIPTION =
+  `360° Brewing from ${ORGANIZATION_NAME} in ${PUBLIC_PLACE}. Public questions, one verified vote per person, and results counted in the open.`;
+
+export const BREW_MISSION_TITLE = '360° Brewing mission · BaileyOS';
+export const BREW_MISSION_DESCRIPTION =
+  `The 360° Brewing mission from ${ORGANIZATION_NAME} in ${PUBLIC_PLACE}: show up, keep the record honest, and decide together.`;
+
+export const SOFTWARE_DESCRIPTION = HOME_DESCRIPTION;

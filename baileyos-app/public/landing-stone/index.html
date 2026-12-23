@@ -4,7 +4,42 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>#landingstone — Operation Red Robin</title>
-<meta name="description" content="Landing Stone continuity module for operation Red Robin. Separated from Signal Finder.">
+<meta name="description" content="Landing Stone continuity module for operation Red Robin. Separated from Signal Finder. SWAGG Consulting LLC, Grand Junction, CO.">
+<link rel="canonical" href="https://os.swaggconsulting.com/landing-stone/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Landing Stone — BaileyOS">
+<meta property="og:description" content="Landing Stone continuity module for operation Red Robin. Separated from Signal Finder. SWAGG Consulting LLC, Grand Junction, CO.">
+<meta property="og:url" content="https://os.swaggconsulting.com/landing-stone/">
+<meta property="og:image" content="https://os.swaggconsulting.com/mission-control/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Landing Stone — BaileyOS">
+<meta name="twitter:description" content="Landing Stone continuity module for operation Red Robin. Separated from Signal Finder. SWAGG Consulting LLC, Grand Junction, CO.">
+<meta name="twitter:image" content="https://os.swaggconsulting.com/mission-control/icon-512.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "SWAGG Consulting LLC",
+      "url": "https://www.swaggconsulting.com",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Grand Junction",
+        "addressRegion": "CO",
+        "addressCountry": "US"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "BaileyOS",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web",
+      "url": "https://os.swaggconsulting.com/landing-stone/"
+    }
+  ]
+}
+</script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -94,7 +129,7 @@ a:hover { text-decoration:underline; }
     <li data-step="canon"><a href="../canon/">81 Canon deep link</a><span class="mark">linked</span></li>
     <li data-step="signal-ark"><a href="../signal-ark/">Signal Ark</a><span class="mark">linked</span></li>
     <li data-step="landing-stone" aria-current="step">Landing Stone<span class="mark">SAMPLE · PENDING</span></li>
-    <li data-step="type-check">Type Check<span class="mark">PENDING</span></li>
+    <li data-step="type-check"><a href="/landing-stone/type-check">Type Check</a><span class="mark">PENDING</span></li>
     <li data-step="replay-validation">Replay Validation<span class="mark">PENDING</span></li>
     <li data-step="witness-log">Witness Log<span class="mark">PENDING</span></li>
     <li data-step="independent-verification">Independent Verification<span class="mark">PENDING</span></li>
@@ -135,12 +170,16 @@ a:hover { text-decoration:underline; }
   </section>
 </div>
 <section class="status" id="voters" aria-label="Voter slots">
-  <div class="kicker">VOTER SLOTS · SAMPLE</div>
-  <div class="lights" id="voter-list"><p class="light-line">SAMPLE · PENDING. No slot list is shown.</p></div>
+  <div class="kicker" id="voter-kicker">VOTER SLOTS · WAITING</div>
+  <div class="lights" id="voter-list"><p class="light-line">Waiting for the live slot list.</p></div>
 </section>
 <div class="footer">
   <a href="/landing-stone/prototype">Open the one-page prototype</a><br>
   <a href="/landing-stone/cockpit">Open the steward cockpit</a><br>
+  <a href="/landing-stone/type-check">Open type check</a><br>
+  <a href="/data-nest">Open Data Nest</a><br>
+  <a href="/age-gate">Open Age Gate</a><br>
+  <a href="/drone">Open Drone continuity</a><br>
   81 Canon · <a href="../canon/">Open the Bible</a> · $0.00<br>Separated from Signal Finder · <a href="https://signal-beacon-compass.lovable.app/" target="_blank" rel="noopener noreferrer">Open general Signal Finder</a>
 </div>
 <script>
@@ -161,6 +200,36 @@ a:hover { text-decoration:underline; }
       });
     })
     .catch(function () {});
+  fetch('/api/landing-stone/slots', { cache: 'no-store', headers: { accept: 'application/json' } })
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (body) {
+      var list = document.getElementById('voter-list');
+      var kicker = document.getElementById('voter-kicker');
+      if (!list) return;
+      if (!body || !Array.isArray(body.slots)) {
+        if (kicker) kicker.textContent = 'VOTER SLOTS · NOT READ';
+        list.innerHTML = '<p class="light-line">The live slot list could not be read.</p>';
+        return;
+      }
+      if (kicker) kicker.textContent = 'VOTER SLOTS · LIVE';
+      list.innerHTML = '';
+      body.slots.forEach(function (slot) {
+        if (!slot || typeof slot.name !== 'string' || typeof slot.status !== 'string') return;
+        var row = document.createElement('p');
+        row.className = 'light-line';
+        row.textContent = slot.name + ' · ' + slot.status;
+        list.appendChild(row);
+      });
+      if (!list.childNodes.length) {
+        list.innerHTML = '<p class="light-line">No live slots were returned.</p>';
+      }
+    })
+    .catch(function () {
+      var list = document.getElementById('voter-list');
+      var kicker = document.getElementById('voter-kicker');
+      if (kicker) kicker.textContent = 'VOTER SLOTS · NOT READ';
+      if (list) list.innerHTML = '<p class="light-line">The live slot list could not be read.</p>';
+    });
 })();
 </script>
 </body>
