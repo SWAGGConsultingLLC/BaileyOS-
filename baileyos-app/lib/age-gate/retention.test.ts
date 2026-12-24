@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {
   CACHE_KEY,
@@ -13,6 +17,9 @@ import {
   readCache,
   writeCache,
 } from './retention.ts';
+
+const MIGRATIONS_DIR = fileURLToPath(new URL('../../supabase/migrations/', import.meta.url));
+const INIT_SQL_SHA256 = 'bb308ab6c65991e7873a24910b61dfbb3a3c265480c09453c42ff8d678809fde';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -103,4 +110,33 @@ test('purgeExpiredCache reports when a 28-day record is dropped', () => {
   assert.equal(purgeExpiredCache(storage, recordedAt + 1000), false);
   assert.equal(purgeExpiredCache(storage, recordedAt + RETENTION_MS), true);
   assert.equal(storage.getItem(CACHE_KEY), null);
+});
+
+test('the latest purge_old_placements migration defaults to 28 days and keeps live grants', () => {
+  const files = readdirSync(MIGRATIONS_DIR).filter((name) => name.endsWith('.sql')).sort();
+  const defining = files.filter((name) =>
+    readFileSync(join(MIGRATIONS_DIR, name), 'utf8').includes('purge_old_placements'),
+  );
+  assert.ok(defining.length >= 1);
+  const latestName = defining[defining.length - 1];
+  const latest = readFileSync(join(MIGRATIONS_DIR, latestName), 'utf8');
+
+  assert.match(latest, /p_days integer default 28/);
+  assert.equal(latest.includes('p_days integer default 90'), false);
+  assert.equal(latest.includes('p_days int default 90'), false);
+  assert.match(latest, /public\.archive_then_purge_placement/);
+  assert.match(latest, /public\.checkin_archive_cycles/);
+  assert.match(latest, /search_path to 'public', 'extensions'/);
+  assert.match(
+    latest,
+    /revoke execute on function public\.purge_old_placements\(integer\) from public, anon, authenticated/,
+  );
+  assert.match(
+    latest,
+    /grant execute on function public\.purge_old_placements\(integer\) to service_role/,
+  );
+
+  const initSql = readFileSync(join(MIGRATIONS_DIR, '001_init.sql'));
+  assert.equal(createHash('sha256').update(initSql).digest('hex'), INIT_SQL_SHA256);
+  assert.match(initSql.toString('utf8'), /create function purge_old_placements\(p_days int default 90\)/);
 });
