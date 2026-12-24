@@ -56,8 +56,8 @@ export const LAUNCH_ROOMS = [
   { href: '/ui-view', title: '3D compass ui.view', detail: 'Pitched compass cockpit over Grand Junction, CO.' },
   { href: '/steward', title: 'Steward report', detail: 'The consensus report. Access still comes from the existing grant.' },
   { href: '/signal-ark', title: 'Signal Ark', detail: 'Signals inside the suite.' },
-  { href: '/mission-control', title: 'Mission Control', detail: 'Opens after the 18+ step.' },
-  { href: '/living-archive', title: 'Living Archive', detail: 'Opens after the 18+ step.' },
+  { href: '/mission-control', title: 'Mission Control', detail: 'Command room for the active corridor. Opens after the 18+ step.' },
+  { href: '/living-archive', title: 'Living Archive', detail: '28-day retention and closed-cycle records. Opens after the 18+ step.' },
 ] as const;
 
 export function normalizePath(pathname: string): string {
