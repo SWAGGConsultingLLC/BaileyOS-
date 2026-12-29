@@ -3,9 +3,12 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { test } from 'node:test';
+import { NextRequest } from 'next/server';
+import { middleware } from '../../middleware.ts';
 import { CanonAside } from '../../components/gate/CanonAside.tsx';
 import { GateSignIn } from '../../components/gate/GateSignIn.tsx';
 import { SuiteLauncher } from '../../components/gate/SuiteLauncher.tsx';
+import { AI_CRAWLER_AGENTS, AI_CRAWLER_DENY } from '../seo/aiCrawlers.ts';
 import { GATE_DESCRIPTION, GATE_OG_TITLE, GATE_TITLE, gatePageMetadata } from '../seo/metadata.ts';
 import { LINKEDIN_BOT, robotsDocument } from '../seo/robots.ts';
 import { DEFAULT_SITE_URL } from '../seo/site.ts';
@@ -221,4 +224,48 @@ test('the public gate footer shows the proprietary SWAGG Consulting line', () =>
   const page = readFileSync(new URL('app/gate/page.tsx', app), 'utf8');
   assert.match(page, /<footer>/);
   assert.match(page, /BaileyOS Ω gates are proprietary to SWAGG Consulting LLC\. © 2026 SWAGG Consulting LLC\. All rights reserved\./);
+});
+
+function requestFor(path: string, userAgent: string) {
+  return new NextRequest(`https://baileyos-app.vercel.app${path}`, {
+    headers: { 'user-agent': userAgent },
+  });
+}
+
+test('named AI crawlers are refused on public and gated paths', async () => {
+  for (const userAgent of ['ClaudeBot', 'GPTBot', 'claudebot/1.0']) {
+    for (const path of ['/gate', '/launch']) {
+      const response = await middleware(requestFor(path, userAgent));
+      assert.equal(response.status, 403, `${userAgent} ${path}`);
+      assert.equal(await response.text(), AI_CRAWLER_DENY);
+    }
+  }
+  const robotsTxt = await middleware(requestFor('/robots.txt', 'ClaudeBot'));
+  assert.notEqual(robotsTxt.status, 403);
+});
+
+test('Googlebot and LinkedInBot are not blocked as AI crawlers', async () => {
+  for (const userAgent of ['Googlebot', 'LinkedInBot', 'Mozilla/5.0']) {
+    const gate = await middleware(requestFor('/gate', userAgent));
+    assert.notEqual(gate.status, 403, userAgent);
+    const launch = await middleware(requestFor('/launch', userAgent));
+    assert.notEqual(launch.status, 403, userAgent);
+  }
+});
+
+test('robots lists a full disallow group for each named AI crawler', () => {
+  const doc = robotsDocument(DEFAULT_SITE_URL);
+  const rules = Array.isArray(doc.rules) ? doc.rules : [doc.rules];
+  for (const agent of AI_CRAWLER_AGENTS) {
+    const rule = rules.find(entry => entry?.userAgent === agent);
+    const disallow = Array.isArray(rule?.disallow) ? rule.disallow : [rule?.disallow];
+    assert.equal(Boolean(rule), true, agent);
+    assert.equal(disallow.includes('/'), true, agent);
+  }
+  const everyone = rules.find(rule => rule?.userAgent === '*');
+  const linkedin = rules.find(rule => rule?.userAgent === LINKEDIN_BOT);
+  const everyoneAllow = Array.isArray(everyone?.allow) ? everyone.allow : [everyone?.allow];
+  const linkedinAllow = Array.isArray(linkedin?.allow) ? linkedin.allow : [linkedin?.allow];
+  assert.equal(everyoneAllow.includes('/gate'), true);
+  assert.equal(linkedinAllow.includes('/gate'), true);
 });

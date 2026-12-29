@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { AI_CRAWLER_AGENTS } from './aiCrawlers';
 import { ROBOTS_ALLOW, ROBOTS_DISALLOW } from './routes';
 import { absoluteUrl, siteUrl } from './site';
 
@@ -19,6 +20,10 @@ export function robotsDocument(origin = siteUrl()): MetadataRoute.Robots {
         allow: [...allow],
         disallow: [...disallow],
       },
+      ...AI_CRAWLER_AGENTS.map(userAgent => ({
+        userAgent,
+        disallow: ['/'],
+      })),
     ],
     sitemap: absoluteUrl('/sitemap.xml', origin),
     host: origin.replace(/^https:\/\//, ''),
