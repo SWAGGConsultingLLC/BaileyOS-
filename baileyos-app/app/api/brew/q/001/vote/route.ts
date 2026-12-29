@@ -1,7 +1,8 @@
 import { QUESTION_ID, voteLabel, voteOption } from '@/lib/brew/question001';
 import { QuestionClosedError, readOwnVote, recordVote, subjectIsVerified } from '@/lib/brew/store';
-import { fetchSuiteUser } from '@/lib/suite/hosted';
-import { decideSuiteSubject, suiteConfig } from '@/lib/suite/verify';
+import { acceptSuiteSession } from '@/lib/suite/accept';
+import { markerFromCookieHeader } from '@/lib/suite/marker';
+import { suiteConfig } from '@/lib/suite/verify';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ async function verifiedSubject(req: Request): Promise<{ ok: true; subject: strin
   const header = req.headers.get('authorization') || '';
   const token = header.replace(/^Bearer\s+/i, '').trim();
   if (!config || !token) return { ok: false, status: 401 };
-  const decision = decideSuiteSubject(token, await fetchSuiteUser(token, config));
+  const decision = await acceptSuiteSession(token, config, markerFromCookieHeader(req.headers.get('cookie')));
   if (!decision.ok) return { ok: false, status: 401 };
   try {
     if (!await subjectIsVerified(decision.subject)) return { ok: false, status: 401 };

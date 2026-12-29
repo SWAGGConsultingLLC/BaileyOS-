@@ -5,8 +5,10 @@ import { admin } from '@/lib/supabaseAdmin';
 import { linkToken, safeEqual } from '@/lib/crypto';
 import { ownerPlacementBody } from '@/lib/crowd';
 import { checkInCard, shouldAttachCheckInProfile, type CheckInCard } from '@/lib/checkInProfile';
+import { acceptSuiteSession } from '@/lib/suite/accept';
 import { fetchSuiteUser } from '@/lib/suite/hosted';
-import { decideSuiteSubject, suiteConfig } from '@/lib/suite/verify';
+import { markerFromCookieHeader } from '@/lib/suite/marker';
+import { suiteConfig } from '@/lib/suite/verify';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -76,7 +78,7 @@ async function profileFromSession(req: NextRequest): Promise<CheckInCard | null>
   const header = req.headers.get('authorization') || '';
   const token = header.replace(/^Bearer\s+/i, '').trim();
   if (!config || !token) return null;
-  const decision = decideSuiteSubject(token, await fetchSuiteUser(token, config));
+  const decision = await acceptSuiteSession(token, config, markerFromCookieHeader(req.headers.get('cookie')));
   if (!decision.ok) return null;
   const verified = await admin()
     .from('verified_suite_subjects')

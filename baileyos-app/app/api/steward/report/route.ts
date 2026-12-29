@@ -2,8 +2,9 @@ import { QUESTION_PROMPT } from '@/lib/brew/question001';
 import { readStewardQuestion } from '@/lib/brew/store';
 import { stewardReportAccess } from '@/lib/steward/report';
 import { readStewardGrant, readSuiteCounts } from '@/lib/steward/store';
-import { fetchSuiteUser } from '@/lib/suite/hosted';
-import { decideSuiteSubject, suiteConfig } from '@/lib/suite/verify';
+import { acceptSuiteSession } from '@/lib/suite/accept';
+import { markerFromCookieHeader } from '@/lib/suite/marker';
+import { suiteConfig } from '@/lib/suite/verify';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
   const header = req.headers.get('authorization') || '';
   const token = header.replace(/^Bearer\s+/i, '').trim();
   if (!token) return Response.json({ error: 'Sign in required.' }, { status: 401 });
-  const decision = decideSuiteSubject(token, await fetchSuiteUser(token, config));
+  const decision = await acceptSuiteSession(token, config, markerFromCookieHeader(req.headers.get('cookie')));
   if (!decision.ok) return Response.json({ error: 'Sign in required.' }, { status: 401 });
   let grant;
   try {

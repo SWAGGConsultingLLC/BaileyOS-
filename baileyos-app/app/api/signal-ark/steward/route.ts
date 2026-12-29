@@ -3,8 +3,9 @@ import { loadInquiryIndex } from '@/lib/signal-ark/indexStore';
 import { cleanLayerInput, MIGRATION_FILE, NOT_CONNECTED_NOTE, readArchiveLink, readLayerSettings, writeLayerSettings } from '@/lib/signal-ark/layers';
 import { DEPTH_PLACE, revealAtDepth } from '@/lib/signal-ark/reveal';
 import { readStewardGrant } from '@/lib/steward/store';
-import { fetchSuiteUser } from '@/lib/suite/hosted';
-import { decideSuiteSubject, suiteConfig } from '@/lib/suite/verify';
+import { acceptSuiteSession } from '@/lib/suite/accept';
+import { markerFromCookieHeader } from '@/lib/suite/marker';
+import { suiteConfig } from '@/lib/suite/verify';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,7 @@ async function stewardSubject(req: Request): Promise<{ status: 401 | 403 | 500; 
   const config = suiteConfig();
   const token = tokenOf(req);
   if (!config || !token) return { status: 401, error: 'Sign in required.' };
-  const decision = decideSuiteSubject(token, await fetchSuiteUser(token, config));
+  const decision = await acceptSuiteSession(token, config, markerFromCookieHeader(req.headers.get('cookie')));
   if (!decision.ok) return { status: 401, error: 'Sign in required.' };
   try {
     const grant = await readStewardGrant(decision.subject);

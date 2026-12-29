@@ -8,13 +8,26 @@ export const SUITE_SCOPES = 'openid profile email';
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PROVIDER_SUB = /^[A-Za-z0-9._-]{1,255}$/;
-/** Google and X stay off the LinkedIn suite path, including when Auth joins them by email. */
+/** Other OAuth keys. A linked Google or X identity does not by itself decide this session. */
 const LOGIN_KEY_PROVIDERS = new Set(['google', 'x', 'twitter']);
+/** Auth writes identity updated_at in the same sign-in as the session. Allow a short clock gap. */
+export const SUITE_SIGNIN_WINDOW_MS = 120_000;
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type SuiteConfig = { url: string; publishableKey: string };
+export type SuiteIdentity = {
+  provider?: unknown;
+  identity_data?: unknown;
+  updated_at?: unknown;
+  last_sign_in_at?: unknown;
+};
 export type VerifiedSuiteUser = {
   id?: unknown;
-  identities?: { provider?: unknown; identity_data?: unknown }[] | null;
+  identities?: SuiteIdentity[] | null;
+};
+export type SuiteSessionEvidence = {
+  /** True only after the server checked the signed marker against this token. */
+  linkedInMarker?: boolean;
 };
 
 export type SuiteDecision =
@@ -192,17 +205,69 @@ function sessionUsedOAuth(claims: Record<string, unknown>): boolean {
   });
 }
 
-function hasLoginKeyIdentity(user: VerifiedSuiteUser): boolean {
-  return identityProviders(user).some(provider => LOGIN_KEY_PROVIDERS.has(provider));
+function otherOauthIdentity(user: VerifiedSuiteUser): boolean {
+  return identityProviders(user).some(provider => provider !== SUITE_LINKEDIN_PROVIDER && provider !== 'email');
+}
+
+function timeMs(value: unknown): number | null {
+  if (typeof value !== 'string' || !value) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** OAuth time for this session. Refresh keeps this AMR time and the same session id. */
+export function sessionOAuthAtMs(claims: Record<string, unknown>): number | null {
+  const amr = claims.amr;
+  if (!Array.isArray(amr)) return null;
+  const times = amr.flatMap(entry => {
+    if (!entry || typeof entry !== 'object') return [];
+    const row = entry as { method?: unknown; timestamp?: unknown };
+    return row.method === 'oauth' && typeof row.timestamp === 'number' ? [row.timestamp * 1000] : [];
+  });
+  if (times.length === 0) return null;
+  return Math.min(...times);
+}
+
+export function sessionIdOf(claims: Record<string, unknown>): string | null {
+  return typeof claims.session_id === 'string' && SESSION_ID.test(claims.session_id) ? claims.session_id : null;
+}
+
+/**
+ * Which identity Auth updated for this OAuth session.
+ * last_sign_in_at is ignored: on this project it stays at identity creation.
+ * A tie inside the window is refused.
+ */
+export function sessionOauthProvider(claims: Record<string, unknown>, user: VerifiedSuiteUser): string | null {
+  const signedInAt = sessionOAuthAtMs(claims);
+  if (signedInAt === null) return null;
+  const identities = Array.isArray(user.identities) ? user.identities : [];
+  const matched = identities.flatMap(item => {
+    if (typeof item?.provider !== 'string') return [];
+    const updated = timeMs(item.updated_at);
+    if (updated === null || Math.abs(updated - signedInAt) > SUITE_SIGNIN_WINDOW_MS) return [];
+    return [item.provider];
+  });
+  if (matched.length === 1) return matched[0];
+  return null;
+}
+
+function sessionSignedInWithLinkedIn(claims: Record<string, unknown>, user: VerifiedSuiteUser, evidence?: SuiteSessionEvidence): boolean {
+  const provider = sessionOauthProvider(claims, user);
+  if (provider === SUITE_LINKEDIN_PROVIDER) return true;
+  if (provider && LOGIN_KEY_PROVIDERS.has(provider)) return false;
+  if (provider) return false;
+  if (evidence?.linkedInMarker === true && sessionIdOf(claims)) return true;
+  return !otherOauthIdentity(user);
 }
 
 /**
  * The subject is the map auth user id returned by this project's Auth server.
  * The provider subject is that server's LinkedIn identity sub.
- * This session must be an OAuth sign-in, and the account must not carry a Google or X identity.
+ * This session must be an OAuth sign-in that the server can tie to LinkedIn.
+ * A Google or X identity on the same account does not decide the session.
  * Email, user_metadata, and app_metadata are ignored.
  */
-export function decideSuiteSubject(token: string, verifiedUser: VerifiedSuiteUser | null): SuiteDecision {
+export function decideSuiteSubject(token: string, verifiedUser: VerifiedSuiteUser | null, evidence?: SuiteSessionEvidence): SuiteDecision {
   const claims = unverifiedClaims(token);
   if (!claims || claims.iss !== SUITE_ISSUER || claims.aud !== 'authenticated' || claims.role === 'service_role') {
     return { ok: false, status: 401, error: 'Sign-in required.' };
@@ -211,8 +276,10 @@ export function decideSuiteSubject(token: string, verifiedUser: VerifiedSuiteUse
     return { ok: false, status: 401, error: 'Sign-in required.' };
   }
   if (!sessionUsedOAuth(claims)) return { ok: false, status: 401, error: 'Sign-in required.' };
-  if (hasLoginKeyIdentity(verifiedUser)) return { ok: false, status: 401, error: 'Sign-in required.' };
   const providerSub = linkedInSub(verifiedUser);
   if (!providerSub) return { ok: false, status: 401, error: 'Sign-in required.' };
+  if (!sessionSignedInWithLinkedIn(claims, verifiedUser, evidence)) {
+    return { ok: false, status: 401, error: 'Sign-in required.' };
+  }
   return { ok: true, subject: verifiedUser.id, providerSub };
 }

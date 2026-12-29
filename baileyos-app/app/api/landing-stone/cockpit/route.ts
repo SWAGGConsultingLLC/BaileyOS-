@@ -8,8 +8,9 @@ import { allow } from '@/lib/rateLimit';
 import { isActiveSteward } from '@/lib/steward/decide';
 import { readStewardGrant } from '@/lib/steward/store';
 import { admin } from '@/lib/supabaseAdmin';
-import { fetchSuiteUser } from '@/lib/suite/hosted';
-import { decideSuiteSubject, suiteConfig } from '@/lib/suite/verify';
+import { acceptSuiteSession } from '@/lib/suite/accept';
+import { markerFromCookieHeader } from '@/lib/suite/marker';
+import { suiteConfig } from '@/lib/suite/verify';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,7 @@ async function stewardOf(req: Request): Promise<{ signedIn: boolean; steward: bo
   const token = tokenOf(req);
   const config = suiteConfig();
   if (!token || !config) return { signedIn: false, steward: false, subject: null };
-  const decision = decideSuiteSubject(token, await fetchSuiteUser(token, config));
+  const decision = await acceptSuiteSession(token, config, markerFromCookieHeader(req.headers.get('cookie')));
   if (!decision.ok) return { signedIn: false, steward: false, subject: null };
   try {
     const grant = await readStewardGrant(decision.subject);

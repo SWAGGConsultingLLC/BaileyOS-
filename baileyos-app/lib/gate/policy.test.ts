@@ -105,8 +105,8 @@ test('the gate reuses the suite check and does not write an age row or grant ste
     'components/gate/GateSignIn.tsx',
   ];
   const src = files.map(file => readFileSync(new URL(file, app), 'utf8')).join('\n');
-  assert.match(src, /decideSuiteSubject/);
-  assert.match(src, /fetchSuiteUser/);
+  assert.match(src, /acceptSuiteSession/);
+  assert.match(readFileSync(new URL('lib/suite/accept.ts', app), 'utf8'), /fetchSuiteUser/);
   assert.match(src, /prepareSuiteHref/);
   assert.equal(src.includes('age_verifications'), false);
   assert.equal(src.includes('age_assertions'), false);

@@ -97,7 +97,7 @@ test('the vote route and the vote table reject changes', () => {
   const store = readFileSync(new URL('./store.ts', import.meta.url), 'utf8');
   const sql = readFileSync(new URL('../../supabase/migrations/20261110024600_consensus_question_001.sql', import.meta.url), 'utf8');
   assert.match(route, /subjectIsVerified/);
-  assert.match(route, /decideSuiteSubject/);
+  assert.match(route, /acceptSuiteSession/);
   assert.match(store, /verified_suite_subjects/);
   assert.match(sql, /unique \(question_id, subject_id\)/);
   assert.match(sql, /consensus votes are append-only/);

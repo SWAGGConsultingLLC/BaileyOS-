@@ -44,7 +44,8 @@ function cookieToken(): string {
 async function viewerOf(req: Request): Promise<{ signedIn: boolean; steward: boolean }> {
   const token = bearerOf(req) || cookieToken();
   if (!token) return { signedIn: false, steward: false };
-  const session = await readSuiteSession(token);
+  const marker = (() => { try { return cookies().get('baileyos_suite_signin')?.value ?? ''; } catch { return ''; } })();
+  const session = await readSuiteSession(token, marker);
   if (!session) return { signedIn: false, steward: false };
   try {
     const grant = await readStewardGrant(session.subject);

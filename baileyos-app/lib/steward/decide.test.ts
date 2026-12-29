@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { completeSuiteLogin, isActiveSteward, suiteStatusText } from './decide.ts';
+import { decideSuiteSubject } from '../suite/verify.ts';
 
 const STEWARD = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
@@ -59,6 +60,27 @@ test('a Google or X identity cannot become steward by email or by a grant lookup
   assert.match(grant, /eq\('subject_id', subject\)/);
   assert.doesNotMatch(grant, /email/);
   assert.doesNotMatch(decide, /email/);
-  assert.match(suite, /decideSuiteSubject/);
+  assert.match(suite, /acceptSuiteSession/);
   assert.equal(isActiveSteward(OTHER, { subjectId: STEWARD, revokedAt: null }), false);
+});
+
+test('a Steward LinkedIn session still passes when Google is linked on that account', () => {
+  const tokenBody = {
+    iss: 'https://rxckxwdvhjszzuqsvxdk.supabase.co/auth/v1',
+    aud: 'authenticated',
+    sub: STEWARD,
+    role: 'authenticated',
+    amr: [{ method: 'oauth', timestamp: 1_700_000_000 }],
+  };
+  const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
+  const body = Buffer.from(JSON.stringify(tokenBody)).toString('base64url');
+  const decision = decideSuiteSubject(`${header}.${body}.sig`, {
+    id: STEWARD,
+    identities: [
+      { provider: 'linkedin_oidc', identity_data: { sub: 'linkedin-sub-1' }, updated_at: '2023-11-14T22:13:20.000Z' },
+      { provider: 'google', identity_data: { sub: 'google-sub-1' }, updated_at: '2023-11-01T00:00:00.000Z' },
+    ],
+  });
+  assert.equal(decision.ok, true);
+  assert.equal(isActiveSteward(STEWARD, { subjectId: STEWARD, revokedAt: null }), true);
 });
