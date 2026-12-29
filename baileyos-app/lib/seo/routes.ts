@@ -32,6 +32,8 @@ export const ROBOTS_DISALLOW = [
   '/signal-ark',
   '/mission-control',
   '/living-archive',
+  '/members',
+  '/messages',
   '/README.md',
   '/docs',
   '/supabase',
