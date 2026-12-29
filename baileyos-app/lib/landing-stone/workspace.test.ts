@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { WorkspaceView, type WorkspaceDeck } from '../../components/landing-stone/WorkspaceView.tsx';
 import { gateOutcome } from '../gate/policy.ts';
 import { CORRIDOR_NAMES } from './corridor.ts';
+import { liveHandover } from './handover.ts';
 import { loadSlotConfig, slotViews } from './slots.ts';
 import {
   availableProviderTags,
@@ -25,9 +29,12 @@ function files(): string {
     'lib/landing-stone/workspace.test.ts',
     'lib/landing-stone/handover.ts',
     'components/landing-stone/HandoverBrief.tsx',
+    'components/landing-stone/HandoverEditor.tsx',
+    'components/landing-stone/WorkspaceView.tsx',
     'app/api/landing-stone/workspace/route.ts',
     'app/landing-stone/workspace/page.tsx',
     'app/landing-stone/workspace/layout.tsx',
+    'app/landing-stone/workspace/workspace.css',
   ].map((file) => readFileSync(new URL(file, ROOT), 'utf8')).join('\n');
 }
 
@@ -141,7 +148,9 @@ test('workspace sources keep review acts read-only and avoid banned copy', () =>
   const text = files();
   const route = readFileSync(new URL('app/api/landing-stone/workspace/route.ts', ROOT), 'utf8');
   const page = readFileSync(new URL('app/landing-stone/workspace/page.tsx', ROOT), 'utf8');
+  const view = readFileSync(new URL('components/landing-stone/WorkspaceView.tsx', ROOT), 'utf8');
   const panel = readFileSync(new URL('components/landing-stone/HandoverBrief.tsx', ROOT), 'utf8');
+  const editor = readFileSync(new URL('components/landing-stone/HandoverEditor.tsx', ROOT), 'utf8');
   assert.match(route, /listRulingBodies/);
   assert.match(route, /loadSlotConfig/);
   assert.match(route, /readStewardGrant/);
@@ -158,21 +167,129 @@ test('workspace sources keep review acts read-only and avoid banned copy', () =>
   assert.equal(route.includes('age_assertions'), false);
   assert.equal(text.includes('\u2014'), false);
   assert.equal(page.toLowerCase().includes('proof'), false);
+  assert.equal(view.toLowerCase().includes('proof'), false);
   assert.equal(panel.toLowerCase().includes('proof'), false);
+  assert.equal(editor.toLowerCase().includes('proof'), false);
   assert.equal(page.includes('tamper-proof'), false);
+  assert.equal(view.includes('tamper-proof'), false);
   assert.equal(/\bSAFE\b/.test(page), false);
+  assert.equal(/\bSAFE\b/.test(view), false);
   assert.equal(/\bSAFE\b/.test(panel), false);
-  assert.match(page, /Grand Junction, CO/);
-  assert.match(page, /min-h-12/);
-  assert.match(page, /NO ACTIVE VETO/);
-  assert.match(page, /Steward ABSCS81 decides/);
-  assert.match(page, /https:\/\/os\.swaggconsulting\.com\/canon/);
-  assert.match(page, /HandoverBrief/);
+  assert.equal(/\bSAFE\b/.test(editor), false);
+  assert.match(view, /Grand Junction, CO/);
+  assert.match(view, /min-h-12/);
+  assert.match(view, /NO ACTIVE VETO/);
+  assert.match(view, /Steward ABSCS81 decides/);
+  assert.match(view, /https:\/\/os\.swaggconsulting\.com\/canon/);
+  assert.match(view, /HandoverBrief/);
+  assert.match(page, /WorkspaceView/);
+  assert.match(page, /save_handover/);
+  assert.match(page, /\/api\/landing-stone\/workspace/);
   assert.match(panel, /Copy Full Handover/);
   assert.match(panel, /Copy for Gemini/);
   assert.match(panel, /Copy for Kimi/);
   assert.match(panel, /Copy for Grok/);
-  assert.match(panel, /Save Handover/);
+  assert.match(panel, /Copy for one AI seat/);
+  assert.match(editor, /Save Handover/);
   assert.equal(page.includes('81.grok.me'), false);
+  assert.equal(view.includes('81.grok.me'), false);
   assert.equal(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(page), false);
+  assert.equal(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(view), false);
+});
+
+const LIVE_BRIEF = liveHandover({
+  version: 1,
+  title: 'Shared Handover Brief #1: Operation Red Robin Landing Stone (Dec 23, 2026)',
+  locked_state: 'Location: Grand Junction, CO.',
+  open_decisions: 'Global indexing stays paused.',
+  next_action: 'Review the draft PR once CI finishes.',
+  created_at: '2026-12-24T00:03:50.000Z',
+});
+
+function sampleDeck(steward: boolean): WorkspaceDeck {
+  const views = slotViews(loadSlotConfig().slots, {});
+  const seats = workspaceSeats({ live: true, slots: views, records: [] });
+  return {
+    location: 'Grand Junction, CO',
+    corridor: workspaceCorridor({ configured: true, records: [] }).steps,
+    landing: landingState({ configured: true, records: [] }),
+    seats,
+    availableTags: availableProviderTags({ live: true, slots: views, seats }),
+    witness: witnessLog({ configured: true, records: [] }),
+    steward,
+    panel: steward
+      ? {
+        writable: false,
+        acts: ['review', 'hold', 'stand_down'],
+        note: 'AI prepares. Steward ABSCS81 decides. Review, Hold, and Stand Down are not written from this page.',
+      }
+      : null,
+    handover: LIVE_BRIEF || undefined,
+    handoverEditor: steward ? { writable: true, note: 'Only the Steward grant for this exact account id can save the shared handover.' } : null,
+    note: 'Sign-in does not activate the Landing Stone, mark consensus, or authorize a live write.',
+  };
+}
+
+function renderWorkspace(steward: boolean): string {
+  return renderToStaticMarkup(createElement(WorkspaceView, {
+    deck: sampleDeck(steward),
+    note: 'Sign-in does not activate the Landing Stone, mark consensus, or authorize a live write.',
+    handoverNote: '',
+    savingHandover: false,
+    onStewardAct: () => undefined,
+    onSaveHandover: () => undefined,
+  }));
+}
+
+test('the workspace opens with three lead blocks and six folded sections', () => {
+  const html = renderWorkspace(true);
+  assert.match(html, /Shared workspace/);
+  assert.match(html, /Current status/);
+  assert.match(html, /Landing Stone/);
+  assert.match(html, /Consensus/);
+  assert.match(html, /Witness Log/);
+  assert.match(html, /Next single action/);
+  assert.match(html, /Review the draft PR once CI finishes/);
+  assert.match(html, /Shared Handover Brief/);
+  assert.match(html, /Copy Full Handover/);
+  assert.match(html, /Copy for one AI seat/);
+  const folds = html.match(/<details class="fold"/g) || [];
+  assert.equal(folds.length, 6);
+  assert.equal(html.includes('<details class="fold" open'), false);
+  assert.match(html, /The path/);
+  assert.match(html, /81st fold corridor/);
+  assert.match(html, /AI seats/);
+  assert.match(html, /Steward Review/);
+  assert.match(html, /Other rooms/);
+  assert.match(html, /More status detail/);
+  assert.match(html, /81 Canon/);
+  assert.match(html, /Signal Ark/);
+  assert.match(html, /Steward cockpit/);
+  assert.match(html, /Steward report/);
+  assert.match(html, /Grand Junction, CO/);
+  assert.equal(html.includes('\u2014'), false);
+  assert.equal(/\bproof\b|tamper-proof|\bSAFE\b/.test(html), false);
+});
+
+test('Steward-only controls render only for the Steward', () => {
+  const guest = renderWorkspace(false);
+  assert.match(guest, /Steward only. LinkedIn sign-in alone does not open this panel/);
+  assert.match(guest, /Steward only. LinkedIn sign-in alone does not open the handover editor/);
+  assert.equal(guest.includes('Save Handover'), false);
+  assert.equal(guest.includes('>Review</button>'), false);
+  assert.equal(guest.includes('>Hold</button>'), false);
+  assert.equal(guest.includes('>Stand Down</button>'), false);
+  assert.equal(guest.includes('Locked state summary'), false);
+  assert.equal(guest.includes('NO ACTIVE VETO'), false);
+
+  const steward = renderWorkspace(true);
+  assert.match(steward, /Save Handover/);
+  assert.match(steward, />Review</);
+  assert.match(steward, />Hold</);
+  assert.match(steward, />Stand Down</);
+  assert.match(steward, /Locked state summary/);
+  assert.match(steward, /NO ACTIVE VETO/);
+  assert.match(steward, /Edit the handover brief/);
+  assert.equal(steward.includes('LinkedIn sign-in alone does not open this panel'), false);
+  assert.equal(steward.includes('LinkedIn sign-in alone does not open the handover editor'), false);
 });

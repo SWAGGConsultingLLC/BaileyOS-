@@ -1,0 +1,272 @@
+'use client';
+
+import React from 'react';
+import { HandoverBrief } from '@/components/landing-stone/HandoverBrief';
+import { HandoverEditor } from '@/components/landing-stone/HandoverEditor';
+import type { HandoverFields, HandoverView } from '@/lib/landing-stone/handover';
+
+export type WorkspaceStep = { id: string; name: string; mark: string; href?: string; reason?: string };
+export type WorkspaceSeat = {
+  seat: string;
+  filled: boolean;
+  provider: string | null;
+  status: string;
+  source: string;
+  vote: string;
+};
+export type WorkspaceTag = { id: string; name: string; enabled: boolean };
+export type WorkspaceWitnessEntry = {
+  sequence: number | null;
+  record: string | null;
+  previous: string | null;
+  ruling: string | null;
+  created: string | null;
+};
+export type WorkspaceDeck = {
+  location?: string;
+  canon?: { href?: string; price?: string; signIn?: boolean; logging?: boolean };
+  corridor?: WorkspaceStep[];
+  landing?: { source?: string; mark?: string; reason?: string; activated?: boolean; consensus?: string; consensusNote?: string };
+  seats?: WorkspaceSeat[];
+  availableTags?: WorkspaceTag[];
+  witness?: { source?: string; mark?: string; reason?: string; entries?: WorkspaceWitnessEntry[] };
+  steward?: boolean;
+  panel?: { writable?: boolean; acts?: string[]; note?: string } | null;
+  handover?: HandoverView;
+  handoverEditor?: { writable?: boolean; note?: string } | null;
+  note?: string;
+};
+
+export const FALLBACK_STEPS: WorkspaceStep[] = [
+  { id: 'canon', name: '81 Canon', mark: 'linked', href: 'https://os.swaggconsulting.com/canon' },
+  { id: 'signal-ark', name: 'Signal Ark', mark: 'linked', href: '/signal-ark' },
+  { id: 'landing-stone', name: 'Landing Stone', mark: 'SAMPLE · PENDING' },
+  { id: 'type-check', name: 'Type Check', mark: 'PENDING' },
+  { id: 'replay-validation', name: 'Replay Validation', mark: 'PENDING' },
+  { id: 'witness-log', name: 'Witness Log', mark: 'PENDING' },
+  { id: 'independent-verification', name: 'Independent Verification', mark: 'PENDING' },
+  { id: 'steward-review', name: 'Steward Review', mark: 'PENDING', reason: 'Only Brian decides.' },
+];
+
+const TAP = 'btn min-h-12';
+
+function Fold(props: { title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <details className="fold">
+      <summary>
+        <span>
+          {props.title}
+          <span className="hint">{props.hint}</span>
+        </span>
+      </summary>
+      <div className="fold-body">{props.children}</div>
+    </details>
+  );
+}
+
+export function WorkspaceView(props: {
+  deck: WorkspaceDeck | null;
+  note: string;
+  handoverNote: string;
+  savingHandover: boolean;
+  onStewardAct: (act: string) => void;
+  onSaveHandover: (fields: HandoverFields) => void;
+}) {
+  const deck = props.deck;
+  const steps = deck?.corridor?.length ? deck.corridor : FALLBACK_STEPS;
+  const landing = deck?.landing;
+  const seats = deck?.seats || [];
+  const witness = deck?.witness;
+  const steward = deck?.steward === true;
+  const handover = deck?.handover || null;
+  const location = deck?.location || 'Grand Junction, CO';
+  const shownSeats = seats.length ? seats : [1, 2, 3, 4].map((n) => ({
+    seat: String(n).padStart(2, '0'),
+    filled: false,
+    provider: null,
+    status: 'SAMPLE · PENDING',
+    source: 'SAMPLE',
+    vote: 'no vote recorded',
+  }));
+  const filledSeats = shownSeats.filter((seat) => seat.filled).length;
+  const vacantSeats = shownSeats.length - filledSeats;
+  const hereIndex = Math.max(0, steps.findIndex((step) => step.id === 'landing-stone'));
+  const pathHint = `81st fold corridor, ${steps.length} steps. You are at step ${hereIndex + 1}.`;
+  const seatHint = `Four seats. ${filledSeats} filled, ${vacantSeats} vacant.`;
+  const witnessHint = `${witness?.mark || 'PENDING'}. ${witness?.reason || 'no ruling records yet'}`;
+  const nextAction = handover?.stored && handover.nextAction
+    ? handover.nextAction
+    : 'PENDING. Nothing is filled in from sample text.';
+
+  return (
+    <>
+      <a className="skip" href="#main">Skip to main content</a>
+      <header className="topbar">
+        <div className="wrap">
+          <a className="brand" href="#main" aria-label="BaileyOS">
+            <svg className="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+              <rect x="1.5" y="1.5" width="37" height="37" rx="10" fill="#0F1E35" stroke="#C9943A" strokeWidth="2" />
+              <path d="M12 30V17a8 8 0 0 1 16 0v13" fill="none" stroke="#14A8AD" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M20 30V18" stroke="#E8B84B" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+            <span className="brand-name">BaileyOS</span>
+          </a>
+          <p className="org">SWAGG CONSULTING<br />{location}</p>
+        </div>
+      </header>
+
+      <main id="main" className="wrap">
+        <p className="eyebrow">#LANDINGSTONE, OPERATION RED ROBIN</p>
+        <h1>Shared workspace</h1>
+        <p className="sub">The lights inform. The steward decides.</p>
+        {!deck ? <p className="load-note" role="status">{props.note}</p> : null}
+
+        <ul className="status" aria-label="Current status">
+          <li>
+            <span className="k">Landing Stone</span>
+            <span className="v">{landing?.mark || 'SAMPLE · PENDING'}</span>
+          </li>
+          <li>
+            <span className="k">Consensus</span>
+            <span className="v">{landing?.consensus || 'PENDING'}</span>
+          </li>
+          <li>
+            <span className="k">Witness Log</span>
+            <span className="v">{witness?.mark || 'PENDING'}</span>
+          </li>
+        </ul>
+
+        <section className="card next" aria-label="Next single action">
+          <p className="kicker">Next single action</p>
+          <p className="action">{nextAction}</p>
+          <p className="note">
+            From Shared Handover Brief{handover?.version ? `, version ${handover.version}` : ''}. AI prepares. Steward ABSCS81 decides.
+          </p>
+        </section>
+
+        <HandoverBrief handover={handover} />
+
+        <Fold title="The path" hint={pathHint}>
+          <ol className="steps" aria-label="Linear corridor">
+            {steps.map((step, index) => (
+              <li
+                key={step.id}
+                className={step.id === 'landing-stone' ? 'here min-h-12' : 'min-h-12'}
+                aria-current={step.id === 'landing-stone' ? 'step' : undefined}
+              >
+                <span className="n">{String(index + 1).padStart(2, '0')}</span>
+                <span>
+                  {step.href ? (
+                    <a className="min-h-12" href={step.href}>{step.name}</a>
+                  ) : (
+                    <span>{step.name}</span>
+                  )}
+                  {step.reason ? <><br /><span className="small">{step.reason}</span></> : null}
+                </span>
+                <span className={step.mark.startsWith('LIVE') ? 'pill live' : 'pill'}>{step.mark}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="note">Steward Review is the only step where anything is decided.</p>
+        </Fold>
+
+        <Fold title="AI seats" hint={seatHint}>
+          <p className="note">Provider tags come from the live slot list. Vacant seats stay vacant. No vote is invented.</p>
+          <ul className="seats">
+            {shownSeats.map((seat) => (
+              <li key={seat.seat} className="min-h-12">
+                <span className="small">Seat {seat.seat}, {seat.source}</span>
+                <br />
+                <span className="who">{seat.filled && seat.provider ? seat.provider : 'vacant'}</span>
+                <br />
+                <span className="small">{seat.status}. {seat.vote}</span>
+              </li>
+            ))}
+          </ul>
+          {(deck?.availableTags || []).length > 0 && (
+            <div>
+              <p className="label">Available provider tags, not seated:</p>
+              <ul className="plain">
+                {deck?.availableTags?.map((tag) => (
+                  <li key={tag.id}>{tag.name}{tag.enabled ? '' : ', disabled'}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Fold>
+
+        <Fold title="Witness Log" hint={witnessHint}>
+          <p className="text">{witness?.mark || 'PENDING'}</p>
+          <p className="text">{witness?.reason || 'no ruling records yet'}</p>
+          <p className="small">Source {witness?.source || 'SAMPLE'}</p>
+          {(witness?.entries || []).length === 0 ? (
+            <p className="text">PENDING. The log is empty. Nothing is activated from this page.</p>
+          ) : (
+            <ul className="plain">
+              {witness?.entries?.map((entry, index) => (
+                <li key={`${entry.record || 'row'}-${index}`}>
+                  <p>seq {entry.sequence ?? 'none'}</p>
+                  <p>record {entry.record || 'not available'}</p>
+                  <p>previous {entry.previous || 'none'}</p>
+                  <p>ruling {entry.ruling || 'not available'}</p>
+                  <p>created {entry.created || 'not available'}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="note">Each record, when stored, shows its sequence, record hash, previous hash, ruling, and created time.</p>
+        </Fold>
+
+        <Fold title="Steward Review" hint="Review, Hold, Stand Down, and edit the brief.">
+          <p className="text">AI prepares. Steward ABSCS81 decides.</p>
+          {!steward && <p className="text">Steward only. LinkedIn sign-in alone does not open this panel.</p>}
+          {steward && deck?.panel && (
+            <>
+              <p className="note">{deck.panel.note}</p>
+              <div className="acts">
+                {(['review', 'hold', 'stand_down'] as const).map((act) => (
+                  <button
+                    key={act}
+                    type="button"
+                    onClick={() => props.onStewardAct(act)}
+                    className={`${TAP} btn-secondary`}
+                  >
+                    {act === 'stand_down' ? 'Stand Down' : act === 'hold' ? 'Hold' : 'Review'}
+                  </button>
+                ))}
+              </div>
+              <p className="note">NO ACTIVE VETO is not a decision. This panel does not write to the database or the chain.</p>
+            </>
+          )}
+          {deck ? <p className="note" role="status">{props.note}</p> : null}
+          <HandoverEditor
+            handover={handover}
+            steward={steward}
+            saving={props.savingHandover}
+            note={props.handoverNote}
+            onSave={props.onSaveHandover}
+          />
+        </Fold>
+
+        <Fold title="Other rooms" hint="Canon, Signal Ark, Landing Stone, cockpit, report.">
+          <nav className="rooms" aria-label="Workspace rooms">
+            <a className="min-h-12" href="https://os.swaggconsulting.com/canon">81 Canon · $0.00 · no sign-in</a>
+            <a className="min-h-12" href="/signal-ark">Signal Ark</a>
+            <a className="min-h-12" href="/landing-stone">Landing Stone</a>
+            <a className="min-h-12" href="/landing-stone/cockpit">Steward cockpit</a>
+            <a className="min-h-12" href="/steward">Steward report</a>
+          </nav>
+        </Fold>
+
+        <Fold title="More status detail" hint="Sources and notes behind the three lights above.">
+          <p className="label">Shared Landing Stone state</p>
+          <p className="text">{landing?.mark || 'SAMPLE · PENDING'}. {landing?.reason || 'Waiting for the ruling log.'} Source {landing?.source || 'SAMPLE'}.</p>
+          <p className="text">Consensus {landing?.consensus || 'PENDING'}. {landing?.consensusNote || 'Sign-in does not activate the Landing Stone or mark consensus.'}</p>
+          <p className="note">Sign-in does not activate the Landing Stone or mark consensus.</p>
+        </Fold>
+      </main>
+
+      <footer><div className="wrap">SWAGG Consulting LLC, Grand Junction, CO</div></footer>
+    </>
+  );
+}

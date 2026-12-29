@@ -1,4 +1,18 @@
+import './workspace.css';
 import type { Metadata } from 'next';
+import { Inter, Orbitron } from 'next/font/google';
+
+const orbitron = Orbitron({
+  subsets: ['latin'],
+  variable: '--font-orbitron',
+  display: 'swap',
+});
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: '#landingstone workspace',
@@ -7,5 +21,9 @@ export const metadata: Metadata = {
 };
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <div className={`workspace-root ${orbitron.variable} ${inter.variable} ${inter.className}`}>
+      {children}
+    </div>
+  );
 }
