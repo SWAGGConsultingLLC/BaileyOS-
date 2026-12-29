@@ -8,8 +8,8 @@ Expected home URL: [https://swaggconsultingllc.github.io/BaileyOS-/](https://swa
 
 ## Apps
 
-- **Landing Stone** — continuity module for operation Red Robin, with an agent simulation. [`landing-stone/`](landing-stone/). Pages: [https://swaggconsultingllc.github.io/BaileyOS-/landing-stone/](https://swaggconsultingllc.github.io/BaileyOS-/landing-stone/)
-- **Signal Ark** — beneficiary dashboard and built-in 81 Canon reader. Beneficiary records need a sign-in. [`signal-ark/`](signal-ark/). Pages: [https://swaggconsultingllc.github.io/BaileyOS-/signal-ark/](https://swaggconsultingllc.github.io/BaileyOS-/signal-ark/)
+- **Landing Stone**: continuity module for operation Red Robin, with an agent simulation. [`landing-stone/`](landing-stone/). App: [https://baileyos-app.vercel.app/landing-stone](https://baileyos-app.vercel.app/landing-stone)
+- **Signal Ark**: beneficiary dashboard and built-in 81 Canon reader. Beneficiary records need a sign-in. [`signal-ark/`](signal-ark/). App: [https://baileyos-app.vercel.app/signal-ark](https://baileyos-app.vercel.app/signal-ark)
 - **81 Canon** — the broader canon, $0.00. Sixty-seven books are the public-domain King James text. Fourteen books stay descriptions because no public-domain English text is included. [`canon/`](canon/). Pages: [https://swaggconsultingllc.github.io/BaileyOS-/canon/](https://swaggconsultingllc.github.io/BaileyOS-/canon/)
 - **Signal Finder** — compass, bearing, about 500 m range, device orientation, and signal simulation. It is not in this repository. [https://signal-beacon-compass.lovable.app/](https://signal-beacon-compass.lovable.app/)
 
@@ -19,7 +19,7 @@ Expected home URL: [https://swaggconsultingllc.github.io/BaileyOS-/](https://swa
 
 The written ruleset is `SIM_CONFIG` at the top of [`landing-stone/simulation/simulation.js`](landing-stone/simulation/simulation.js). The page shows those rules and enforces them: scenario and objective, strict turn order through the included slots, a round limit, per-turn word and character limits, a referee check after every turn, and one shared log that every included slot sees. Start, pause, step, and reset control the run. Export writes the transcript as JSON and as text, without API keys or tokens.
 
-Open it from the Landing Stone page, at [https://swaggconsultingllc.github.io/BaileyOS-/landing-stone/simulation/](https://swaggconsultingllc.github.io/BaileyOS-/landing-stone/simulation/), or at [https://os.swaggconsulting.com/landing-stone/simulation/](https://os.swaggconsulting.com/landing-stone/simulation/). Locally, open `landing-stone/simulation/index.html` in a browser. There is no build step.
+Open it locally from `landing-stone/simulation/index.html`. There is no build step. GitHub Pages no longer serves the simulation. The old Pages URL sends the visitor to gated Landing Stone at `https://baileyos-app.vercel.app/landing-stone`.
 
 **Demo mode** runs the full order with placeholder lines labeled `[DEMO PLACEHOLDER · NOT A LIVE MODEL]`, including Slot C when it is included. With the default word limit, the round-2 Slot A line is over the limit so the referee flag shows up.
 
@@ -29,7 +29,9 @@ The referee and turn order can be checked locally with `node --test landing-ston
 
 ## GitHub Pages
 
-Pages is published by the **Publish Bailey OS** workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml). It runs on every push to `main`, and it can be started by hand. The job checks out the repository and uploads the repository root (`path: .`) as the Pages artifact, then deploys that artifact. [`.nojekyll`](.nojekyll) is in the root, so Pages serves the files as they are. That includes the home screen, `landing-stone/`, `signal-ark/`, and `canon/`.
+Pages is published by the **Publish Bailey OS** workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml). It runs on every push to `main`, and it can be started by hand on `main`. The job checks out the repository, runs [`scripts/assemble_pages.py`](scripts/assemble_pages.py), and uploads only that allowlisted `_site` folder. [`.nojekyll`](.nojekyll) is copied into the artifact, so Pages serves those files as they are.
+
+The published site is the home screen, the 81 Canon, the public ARK log, and short redirect pages. Signal Ark, Mission Control, the Living Archive, and Landing Stone stay in this repository as source. Pages does not serve those room files. Each old room URL sends the visitor to the gated app at `https://baileyos-app.vercel.app/`. Internal docs, this README, and `supabase/schema.sql` stay in the repository and are not part of the Pages upload.
 
 Open [`index.html`](index.html) in a browser for the same home screen locally.
 
