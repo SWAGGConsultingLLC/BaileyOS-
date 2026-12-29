@@ -14,7 +14,7 @@ Checks
   C5 nodes_valid           node ids unique, coordinates valid and inside the CO/UT bbox
   C6 nodes_near_corridor   each node is within the corridor buffer (km) of the corridor line
   C7 data_freshness        each layer was fetched inside its own max age
-  C8 value_sanity          when a layer includes item values, magnitude, region, and time are in range
+  C8 value_sanity          when a layer includes item values, magnitude, map range, and time are in range
 
 Hashes (so a reviewer can see which bytes were checked)
   input_sha256   = SHA-256 of canonical_json({"corridor":..., "nodes":..., "freshness":...})
@@ -293,8 +293,8 @@ def evaluate_sanity(raw, now: datetime) -> dict:
             if needs_point and (lat is None or lon is None):
                 problems.append(f"{key}[{index}] coordinates missing")
             elif lat is not None or lon is not None:
-                if not (_is_num(lat) and _is_num(lon) and _in_bbox(float(lon), float(lat))):
-                    problems.append(f"{key}[{index}] coordinates outside the Colorado and Utah region")
+                if not (_is_num(lat) and _is_num(lon) and -90 <= float(lat) <= 90 and -180 <= float(lon) <= 180):
+                    problems.append(f"{key}[{index}] coordinates outside the map")
             _name, stamp = _item_timestamp(item)
             if stamp is not None:
                 parsed = parse_utc_z(stamp) if isinstance(stamp, str) else None

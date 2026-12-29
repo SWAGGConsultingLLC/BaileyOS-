@@ -151,7 +151,8 @@ export function filterSignals<T extends LiveSignal>(
   return signals.filter((signal) => signalMatches(signal, query, category));
 }
 
-export function hudPlaceLabel(_center?: SearchCenter): string {
+export function hudPlaceLabel(center?: SearchCenter): string {
+  if (center && center.source !== 'default' && center.name.trim()) return center.name.trim();
   return PUBLIC_PLACE_NAME;
 }
 
