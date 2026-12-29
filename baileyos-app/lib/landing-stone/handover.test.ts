@@ -4,6 +4,7 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HandoverBrief } from '../../components/landing-stone/HandoverBrief.tsx';
+import { HandoverEditor } from '../../components/landing-stone/HandoverEditor.tsx';
 import { gateOutcome } from '../gate/policy.ts';
 import {
   HANDOVER_AWAITING,
@@ -38,6 +39,8 @@ function sources(): string {
     'lib/landing-stone/handoverStore.ts',
     'lib/landing-stone/handover.test.ts',
     'components/landing-stone/HandoverBrief.tsx',
+    'components/landing-stone/HandoverEditor.tsx',
+    'components/landing-stone/WorkspaceView.tsx',
     'app/api/landing-stone/workspace/route.ts',
     'app/landing-stone/workspace/page.tsx',
     `supabase/migrations/${HANDOVER_MIGRATION}`,
@@ -134,6 +137,9 @@ test('the panel shows copy buttons, hides the editor from non-stewards, and keep
   const pending = pendingHandover(false, HANDOVER_PENDING_MISSING);
   const guest = renderToStaticMarkup(createElement(HandoverBrief, {
     handover: pending,
+  }));
+  const guestEditor = renderToStaticMarkup(createElement(HandoverEditor, {
+    handover: pending,
     steward: false,
     saving: false,
     note: '',
@@ -145,14 +151,20 @@ test('the panel shows copy buttons, hides the editor from non-stewards, and keep
   assert.match(guest, /Copy for Gemini/);
   assert.match(guest, /Copy for Kimi/);
   assert.match(guest, /Copy for Grok/);
+  assert.match(guest, /Copy for one AI seat/);
   assert.match(guest, /min-h-12/);
-  assert.match(guest, /LinkedIn sign-in alone does not open the handover editor/);
+  assert.match(guestEditor, /LinkedIn sign-in alone does not open the handover editor/);
   assert.equal(guest.includes('Save Handover'), false);
+  assert.equal(guestEditor.includes('Save Handover'), false);
   assert.equal(guest.includes('Handover editor'), false);
   assert.equal(/\bproof\b|tamper-proof|\bSAFE\b|\u2014/.test(guest), false);
+  assert.equal(/\bproof\b|tamper-proof|\bSAFE\b|\u2014/.test(guestEditor), false);
 
   const live = liveHandover(LIVE_ROW);
   const steward = renderToStaticMarkup(createElement(HandoverBrief, {
+    handover: live,
+  }));
+  const stewardEditor = renderToStaticMarkup(createElement(HandoverEditor, {
     handover: live,
     steward: true,
     saving: false,
@@ -161,12 +173,16 @@ test('the panel shows copy buttons, hides the editor from non-stewards, and keep
   }));
   assert.match(steward, /LIVE/);
   assert.match(steward, /Landing Stone continuity heading/);
-  assert.match(steward, /Save Handover/);
-  assert.match(steward, /Locked state summary/);
+  assert.match(steward, /Locked state summary|Locked state/);
   assert.match(steward, /Open decisions/);
   assert.match(steward, /Next single action/);
-  assert.match(steward, /awaiting Steward approval/);
+  assert.match(stewardEditor, /Save Handover/);
+  assert.match(stewardEditor, /Locked state summary/);
+  assert.match(stewardEditor, /Open decisions/);
+  assert.match(stewardEditor, /Next single action/);
+  assert.match(stewardEditor, /awaiting Steward approval/);
   assert.equal(/\bproof\b|tamper-proof|\bSAFE\b|\u2014/.test(steward), false);
+  assert.equal(/\bproof\b|tamper-proof|\bSAFE\b|\u2014/.test(stewardEditor), false);
 });
 
 test('handover sources stay gated, unapplied, and free of banned copy', () => {
@@ -176,6 +192,7 @@ test('handover sources stay gated, unapplied, and free of banned copy', () => {
   const sql = readFileSync(new URL(`supabase/migrations/${HANDOVER_MIGRATION}`, ROOT), 'utf8');
   const serverOnly = readFileSync(new URL('supabase/migrations/20261229183143_landing_stone_server_only_reads.sql', ROOT), 'utf8');
   const page = readFileSync(new URL('app/landing-stone/workspace/page.tsx', ROOT), 'utf8');
+  const view = readFileSync(new URL('components/landing-stone/WorkspaceView.tsx', ROOT), 'utf8');
   assert.match(route, /readStewardGrant/);
   assert.match(route, /isActiveSteward/);
   assert.match(route, /decideHandoverSave/);
@@ -207,11 +224,13 @@ test('handover sources stay gated, unapplied, and free of banned copy', () => {
   assert.doesNotMatch(serverOnly, /create policy/);
   assert.doesNotMatch(sql, /email|subject_id|age_verifications|age_assertions/);
   assert.doesNotMatch(serverOnly, /email|subject_id|age_verifications|age_assertions/);
-  assert.match(page, /HandoverBrief/);
+  assert.match(view, /HandoverBrief/);
   assert.match(page, /save_handover/);
   assert.equal(text.includes('\u2014'), false);
   const ui = [
     readFileSync(new URL('components/landing-stone/HandoverBrief.tsx', ROOT), 'utf8'),
+    readFileSync(new URL('components/landing-stone/HandoverEditor.tsx', ROOT), 'utf8'),
+    view,
     page,
     sql,
     serverOnly,
