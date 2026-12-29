@@ -38,7 +38,7 @@ Checks: **C1** geojson_structure, **C2** keypoint_count (found vs 9), **C3** key
 
 **C7** reads `validation/freshness_limits.json`. There is no single global max age. Each layer has its own `max_age_seconds` (chain laws and closures, AMBER, Silver, and NWS alerts at minutes; earthquakes and the station observation at hours; crime in days). The report repeats those limits. A layer **fails** when the fetch is older than its own limit, the fetch errored, or the source is not configured. A fresh fetch with zero records is a **warning**, not an all-clear. `summary.overall` is `PASS` only when every check is `PASS`.
 
-**C8** checks item values when a layer includes them. A quake magnitude must be from 0 through 10. Coordinates must sit in the Colorado and Utah box. Timestamps must be UTC Zulu and cannot be in the future. A layer that only reports a count is not failed. A failing C8 blocks CONSENSUS.
+**C8** checks item values when a layer includes them. A quake magnitude must be from 0 through 10. Coordinates must sit on the map. Timestamps must be UTC Zulu and cannot be in the future. A layer that only reports a count is not failed. A failing C8 blocks CONSENSUS.
 
 ## Canonical bytes
 `canonical_json` is `json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)`: sorted keys, no insignificant whitespace, UTF-8, no trailing newline.

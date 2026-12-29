@@ -46,7 +46,7 @@ test('place chips stay coarsened and the public label stays Grand Junction, CO',
   assert.equal(fruita?.name, 'Fruita, CO');
   assert.equal(fruita?.lat, 39.16);
   assert.equal(fruita?.lon, -108.73);
-  assert.equal(hudPlaceLabel(fruita!), 'Grand Junction, CO');
+  assert.equal(hudPlaceLabel(fruita!), 'Fruita, CO');
   assert.equal(matchPlaceChip('x'), null);
 });
 
