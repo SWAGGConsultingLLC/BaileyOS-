@@ -1,5 +1,6 @@
 -- Private Landing Stone notes, one space per signed-in member.
--- NOT APPLIED. Waiting on the owner's go. The app does not run this file.
+-- Applied Dec 29, 2026 on the owner's go.
+-- Live record: version 20261229225745, name landing_stone_private_items.
 -- Existing shared handover rows stay in landing_stone_handovers.
 -- Those shared rows are treated as the Steward's items and are not copied or deleted.
 -- subject_id is the verified suite subject. No name, address, or email is stored.

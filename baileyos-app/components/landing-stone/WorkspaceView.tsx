@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { HandoverBrief } from '@/components/landing-stone/HandoverBrief';
 import { HandoverEditor } from '@/components/landing-stone/HandoverEditor';
 import type { HandoverFields, HandoverView } from '@/lib/landing-stone/handover';
@@ -24,7 +24,7 @@ export type WorkspaceWitnessEntry = {
 };
 export type PrivateItemView = { id: number; title: string; body: string; updatedAt?: string };
 export type NestPinView = { id: number; feedId: string; title: string; sourceName: string; sourceUrl: string; issuedAt?: string | null };
-export type NestFeedView = { id: string; title: string; summary?: string; sourceName: string; sourceUrl: string; issuedAt?: string | null };
+export type NestFeedView = { id: string; layer?: string; title: string; summary?: string; sourceName: string; sourceUrl: string; issuedAt?: string | null };
 export type PrivateNestView = {
   ready?: boolean;
   empty?: boolean;
@@ -93,8 +93,11 @@ export function WorkspaceView(props: {
   onSavePrivateItem?: (fields: { title: string; body: string }) => void;
   savingPrivate?: boolean;
   privateNote?: string;
-  onSaveNestPlace?: () => void;
+  onSaveNestPlace?: (place: { label: string; lat: number; lon: number }) => void;
+  onClearNestPlace?: () => void;
   onPinNestFeed?: (feed: NestFeedView) => void;
+  onUnpinNestFeed?: (pinId: number) => void;
+  onFindNestPlace?: (query: string) => Promise<{ label: string; lat: number; lon: number } | { error: string }>;
   savingNest?: boolean;
   nestNote?: string;
 }) {
@@ -108,7 +111,10 @@ export function WorkspaceView(props: {
         privateNote={props.privateNote || ''}
         onSave={props.onSavePrivateItem}
         onSaveNestPlace={props.onSaveNestPlace}
+        onClearNestPlace={props.onClearNestPlace}
         onPinNestFeed={props.onPinNestFeed}
+        onUnpinNestFeed={props.onUnpinNestFeed}
+        onFindNestPlace={props.onFindNestPlace}
         savingNest={props.savingNest === true}
         nestNote={props.nestNote || ''}
       />
@@ -318,8 +324,11 @@ function PrivateSpaceView(props: {
   saving: boolean;
   privateNote: string;
   onSave?: (fields: { title: string; body: string }) => void;
-  onSaveNestPlace?: () => void;
+  onSaveNestPlace?: (place: { label: string; lat: number; lon: number }) => void;
+  onClearNestPlace?: () => void;
   onPinNestFeed?: (feed: NestFeedView) => void;
+  onUnpinNestFeed?: (pinId: number) => void;
+  onFindNestPlace?: (query: string) => Promise<{ label: string; lat: number; lon: number } | { error: string }>;
   savingNest: boolean;
   nestNote: string;
 }) {
@@ -364,14 +373,15 @@ function PrivateSpaceView(props: {
         )}
         <section className="card" aria-label="Your Data Nest">
           <p className="kicker">Your Data Nest</p>
-          <p className="text">{nest?.note || 'Your Data Nest is empty. Save Grand Junction, CO to see live weather, roads, and quakes for that area. Other members cannot see your nest.'}</p>
-          {!nest?.place ? (
-            <button className={`${TAP} btn-secondary`} type="button" disabled={props.savingNest} onClick={() => props.onSaveNestPlace?.()}>
-              {props.savingNest ? 'Saving' : 'Save Grand Junction, CO'}
-            </button>
-          ) : (
-            <p className="note">Saved place: {nest.place.label}. The server keeps a coarsened area only.</p>
-          )}
+          <p className="text">{nest?.note || 'Your Data Nest is empty. Save your own place to see live weather, roads, and quakes for that area. Other members cannot see your nest.'}</p>
+          <p className="note">Pins stay for 28 days. Older pins are removed when your nest is opened or changed.</p>
+          <NestPlaceForm
+            place={nest?.place || null}
+            saving={props.savingNest}
+            onSave={props.onSaveNestPlace}
+            onClear={props.onClearNestPlace}
+            onFind={props.onFindNestPlace}
+          />
           {nest?.place && (
             <>
               <p className="label">LIVE DATA{nest.fetchedAt ? ` · ${nest.fetchedAt}` : ''}</p>
@@ -403,6 +413,9 @@ function PrivateSpaceView(props: {
                   <li key={pin.id} className="card">
                     <p className="text">{pin.title}</p>
                     <p className="small">{pin.sourceName}{pin.issuedAt ? ` · ${pin.issuedAt}` : ''}</p>
+                    <button className={`${TAP} btn-secondary`} type="button" disabled={props.savingNest} onClick={() => props.onUnpinNestFeed?.(pin.id)}>
+                      Unpin
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -439,5 +452,79 @@ function PrivateSpaceView(props: {
       </main>
       <footer><div className="wrap">SWAGG Consulting LLC, Grand Junction, CO</div></footer>
     </>
+  );
+}
+
+function NestPlaceForm(props: {
+  place: { label: string; lat: number; lon: number } | null;
+  saving: boolean;
+  onSave?: (place: { label: string; lat: number; lon: number }) => void;
+  onClear?: () => void;
+  onFind?: (query: string) => Promise<{ label: string; lat: number; lon: number } | { error: string }>;
+}) {
+  const [query, setQuery] = useState(props.place?.label || '');
+  const [found, setFound] = useState<{ label: string; lat: number; lon: number } | null>(props.place);
+  const [note, setNote] = useState('');
+
+  async function findPlace() {
+    setNote('Looking up that place.');
+    const result = await props.onFind?.(query);
+    if (!result || 'error' in result) {
+      setFound(null);
+      setNote(result && 'error' in result ? result.error : 'That place could not be found.');
+      return;
+    }
+    setFound(result);
+    setQuery(result.label);
+    setNote('Place found. Save it to your nest. The server keeps a coarsened area only.');
+  }
+
+  function useMyLocation() {
+    if (!navigator.geolocation) {
+      setNote('This phone cannot share a location. Type a city or area instead.');
+      return;
+    }
+    setNote('Waiting for you to allow location.');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const label = query.trim() || 'My location';
+        setFound({ label, lat: pos.coords.latitude, lon: pos.coords.longitude });
+        setNote('Location allowed. Save it to your nest. The server keeps a coarsened area only.');
+      },
+      () => setNote('Location was not allowed. Type a city or area instead.'),
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 },
+    );
+  }
+
+  return (
+    <div>
+      {props.place ? (
+        <p className="note">Saved place: {props.place.label}. The server keeps a coarsened area only.</p>
+      ) : null}
+      <label htmlFor="nest-place">City or area</label>
+      <input id="nest-place" value={query} maxLength={80} onChange={(event) => setQuery(event.target.value)} />
+      <div className="acts">
+        <button className={`${TAP} btn-secondary`} type="button" disabled={props.saving} onClick={() => { void findPlace(); }}>
+          Find place
+        </button>
+        <button className={`${TAP} btn-secondary`} type="button" disabled={props.saving} onClick={useMyLocation}>
+          Use my location
+        </button>
+        <button
+          className={`${TAP} btn-secondary`}
+          type="button"
+          disabled={props.saving || !found}
+          onClick={() => found && props.onSave?.(found)}
+        >
+          {props.saving ? 'Saving' : 'Save my place'}
+        </button>
+        {props.place ? (
+          <button className={`${TAP} btn-secondary`} type="button" disabled={props.saving} onClick={() => props.onClear?.()}>
+            Remove my place
+          </button>
+        ) : null}
+      </div>
+      {note ? <p className="note" role="status">{note}</p> : null}
+    </div>
   );
 }

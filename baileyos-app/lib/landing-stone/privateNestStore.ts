@@ -3,12 +3,13 @@ import {
   NEST_AWAITING,
   NEST_READ_FAILED,
   emptyPrivateNest,
-  grandJunctionPlace,
   livePrivateNest,
+  pinCutoffIso,
   pinFromRow,
   placeFromRow,
   schemaMissing,
   type NestPin,
+  type NestPlace,
   type PrivateNestView,
 } from './privateNest';
 
@@ -30,6 +31,16 @@ async function tablesReady(): Promise<'ready' | 'missing' | 'failed'> {
   return 'ready';
 }
 
+async function purgeOldPins(subject: string): Promise<void> {
+  const client = db();
+  if (!client) return;
+  await client
+    .from('landing_stone_private_nest_pins')
+    .delete()
+    .eq('subject_id', subject)
+    .lt('created_at', pinCutoffIso());
+}
+
 /** Members see only their own nest. A missing table returns an empty nest. */
 export async function readPrivateNest(subject: string): Promise<PrivateNestView> {
   const ready = await tablesReady();
@@ -37,6 +48,7 @@ export async function readPrivateNest(subject: string): Promise<PrivateNestView>
   if (ready === 'failed') return emptyPrivateNest(false, NEST_READ_FAILED);
   const client = db();
   if (!client) return emptyPrivateNest(false, NEST_AWAITING);
+  await purgeOldPins(subject);
   const placeRow = await client
     .from('landing_stone_private_nests')
     .select('subject_id, place_label, lat, lon')
@@ -61,7 +73,7 @@ export async function readPrivateNest(subject: string): Promise<PrivateNestView>
   return livePrivateNest(placeRow.data ? placeFromRow(placeRow.data, subject) : null, pins);
 }
 
-export async function savePrivateNestPlace(subject: string): Promise<
+export async function savePrivateNestPlace(subject: string, place: NestPlace): Promise<
   { ok: true; nest: PrivateNestView } | { ok: false; status: number; error: string }
 > {
   const ready = await tablesReady();
@@ -69,7 +81,7 @@ export async function savePrivateNestPlace(subject: string): Promise<
   if (ready === 'failed') return { ok: false, status: 500, error: 'The place could not be saved.' };
   const client = db();
   if (!client) return { ok: false, status: 409, error: NEST_AWAITING };
-  const place = grandJunctionPlace();
+  await purgeOldPins(subject);
   const written = await client.from('landing_stone_private_nests').upsert(
     {
       subject_id: subject,
@@ -87,6 +99,23 @@ export async function savePrivateNestPlace(subject: string): Promise<
   return { ok: true, nest: await readPrivateNest(subject) };
 }
 
+export async function clearPrivateNestPlace(subject: string): Promise<
+  { ok: true; nest: PrivateNestView } | { ok: false; status: number; error: string }
+> {
+  const ready = await tablesReady();
+  if (ready === 'missing') return { ok: false, status: 409, error: NEST_AWAITING };
+  if (ready === 'failed') return { ok: false, status: 500, error: 'The place could not be removed.' };
+  const client = db();
+  if (!client) return { ok: false, status: 409, error: NEST_AWAITING };
+  await purgeOldPins(subject);
+  const removed = await client.from('landing_stone_private_nests').delete().eq('subject_id', subject);
+  if (removed.error) {
+    if (schemaMissing(removed.error)) return { ok: false, status: 409, error: NEST_AWAITING };
+    return { ok: false, status: 500, error: 'The place could not be removed.' };
+  }
+  return { ok: true, nest: await readPrivateNest(subject) };
+}
+
 export async function pinPrivateNestFeed(subject: string, pin: Omit<NestPin, 'id'>): Promise<
   { ok: true; nest: PrivateNestView } | { ok: false; status: number; error: string }
 > {
@@ -95,6 +124,7 @@ export async function pinPrivateNestFeed(subject: string, pin: Omit<NestPin, 'id
   if (ready === 'failed') return { ok: false, status: 500, error: 'The pin could not be saved.' };
   const client = db();
   if (!client) return { ok: false, status: 409, error: NEST_AWAITING };
+  await purgeOldPins(subject);
   const written = await client.from('landing_stone_private_nest_pins').insert({
     subject_id: subject,
     feed_id: pin.feedId,
@@ -106,6 +136,27 @@ export async function pinPrivateNestFeed(subject: string, pin: Omit<NestPin, 'id
   if (written.error) {
     if (schemaMissing(written.error)) return { ok: false, status: 409, error: NEST_AWAITING };
     return { ok: false, status: 500, error: 'The pin could not be saved.' };
+  }
+  return { ok: true, nest: await readPrivateNest(subject) };
+}
+
+export async function unpinPrivateNestFeed(subject: string, pinId: number): Promise<
+  { ok: true; nest: PrivateNestView } | { ok: false; status: number; error: string }
+> {
+  const ready = await tablesReady();
+  if (ready === 'missing') return { ok: false, status: 409, error: NEST_AWAITING };
+  if (ready === 'failed') return { ok: false, status: 500, error: 'The pin could not be removed.' };
+  const client = db();
+  if (!client) return { ok: false, status: 409, error: NEST_AWAITING };
+  await purgeOldPins(subject);
+  const removed = await client
+    .from('landing_stone_private_nest_pins')
+    .delete()
+    .eq('subject_id', subject)
+    .eq('id', pinId);
+  if (removed.error) {
+    if (schemaMissing(removed.error)) return { ok: false, status: 409, error: NEST_AWAITING };
+    return { ok: false, status: 500, error: 'The pin could not be removed.' };
   }
   return { ok: true, nest: await readPrivateNest(subject) };
 }

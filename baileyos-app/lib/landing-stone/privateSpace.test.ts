@@ -70,7 +70,8 @@ test('private space sources stay server-scoped, unapplied, and free of banned co
   assert.match(store, /\.eq\('subject_id', subject\)/);
   assert.match(store, /subject_id: subject/);
   assert.equal(store.includes('email ==='), false);
-  assert.match(sql, /NOT APPLIED/);
+  assert.match(sql, /Applied Dec 29, 2026 on the owner's go/);
+  assert.equal(sql.includes('NOT APPLIED'), false);
   assert.match(sql, /force row level security/);
   assert.match(sql, /revoke all on table public.landing_stone_private_items from public, anon, authenticated, service_role/);
   assert.equal(sql.includes('age_verifications'), false);
