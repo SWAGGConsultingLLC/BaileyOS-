@@ -157,7 +157,9 @@ test('workspace sources keep review acts read-only and avoid banned copy', () =>
   assert.match(route, /isActiveSteward/);
   assert.match(route, /Sign-in required/);
   assert.match(route, /readCurrentHandover/);
+  assert.match(route, /readPrivateSpace/);
   assert.match(route, /save_handover/);
+  assert.match(route, /save_private_item/);
   assert.equal(route.includes('appendSequenced'), false);
   assert.equal(route.includes('appendLinkage'), false);
   assert.equal(/\.(insert|update|delete|upsert)\(/.test(route), false);
@@ -272,9 +274,27 @@ test('the workspace opens with three lead blocks and six folded sections', () =>
 });
 
 test('Steward-only controls render only for the Steward', () => {
-  const guest = renderWorkspace(false);
-  assert.match(guest, /Steward only. LinkedIn sign-in alone does not open this panel/);
-  assert.match(guest, /Steward only. LinkedIn sign-in alone does not open the handover editor/);
+  const guest = renderToStaticMarkup(createElement(WorkspaceView, {
+    deck: {
+      space: 'private',
+      steward: false,
+      location: 'Grand Junction, CO',
+      items: [],
+      empty: true,
+      note: 'Nothing is here yet. This is your private Landing Stone space. Other members cannot see it.',
+    },
+    note: 'This is your private Landing Stone space.',
+    handoverNote: '',
+    savingHandover: false,
+    onStewardAct: () => undefined,
+    onSaveHandover: () => undefined,
+  }));
+  assert.match(guest, /Your private space/);
+  assert.match(guest, /Nothing is here yet/);
+  assert.match(guest, /Other members cannot see it/);
+  assert.equal(guest.includes('Shared workspace'), false);
+  assert.equal(guest.includes('Shared Handover Brief'), false);
+  assert.equal(guest.includes('Witness Log'), false);
   assert.equal(guest.includes('Save Handover'), false);
   assert.equal(guest.includes('>Review</button>'), false);
   assert.equal(guest.includes('>Hold</button>'), false);

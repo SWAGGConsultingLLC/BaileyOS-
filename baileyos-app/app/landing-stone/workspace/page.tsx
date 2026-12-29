@@ -10,6 +10,8 @@ export default function WorkspacePage() {
   const [note, setNote] = useState('Reading the shared Landing Stone state.');
   const [handoverNote, setHandoverNote] = useState('');
   const [savingHandover, setSavingHandover] = useState(false);
+  const [savingPrivate, setSavingPrivate] = useState(false);
+  const [privateNote, setPrivateNote] = useState('');
   const [token, setToken] = useState('');
 
   async function load(bearer = token) {
@@ -83,6 +85,33 @@ export default function WorkspacePage() {
     }
   }
 
+  async function savePrivateItem(fields: { title: string; body: string }) {
+    setSavingPrivate(true);
+    setPrivateNote('Saving to your space.');
+    try {
+      const res = await fetch('/api/landing-stone/workspace', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action: 'save_private_item', ...fields }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.stored !== true) {
+        setPrivateNote(typeof body.error === 'string' ? body.error : 'The note was not saved.');
+        return;
+      }
+      setPrivateNote('Saved to your private space.');
+      await load(token);
+    } catch {
+      setPrivateNote('The note was not saved.');
+    } finally {
+      setSavingPrivate(false);
+    }
+  }
+
   return (
     <WorkspaceView
       deck={deck}
@@ -91,6 +120,9 @@ export default function WorkspacePage() {
       savingHandover={savingHandover}
       onStewardAct={stewardAct}
       onSaveHandover={saveHandover}
+      onSavePrivateItem={savePrivateItem}
+      savingPrivate={savingPrivate}
+      privateNote={privateNote}
     />
   );
 }

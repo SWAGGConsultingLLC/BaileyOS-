@@ -22,18 +22,24 @@ export type WorkspaceWitnessEntry = {
   ruling: string | null;
   created: string | null;
 };
+export type PrivateItemView = { id: number; title: string; body: string; updatedAt?: string };
+
 export type WorkspaceDeck = {
+  space?: 'steward' | 'private';
   location?: string;
   canon?: { href?: string; price?: string; signIn?: boolean; logging?: boolean };
   corridor?: WorkspaceStep[];
   landing?: { source?: string; mark?: string; reason?: string; activated?: boolean; consensus?: string; consensusNote?: string };
   seats?: WorkspaceSeat[];
   availableTags?: WorkspaceTag[];
-  witness?: { source?: string; mark?: string; reason?: string; entries?: WorkspaceWitnessEntry[] };
+  witness?: { source?: string; mark?: string; reason?: string; entries?: WorkspaceWitnessEntry[] } | null;
   steward?: boolean;
   panel?: { writable?: boolean; acts?: string[]; note?: string } | null;
-  handover?: HandoverView;
+  handover?: HandoverView | null;
   handoverEditor?: { writable?: boolean; note?: string } | null;
+  items?: PrivateItemView[];
+  empty?: boolean;
+  ready?: boolean;
   note?: string;
 };
 
@@ -71,8 +77,14 @@ export function WorkspaceView(props: {
   savingHandover: boolean;
   onStewardAct: (act: string) => void;
   onSaveHandover: (fields: HandoverFields) => void;
+  onSavePrivateItem?: (fields: { title: string; body: string }) => void;
+  savingPrivate?: boolean;
+  privateNote?: string;
 }) {
   const deck = props.deck;
+  if (deck && deck.steward !== true) {
+    return <PrivateSpaceView deck={deck} note={props.note} saving={props.savingPrivate === true} privateNote={props.privateNote || ''} onSave={props.onSavePrivateItem} />;
+  }
   const steps = deck?.corridor?.length ? deck.corridor : FALLBACK_STEPS;
   const landing = deck?.landing;
   const seats = deck?.seats || [];
@@ -266,6 +278,81 @@ export function WorkspaceView(props: {
         </Fold>
       </main>
 
+      <footer><div className="wrap">SWAGG Consulting LLC, Grand Junction, CO</div></footer>
+    </>
+  );
+}
+
+function PrivateSpaceView(props: {
+  deck: WorkspaceDeck;
+  note: string;
+  saving: boolean;
+  privateNote: string;
+  onSave?: (fields: { title: string; body: string }) => void;
+}) {
+  const items = props.deck.items || [];
+  const location = props.deck.location || 'Grand Junction, CO';
+  return (
+    <>
+      <a className="skip" href="#main">Skip to main content</a>
+      <header className="topbar">
+        <div className="wrap">
+          <a className="brand" href="#main" aria-label="BaileyOS">
+            <svg className="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+              <rect x="1.5" y="1.5" width="37" height="37" rx="10" fill="#0F1E35" stroke="#C9943A" strokeWidth="2" />
+              <path d="M12 30V17a8 8 0 0 1 16 0v13" fill="none" stroke="#14A8AD" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M20 30V18" stroke="#E8B84B" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+            <span className="brand-name">BaileyOS</span>
+          </a>
+          <p className="org">SWAGG CONSULTING<br />{location}</p>
+        </div>
+      </header>
+      <main id="main" className="wrap">
+        <p className="eyebrow">#LANDINGSTONE, OPERATION RED ROBIN</p>
+        <h1>Your private space</h1>
+        <p className="sub">Only you can see what you keep here. Other members cannot open it.</p>
+        {items.length === 0 ? (
+          <section className="card" aria-label="Empty private space">
+            <p className="action">{props.deck.note || 'Nothing is here yet. This is your private Landing Stone space. Other members cannot see it.'}</p>
+          </section>
+        ) : (
+          <ul className="plain private-items">
+            {items.map(item => (
+              <li key={item.id} className="card">
+                <p className="kicker">{item.title}</p>
+                <p className="text">{item.body}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        <section className="card" aria-label="Add a private note">
+          <p className="kicker">Add a note</p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const title = String(new FormData(form).get('title') || '');
+              const body = String(new FormData(form).get('body') || '');
+              props.onSave?.({ title, body });
+            }}
+          >
+            <label htmlFor="private-title">Title</label>
+            <input id="private-title" name="title" maxLength={160} />
+            <label htmlFor="private-body">Note</label>
+            <textarea id="private-body" name="body" maxLength={800} rows={4} />
+            <button className={`${TAP} btn-secondary`} type="submit" disabled={props.saving}>
+              {props.saving ? 'Saving' : 'Save to my space'}
+            </button>
+          </form>
+          {props.privateNote ? <p className="note" role="status">{props.privateNote}</p> : null}
+          <p className="note" role="status">{props.note}</p>
+        </section>
+        <nav className="rooms" aria-label="Workspace rooms">
+          <a className="min-h-12" href="https://os.swaggconsulting.com/canon">81 Canon · $0.00 · no sign-in</a>
+          <a className="min-h-12" href="/landing-stone">Landing Stone</a>
+        </nav>
+      </main>
       <footer><div className="wrap">SWAGG Consulting LLC, Grand Junction, CO</div></footer>
     </>
   );

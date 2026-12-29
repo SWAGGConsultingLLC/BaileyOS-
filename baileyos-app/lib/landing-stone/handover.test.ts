@@ -197,6 +197,7 @@ test('handover sources stay gated, unapplied, and free of banned copy', () => {
   assert.match(route, /isActiveSteward/);
   assert.match(route, /decideHandoverSave/);
   assert.match(route, /readCurrentHandover/);
+  assert.match(route, /readPrivateSpace/);
   assert.match(route, /save_handover/);
   assert.match(store, /schemaMissing/);
   assert.match(store, /landing_stone_handovers/);
