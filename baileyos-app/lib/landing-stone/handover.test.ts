@@ -41,6 +41,7 @@ function sources(): string {
     'app/api/landing-stone/workspace/route.ts',
     'app/landing-stone/workspace/page.tsx',
     `supabase/migrations/${HANDOVER_MIGRATION}`,
+    'supabase/migrations/20261229183143_landing_stone_server_only_reads.sql',
   ].map((file) => readFileSync(new URL(file, ROOT), 'utf8')).join('\n');
 }
 
@@ -173,6 +174,7 @@ test('handover sources stay gated, unapplied, and free of banned copy', () => {
   const route = readFileSync(new URL('app/api/landing-stone/workspace/route.ts', ROOT), 'utf8');
   const store = readFileSync(new URL('lib/landing-stone/handoverStore.ts', ROOT), 'utf8');
   const sql = readFileSync(new URL(`supabase/migrations/${HANDOVER_MIGRATION}`, ROOT), 'utf8');
+  const serverOnly = readFileSync(new URL('supabase/migrations/20261229183143_landing_stone_server_only_reads.sql', ROOT), 'utf8');
   const page = readFileSync(new URL('app/landing-stone/workspace/page.tsx', ROOT), 'utf8');
   assert.match(route, /readStewardGrant/);
   assert.match(route, /isActiveSteward/);
@@ -181,6 +183,7 @@ test('handover sources stay gated, unapplied, and free of banned copy', () => {
   assert.match(route, /save_handover/);
   assert.match(store, /schemaMissing/);
   assert.match(store, /landing_stone_handovers/);
+  assert.match(store, /admin\(/);
   assert.equal(route.includes('email ==='), false);
   assert.equal(store.includes('email ==='), false);
   assert.equal(route.includes('_consensus'), false);
@@ -189,8 +192,21 @@ test('handover sources stay gated, unapplied, and free of banned copy', () => {
   assert.match(sql, /NOT APPLIED/);
   assert.match(sql, /28 days/);
   assert.match(sql, /grant select on table public\.landing_stone_handovers to authenticated/);
+  assert.match(sql, /grant select on table public\.landing_stone_handover_current to authenticated/);
+  assert.match(sql, /create policy landing_stone_handovers_authenticated_read/);
+  assert.match(sql, /create policy landing_stone_handover_current_authenticated_read/);
   assert.match(sql, /grant select, insert, delete on table public\.landing_stone_handovers to service_role/);
+  assert.match(sql, /grant select, insert, update on table public\.landing_stone_handover_current to service_role/);
+  assert.match(serverOnly, /drop policy if exists landing_stone_handovers_authenticated_read on public\.landing_stone_handovers/);
+  assert.match(serverOnly, /drop policy if exists landing_stone_handover_current_authenticated_read on public\.landing_stone_handover_current/);
+  assert.match(serverOnly, /revoke select on table public\.landing_stone_handovers from authenticated/);
+  assert.match(serverOnly, /revoke select on table public\.landing_stone_handover_current from authenticated/);
+  assert.doesNotMatch(serverOnly, /^grant select on table public\.landing_stone_handovers to authenticated;$/m);
+  assert.doesNotMatch(serverOnly, /^grant select on table public\.landing_stone_handover_current to authenticated;$/m);
+  assert.doesNotMatch(serverOnly, /revoke .*service_role/);
+  assert.doesNotMatch(serverOnly, /create policy/);
   assert.doesNotMatch(sql, /email|subject_id|age_verifications|age_assertions/);
+  assert.doesNotMatch(serverOnly, /email|subject_id|age_verifications|age_assertions/);
   assert.match(page, /HandoverBrief/);
   assert.match(page, /save_handover/);
   assert.equal(text.includes('\u2014'), false);
@@ -198,6 +214,7 @@ test('handover sources stay gated, unapplied, and free of banned copy', () => {
     readFileSync(new URL('components/landing-stone/HandoverBrief.tsx', ROOT), 'utf8'),
     page,
     sql,
+    serverOnly,
   ].join('\n');
   assert.equal(/\bproof\b/i.test(ui), false);
   assert.equal(/tamper-proof/i.test(ui), false);
