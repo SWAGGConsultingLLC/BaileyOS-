@@ -314,6 +314,16 @@
 }
 .workspace-root .acts { display: grid; gap: 10px; margin-top: 12px; }
 .workspace-root .note { margin: 10px 0 0; color: var(--muted); font-size: 0.95rem; }
+.workspace-root .corridor-map {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  margin-top: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.workspace-root .private-items { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 12px; }
+.workspace-root .private-items .card { margin: 0; }
 .workspace-root footer {
   border-top: 1px solid rgba(244, 248, 255, 0.08);
   padding-block: 20px;

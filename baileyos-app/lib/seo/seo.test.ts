@@ -33,9 +33,10 @@ function seoBlob(): string {
   ].join('\n');
 }
 
-test('site URL prefers NEXT_PUBLIC_SITE_URL and falls back to the Vercel host', () => {
+test('site URL stays on the Vercel host even when a custom site URL is set', () => {
   assert.equal(siteUrl({}), DEFAULT_SITE_URL);
-  assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: 'https://app.swaggconsulting.com/' }), 'https://app.swaggconsulting.com');
+  assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: 'https://app.swaggconsulting.com/' }), DEFAULT_SITE_URL);
+  assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: 'https://360degreebrewing.swaggconsulting.com' }), DEFAULT_SITE_URL);
   assert.equal(normalizeSiteUrl('https://baileyos-app.vercel.app/extra'), null);
   assert.equal(normalizeSiteUrl('javascript:alert(1)'), null);
   assert.equal(googleSiteVerification({}), undefined);
@@ -50,7 +51,7 @@ test('root metadata carries metadataBase and optional Google verification', () =
     NEXT_PUBLIC_SITE_URL: 'https://app.swaggconsulting.com',
     NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: 'abc123',
   });
-  assert.equal(String(verified.metadataBase), 'https://app.swaggconsulting.com/');
+  assert.equal(String(verified.metadataBase), `${DEFAULT_SITE_URL}/`);
   assert.deepEqual(verified.verification, { google: 'abc123' });
 });
 
@@ -149,9 +150,10 @@ test('GitHub Pages robots and sitemap stay on the static host', () => {
   const robotsTxt = readFileSync(new URL('../../../robots.txt', import.meta.url), 'utf8');
   const sitemapXml = readFileSync(new URL('../../../sitemap.xml', import.meta.url), 'utf8');
   assert.match(robotsTxt, /Sitemap: https:\/\/os\.swaggconsulting\.com\/sitemap\.xml/);
-  assert.match(sitemapXml, /https:\/\/os\.swaggconsulting\.com\//);
-  assert.match(sitemapXml, /https:\/\/os\.swaggconsulting\.com\/canon\//);
-  assert.match(sitemapXml, /https:\/\/os\.swaggconsulting\.com\/landing-stone\//);
+  assert.match(sitemapXml, /https:\/\/swaggconsultingllc\.github\.io\/BaileyOS-\//);
+  assert.match(sitemapXml, /https:\/\/swaggconsultingllc\.github\.io\/BaileyOS-\/canon\//);
+  assert.match(sitemapXml, /https:\/\/swaggconsultingllc\.github\.io\/BaileyOS-\/mission-control\/ark-dashboard\.html/);
+  assert.equal(sitemapXml.includes('/landing-stone/'), false);
   const home = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
   assert.match(home, /rel="canonical"/);
   assert.match(home, /application\/ld\+json/);
