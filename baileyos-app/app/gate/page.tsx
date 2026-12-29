@@ -6,6 +6,7 @@ import { GateSignIn } from '@/components/gate/GateSignIn';
 import { MoonCycleBanner } from '@/components/gate/MoonCycleBanner';
 import { SeatAsk } from '@/components/gate/SeatAsk';
 import { LAUNCH_PATH, SUITE_COOKIE, humanNextPath, roomLabel } from '@/lib/gate/policy';
+import { isRestoredPage } from '@/lib/restored-pages/catalog';
 import { readSeatAccess } from '@/lib/gate/seatStore';
 import { readSuiteSession } from '@/lib/gate/session';
 import { gateJsonLd } from '@/lib/seo/jsonld';
@@ -23,7 +24,7 @@ export default async function GatePage({ searchParams }: { searchParams?: { next
   const marker = cookies().get('baileyos_suite_signin')?.value ?? '';
   const session = token ? await readSuiteSession(token, marker) : null;
   const access = session ? await readSeatAccess(session.subject) : null;
-  if (session && access?.seated) redirect(next);
+  if (session && (access?.seated || isRestoredPage(next))) redirect(next);
   const asking = Boolean(session && access && access.ready && !access.seated);
   return (
     <>
