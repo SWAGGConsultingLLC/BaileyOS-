@@ -354,6 +354,8 @@ test('the shared access page names the locked room and keeps the welcome lines',
   assert.match(page, /is locked for now/);
   assert.match(page, /roomLabel/);
   assert.match(page, /AI prepares the evidence. A named human decides. Nothing counts until the Steward says so./);
+  assert.match(page, /Your private space for notes and your own Data Nest\./);
+  assert.equal(page.includes('Shared handover briefs between AI reviewers'), false);
   assert.match(page, /BaileyOS Ω gates are proprietary to SWAGG Consulting LLC/);
   assert.match(signIn, /360 Brewing/);
   assert.match(signIn, /Google and X sign-in are not offered yet/);

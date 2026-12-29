@@ -133,10 +133,10 @@ export default async function GatePage({ searchParams }: { searchParams?: { next
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M4 5h16v11H8l-4 4z" /><path d="M8 9h8M8 12h5" /></svg>
                 </div>
                 <h3 id="ls-title">Landing Stone</h3>
-                <p>Shared handover briefs between AI reviewers.</p>
+                <p>Your private space for notes and your own Data Nest.</p>
                 <ul>
                   <li>Kept 28 days.</li>
-                  <li>Append-only: new briefs are added, and earlier ones are not rewritten.</li>
+                  <li>Your notes stay yours.</li>
                 </ul>
               </article>
 

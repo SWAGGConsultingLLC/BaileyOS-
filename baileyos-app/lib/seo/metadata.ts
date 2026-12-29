@@ -62,6 +62,7 @@ export function publicPageMetadata(input: {
   const origin = input.origin ?? siteUrl();
   const pageUrl = absoluteUrl(input.path, origin);
   const image = input.imageUrl ?? `${origin}${input.imagePath ?? MAP_IMAGE_PATH}`;
+  const moonShare = image.includes('/gate/opengraph-image');
   return {
     title: input.title,
     description: input.description,
@@ -73,7 +74,12 @@ export function publicPageMetadata(input: {
       url: pageUrl,
       siteName: 'BaileyOS',
       locale: 'en_US',
-      images: [{ url: image, width: 1200, height: 627, alt: 'BaileyOS' }],
+      images: [{
+        url: image,
+        width: 1200,
+        height: moonShare ? 630 : 627,
+        alt: moonShare ? MOON_CYCLE_OG_ALT : 'BaileyOS',
+      }],
     },
     twitter: {
       card: 'summary_large_image',

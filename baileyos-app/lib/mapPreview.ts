@@ -6,7 +6,7 @@ import { DEFAULT_SITE_URL, normalizeSiteUrl } from './seo/site';
 
 export const MAP_TITLE = HOME_TITLE;
 export const MAP_DESCRIPTION = HOME_DESCRIPTION;
-export const MAP_IMAGE_PATH = '/brew/question-001.png?v=2';
+export const MAP_IMAGE_PATH = '/gate/opengraph-image';
 
 export function mapOrigin(hostHeader: string | null | undefined): string {
   const configured = normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
