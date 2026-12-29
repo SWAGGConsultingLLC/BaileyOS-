@@ -74,6 +74,7 @@ export default async function GatePage({ searchParams }: { searchParams?: { next
               <p className="eyebrow">Welcome</p>
               <h1 id="hero-title">Bailey<span className="os">OS</span></h1>
               <p className="lede">An operating system where AI prepares and a human steward decides. Every source is shown.</p>
+              <p className="lede">AI prepares the evidence. A named human decides. Nothing counts until the Steward says so.</p>
               <GateSignIn nextPath={next} />
             </div>
             <div className="hero-art" aria-hidden="true">
