@@ -120,7 +120,7 @@ export function DataNestApp() {
         window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
         const session = exchanged.data.session;
         const linked = session?.user?.identities?.some(item => item.provider === 'linkedin_oidc') === true;
-        if (!stop && session?.access_token && (session.user?.email_confirmed_at || linked)) {
+        if (!stop && session?.access_token && linked) {
           setToken(session.access_token);
         }
       }

@@ -9,7 +9,15 @@ export async function fetchSuiteUser(token: string, config: SuiteConfig): Promis
     });
     const { data, error } = await client.auth.getUser(token);
     if (error || !data.user?.id) return null;
-    return { id: data.user.id, identities: data.user.identities };
+    return {
+      id: data.user.id,
+      identities: (data.user.identities ?? []).map(item => ({
+        provider: item.provider,
+        identity_data: item.identity_data,
+        updated_at: item.updated_at,
+        last_sign_in_at: item.last_sign_in_at,
+      })),
+    };
   } catch {
     return null;
   }

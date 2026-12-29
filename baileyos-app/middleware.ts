@@ -8,7 +8,8 @@ export async function middleware(request: NextRequest) {
   if (early.action === 'allow' && !early.noindex) return NextResponse.next();
 
   const token = request.cookies.get(SUITE_COOKIE)?.value ?? '';
-  const session = token ? await readSuiteSession(token) : null;
+  const marker = request.cookies.get('baileyos_suite_signin')?.value ?? '';
+  const session = token ? await readSuiteSession(token, marker) : null;
   const oasis = request.cookies.get(OASIS_COOKIE)?.value ?? '';
   const outcome = gateOutcome({
     pathname,

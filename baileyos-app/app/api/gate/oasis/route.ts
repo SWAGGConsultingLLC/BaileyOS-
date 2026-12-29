@@ -19,7 +19,8 @@ export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
   const next = safeNextPath(form?.get('next')) ?? LAUNCH_PATH;
   const token = cookies().get(SUITE_COOKIE)?.value ?? '';
-  const session = await readSuiteSession(token);
+  const marker = cookies().get('baileyos_suite_signin')?.value ?? '';
+  const session = await readSuiteSession(token, marker);
   const origin = requestOrigin(req);
   if (!session) return NextResponse.redirect(new URL('/gate', origin), 303);
   if (form?.get('confirm') !== '18') {

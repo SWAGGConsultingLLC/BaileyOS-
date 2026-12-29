@@ -16,7 +16,8 @@ export const metadata: Metadata = {
 export default async function GatePage({ searchParams }: { searchParams?: { next?: string } }) {
   const next = safeNextPath(searchParams?.next) ?? LAUNCH_PATH;
   const token = cookies().get(SUITE_COOKIE)?.value ?? '';
-  const session = token ? await readSuiteSession(token) : null;
+  const marker = cookies().get('baileyos_suite_signin')?.value ?? '';
+  const session = token ? await readSuiteSession(token, marker) : null;
   if (session) redirect(next);
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">

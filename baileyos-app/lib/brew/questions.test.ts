@@ -136,7 +136,7 @@ test('steward question routes stay behind the account grant and voting stays on 
   assert.match(page, /Steward only/);
   assert.doesNotMatch(page, /No consensus questions yet/);
   assert.match(vote, /subjectIsVerified/);
-  assert.match(vote, /decideSuiteSubject/);
+  assert.match(vote, /acceptSuiteSession/);
   assert.match(store, /schemaMissing/);
   assert.match(store, /opens_at, closes_at/);
   assert.match(catalog, /consensus_active/);
