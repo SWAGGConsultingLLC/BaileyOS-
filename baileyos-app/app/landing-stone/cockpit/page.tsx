@@ -276,7 +276,7 @@ export default function CockpitPage() {
 
       <section className="mt-6 border-t border-[#C9943A]/40 pt-4" aria-label="Lights">
         <p className="font-mono text-2xl text-[#C9943A]">{lock}</p>
-        <p className="mt-1 text-lg">{lights?.lock_line || 'PENDING. An independent anchor is not published.'}</p>
+        <p className="mt-1 text-lg">{lights?.lock_line || 'PENDING: an independent anchor is not published.'}</p>
         <p className="mt-1 text-lg">{lightMeaning('lock', lock)}</p>
         <ul className="mt-4 space-y-4">
           {LIGHTS.map(([label, key]) => {

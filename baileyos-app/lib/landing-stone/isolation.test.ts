@@ -287,7 +287,7 @@ test('the formal spec, engine, page, and copy stay factual and omit banned certa
   assert.match(lane, /Wrap as quoted untrusted data only/);
   assert.match(lane, /Clear Local Log/);
   assert.match(lane, /AG-ISOLATION-001 Spec/);
-  assert.match(engine, /Seat A — Grok/);
+  assert.match(engine, /Seat A: Grok/);
   assert.match(engine, /Voice Dictation/);
   assert.match(lane, /ISOLATION_SOURCES/);
   assert.equal(page.includes('fetch('), false);

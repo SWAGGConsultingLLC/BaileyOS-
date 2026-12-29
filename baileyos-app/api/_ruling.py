@@ -229,7 +229,7 @@ def build_genesis_record(now: datetime | None = None) -> dict:
     stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     queen_view = {
         "convened_at": stamp,
-        "label": "GENESIS — the chain starts here",
+        "label": "GENESIS: the chain starts here",
         "python_overall": None,
         "ruling": "GENESIS",
         "seats": {"agreeing": 0, "total": 3},
@@ -650,7 +650,7 @@ def continuity_lights(records, configured: bool = True, anchored_today: bool = F
             "continuity_lock": "PENDING",
             "feed_health": _light("PENDING", reason),
             "head_sha256": None,
-            "lock_line": "PENDING — " + reason,
+            "lock_line": "PENDING: " + reason,
             "notice": None,
             "pairwise": pairwise_agreement([], now, 30),
         }
@@ -695,14 +695,14 @@ def continuity_lights(records, configured: bool = True, anchored_today: bool = F
     elif short:
         consensus = _light(
             "QUORUM INCOMPLETE",
-            "QUORUM INCOMPLETE — fewer than 3 AI seats are configured or responding. 1-of-1 and 2-of-2 do not meet the 3-seat rule. The lights inform. The steward decides.",
+            "QUORUM INCOMPLETE: fewer than 3 AI seats are configured or responding. 1-of-1 and 2-of-2 do not meet the 3-seat rule. The lights inform. The steward decides.",
             consensus_count=len(satisfied),
             total=total,
         )
     elif len(satisfied) == total and total > 0:
         consensus = _light(
             "CONDITIONS SATISFIED",
-            f"CONDITIONS SATISFIED — {len(satisfied)} of {total} rulings had 3 AI approvals and no deterministic veto. The lights inform. The steward decides.",
+            f"CONDITIONS SATISFIED: {len(satisfied)} of {total} rulings had 3 AI approvals and no deterministic veto. The lights inform. The steward decides.",
             consensus_count=len(satisfied),
             total=total,
         )
@@ -738,7 +738,7 @@ def continuity_lights(records, configured: bool = True, anchored_today: bool = F
         elif any(mark == "absent" for mark in marks):
             feed = _light("PENDING", "A recent ruling has no value sanity check.")
         else:
-            feed = _light("NO ACTIVE VETO", "NO ACTIVE VETO — recent feed checks did not trigger a deterministic veto. The steward decides.")
+            feed = _light("NO ACTIVE VETO", "NO ACTIVE VETO: recent feed checks did not trigger a deterministic veto. The steward decides.")
 
     gap = any("sequence numbers are not contiguous" in str(item) for item in chain["problems"])
     if not records:
@@ -755,13 +755,13 @@ def continuity_lights(records, configured: bool = True, anchored_today: bool = F
     ready = consensus["state"] == "CONDITIONS SATISFIED" and feed["state"] == "NO ACTIVE VETO" and chain_light["state"] == "RECORD INTACT"
     if ready and independent_anchor:
         lock = "ANCHORED"
-        lock_line = "ANCHORED — an independent witness has today's head. This does not say the road is safe."
+        lock_line = "ANCHORED: an independent witness has today's head. This does not say the road is safe."
     elif "RED" in (consensus["state"], feed["state"], chain_light["state"]):
         lock = "PENDING"
-        lock_line = "PENDING — a light is red, and an independent anchor is not published."
+        lock_line = "PENDING: a light is red, and an independent anchor is not published."
     else:
         lock = "PENDING"
-        lock_line = "PENDING — an independent anchor is not published. A Git repo we control is not enough."
+        lock_line = "PENDING: an independent anchor is not published. A Git repo we control is not enough."
 
     notice = None
     if recent:
