@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CanonAside } from '@/components/gate/CanonAside';
 import { LinkedInButton } from '@/components/LinkedInButton';
 import { prepareSuiteHref } from '@/components/SuiteEntrance';
 import { GATE_NEXT_KEY, safeNextPath } from '@/lib/gate/policy';
@@ -45,20 +44,16 @@ export function GateSignIn({ nextPath }: { nextPath: string }) {
   }, [next]);
 
   return (
-    <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">
-      <section className="rounded-2xl border border-gray-800 p-4" aria-labelledby="gate-signin">
-        <h2 id="gate-signin" className="text-sm font-bold tracking-widest text-gray-400">SUITE SIGN-IN</h2>
-        <p className="mt-2 text-sm text-gray-300">Continue with the LinkedIn sign-in already used for 360° Brewing. Email on the map stays separate.</p>
+    <div className="gate-signin">
+      <div className="actions">
         {href ? (
-          <div className="mt-4">
-            <LinkedInButton href={href} label="Continue with LinkedIn" />
-          </div>
+          <LinkedInButton href={href} label="Sign in with LinkedIn" variant="gate" />
         ) : (
-          <p className="mt-4 text-sm text-gray-200" role="status">{note}</p>
+          <p className="hero-note" role="status">{note}</p>
         )}
-        <a className="mt-4 inline-flex min-h-12 items-center font-semibold text-cyan-300 underline" href="/">360° Brewing map</a>
-      </section>
-      <CanonAside />
+        <a className="btn btn-secondary" href="/canon">Read the 81 Canon</a>
+      </div>
+      <p className="hero-note" id="signin-note">Sign in with LinkedIn to enter the BaileyOS suite. The 81 Canon is free to read, with no sign-in.</p>
     </div>
   );
 }
