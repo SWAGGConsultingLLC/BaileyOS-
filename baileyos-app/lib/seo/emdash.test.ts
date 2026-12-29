@@ -43,4 +43,5 @@ test('ARK dashboard and Canon titles have no em dash', () => {
   for (const book of parsed.books) assertNoEmDash(`canon book ${book.name}`, book.name);
   assert.match(canon, /<title>81 Canon: Bailey OS<\/title>/);
   assert.match(dashboard, /<title>Bailey ARK: Live Transparency Log<\/title>/);
+  assert.match(dashboard, /replace\(\/\\u2014\/g, ': '\)/);
 });
