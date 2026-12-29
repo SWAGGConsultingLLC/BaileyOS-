@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { JsonLd } from '@/components/JsonLd';
 import { GateSignIn } from '@/components/gate/GateSignIn';
+import { MoonCycleBanner } from '@/components/gate/MoonCycleBanner';
 import { SeatAsk } from '@/components/gate/SeatAsk';
 import { LAUNCH_PATH, SUITE_COOKIE, humanNextPath, roomLabel } from '@/lib/gate/policy';
 import { readSeatAccess } from '@/lib/gate/seatStore';
 import { readSuiteSession } from '@/lib/gate/session';
+import { gateJsonLd } from '@/lib/seo/jsonld';
 import { gatePageMetadata } from '@/lib/seo/metadata';
+import { siteUrl } from '@/lib/seo/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +27,7 @@ export default async function GatePage({ searchParams }: { searchParams?: { next
   const asking = Boolean(session && access && access.ready && !access.seated);
   return (
     <>
+      <JsonLd data={gateJsonLd(siteUrl())} />
       <a className="skip" href="#main">Skip to main content</a>
 
       <header className="topbar">
@@ -80,6 +85,7 @@ export default async function GatePage({ searchParams }: { searchParams?: { next
               <h1 id="hero-title">Bailey<span className="os">OS</span></h1>
               <p className="lede">An operating system where AI prepares and a human steward decides. Every source is shown.</p>
               <p className="lede">AI prepares the evidence. A named human decides. Nothing counts until the Steward says so.</p>
+              <MoonCycleBanner initialNow={new Date().toISOString()} />
               {next !== LAUNCH_PATH && (
                 <div className="room-lock">
                   <p className="room-lock-title">{roomName} is locked for now.</p>

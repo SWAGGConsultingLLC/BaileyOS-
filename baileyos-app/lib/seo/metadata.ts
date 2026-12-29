@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import { HOME_DESCRIPTION, HOME_TITLE } from './copy';
+import { MOON_CYCLE_OG_ALT } from './moonCycle';
 import { absoluteUrl, googleSiteVerification, siteUrl } from './site';
 
 export const MAP_IMAGE_PATH = '/brew/question-001.png?v=2';
+export const GATE_IMAGE_PATH = '/gate/opengraph-image';
 
-export const GATE_TITLE = 'BaileyOS, welcome';
-export const GATE_OG_TITLE = 'BaileyOS: AI prepares, the Steward decides';
+export const GATE_TITLE = 'BaileyOS free moon cycle, January 1 to 28, 2027';
+export const GATE_OG_TITLE = 'BaileyOS: Free for one moon cycle';
 export const GATE_DESCRIPTION =
-  'Sign in with LinkedIn to enter the BaileyOS suite. The 81 Canon stays free to read.';
+  'BaileyOS free moon cycle: free for everyone January 1 to 28, 2027. Sign in with LinkedIn to save your seat. The 81 Canon stays free to read.';
 
 export function rootMetadata(env: NodeJS.ProcessEnv = process.env): Metadata {
   const origin = siteUrl(env);
@@ -24,7 +26,7 @@ export function rootMetadata(env: NodeJS.ProcessEnv = process.env): Metadata {
 /** Share tags and search indexing for the public signed-out gate. */
 export function gatePageMetadata(origin = siteUrl()): Metadata {
   const pageUrl = absoluteUrl('/gate', origin);
-  const image = `${origin}${MAP_IMAGE_PATH}`;
+  const image = `${origin}${GATE_IMAGE_PATH}`;
   return {
     metadataBase: new URL(origin),
     title: GATE_TITLE,
@@ -38,7 +40,7 @@ export function gatePageMetadata(origin = siteUrl()): Metadata {
       url: pageUrl,
       siteName: 'BaileyOS',
       locale: 'en_US',
-      images: [{ url: image, width: 1200, height: 627, alt: 'BaileyOS' }],
+      images: [{ url: image, width: 1200, height: 630, alt: MOON_CYCLE_OG_ALT }],
     },
     twitter: {
       card: 'summary_large_image',

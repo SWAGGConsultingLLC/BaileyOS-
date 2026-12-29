@@ -3,6 +3,7 @@
 export const PUBLIC_INDEXABLE_PATHS = [
   '/',
   '/gate',
+  '/canon',
   '/age-gate',
   '/drone',
   '/brewing',

@@ -56,6 +56,42 @@ export function baileyosJsonLd(origin = siteUrl()): JsonLdNode {
   };
 }
 
+export function moonCycleEventJsonLd(origin = siteUrl()): JsonLdNode {
+  const gateUrl = absoluteUrl('/gate', origin);
+  return {
+    '@type': 'Event',
+    '@id': `${gateUrl}#free-moon-cycle`,
+    name: 'BaileyOS free moon cycle',
+    description:
+      'BaileyOS is free for everyone, fully interactive, from January 1 through January 28, 2027.',
+    startDate: '2027-01-01',
+    endDate: '2027-01-28',
+    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    location: {
+      '@type': 'VirtualLocation',
+      url: gateUrl,
+    },
+    organizer: { '@id': `${origin}/#organization` },
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+      url: gateUrl,
+      validFrom: '2026-12-29',
+      validThrough: '2027-01-28',
+    },
+  };
+}
+
+export function gateJsonLd(origin = siteUrl()): JsonLdNode {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [organizationJsonLd(origin), moonCycleEventJsonLd(origin)],
+  };
+}
+
 export function jsonLdScript(data: JsonLdNode): string {
   return JSON.stringify(data);
 }

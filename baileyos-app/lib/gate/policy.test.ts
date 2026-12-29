@@ -168,7 +168,8 @@ test('the signed-out gate shows the Steward authority card under the suite line'
   const layout = readFileSync(new URL('app/gate/layout.tsx', app), 'utf8');
   const css = readFileSync(new URL('app/gate/gate.css', app), 'utf8');
   const button = readFileSync(new URL('components/LinkedInButton.tsx', app), 'utf8');
-  const files = [page, signIn, layout, css, button].join('\n');
+  const banner = readFileSync(new URL('components/gate/MoonCycleBanner.tsx', app), 'utf8');
+  const files = [page, signIn, layout, css, button, banner].join('\n');
   assert.match(page, /STEWARD AUTHORITY · SAMPLE · PENDING/);
   assert.match(page, /<GateSignIn nextPath=\{next\} \/>/);
   assert.match(page, /Skip to main content/);
@@ -225,10 +226,12 @@ test('the signed-out gate is indexable and carries LinkedIn share tags', () => {
   const image = meta.openGraph && 'images' in meta.openGraph && Array.isArray(meta.openGraph.images)
     ? meta.openGraph.images[0]
     : null;
-  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', `${DEFAULT_SITE_URL}/brew/question-001.png?v=2`);
+  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', `${DEFAULT_SITE_URL}/gate/opengraph-image`);
   assert.equal(image && typeof image === 'object' && 'width' in image ? image.width : 0, 1200);
-  assert.equal(image && typeof image === 'object' && 'height' in image ? image.height : 0, 627);
-  assert.equal(image && typeof image === 'object' && 'alt' in image ? image.alt : '', 'BaileyOS');
+  assert.equal(image && typeof image === 'object' && 'height' in image ? image.height : 0, 630);
+  assert.match(String(image && typeof image === 'object' && 'alt' in image ? image.alt : ''), /Free for one moon cycle|free for one moon cycle/i);
+  assert.match(GATE_TITLE, /free moon cycle/i);
+  assert.match(GATE_DESCRIPTION, /January 1 to 28, 2027/);
   assert.equal(meta.twitter?.card, 'summary_large_image');
   assert.equal(String(meta.metadataBase), `${DEFAULT_SITE_URL}/`);
   assert.match(page, /gatePageMetadata/);
@@ -291,7 +294,7 @@ test('named AI crawlers are refused on public and gated paths', async () => {
 });
 
 test('Googlebot and LinkedInBot are not blocked as AI crawlers', async () => {
-  for (const userAgent of ['Googlebot', 'LinkedInBot', 'Mozilla/5.0']) {
+  for (const userAgent of ['Googlebot', 'Bingbot', 'LinkedInBot', 'facebookexternalhit', 'Twitterbot', 'Mozilla/5.0']) {
     const gate = await middleware(requestFor('/gate', userAgent));
     assert.notEqual(gate.status, 403, userAgent);
     const launch = await middleware(requestFor('/launch', userAgent));
@@ -357,7 +360,8 @@ test('the shared access page names the locked room and keeps the welcome lines',
   assert.equal(signIn.includes('Sign in with Google'), false);
   assert.match(ask, /Ask the Steward for a seat/);
   assert.match(ask, /Your request is with the Steward./);
-  const files = [page, signIn, ask].join('\n');
+  const banner = readFileSync(new URL('components/gate/MoonCycleBanner.tsx', app), 'utf8');
+  const files = [page, signIn, ask, banner].join('\n');
   assert.equal(/[\u2014\u2013]/.test(files), false);
   assert.equal(/\bproof\b/i.test(files), false);
   assert.equal(/tamper-proof/i.test(files), false);
