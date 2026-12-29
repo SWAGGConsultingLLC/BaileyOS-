@@ -1,7 +1,14 @@
 import React from 'react';
 import { rememberTappedSuiteFlow } from '@/lib/suite/flow';
 
-function LinkedInMark() {
+function LinkedInMark({ gate = false }: { gate?: boolean }) {
+  if (gate) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z" />
+      </svg>
+    );
+  }
   return (
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" focusable="false">
       <rect width="24" height="24" rx="3" fill="white" />
@@ -10,15 +17,19 @@ function LinkedInMark() {
   );
 }
 
-export function LinkedInButton({ href, label, onClick }: { href: string; label: string; onClick?: () => void }) {
+export function LinkedInButton({ href, label, onClick, variant = 'default' }: { href: string; label: string; onClick?: () => void; variant?: 'default' | 'gate' }) {
+  const gate = variant === 'gate';
   return (
     <a
       href={href}
       aria-label={label}
+      aria-describedby={gate ? 'signin-note' : undefined}
       onClick={() => { rememberTappedSuiteFlow(href); onClick?.(); }}
-      className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#0A66C2] px-4 text-center text-base font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className={gate
+        ? 'btn btn-primary'
+        : 'inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#0A66C2] px-4 text-center text-base font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'}
     >
-      <LinkedInMark />
+      <LinkedInMark gate={gate} />
       {label}
     </a>
   );

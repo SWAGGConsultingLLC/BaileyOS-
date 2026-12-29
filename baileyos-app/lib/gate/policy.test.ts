@@ -82,13 +82,18 @@ test('the canon sits beside the gate and is not one of the locked rooms', () => 
   const signIn = renderToStaticMarkup(createElement(GateSignIn, { nextPath: '/launch' }));
   const launcher = renderToStaticMarkup(createElement(SuiteLauncher));
   const canon = renderToStaticMarkup(createElement(CanonAside));
-  for (const html of [signIn, launcher, canon]) {
+  const page = readFileSync(new URL('app/gate/page.tsx', app), 'utf8');
+  for (const html of [signIn, launcher, canon, page]) {
     assert.match(html, /href="\/canon"/);
+  }
+  for (const html of [launcher, canon, page]) {
     assert.match(html, /No sign-in/);
   }
+  assert.match(signIn, /no sign-in/);
   assert.equal(LAUNCH_ROOMS.some(room => room.href === '/canon'), false);
-  assert.match(signIn, /Continue with LinkedIn|Preparing LinkedIn sign-in/);
-  assert.match(signIn, /md:grid-cols-\[minmax\(0,1fr\)_16rem\]/);
+  assert.match(signIn, /Sign in with LinkedIn|Preparing LinkedIn sign-in/);
+  assert.match(readFileSync(new URL('components/gate/GateSignIn.tsx', app), 'utf8'), /label="Sign in with LinkedIn"/);
+  assert.match(readFileSync(new URL('components/gate/GateSignIn.tsx', app), 'utf8'), /LinkedInButton/);
 });
 
 test('the gate reuses the suite check and does not write an age row or grant steward', () => {
@@ -120,21 +125,46 @@ test('the gate reuses the suite check and does not write an age row or grant ste
 
 test('the signed-out gate shows the Steward authority card under the suite line', () => {
   const page = readFileSync(new URL('app/gate/page.tsx', app), 'utf8');
-  const suiteLine = 'One sign-in covers the suite. The 81 Canon stays open beside it.';
-  const authority = page.indexOf('STEWARD AUTHORITY · SAMPLE · PENDING');
-  assert.ok(page.indexOf(suiteLine) < authority);
-  assert.ok(authority < page.indexOf('<GateSignIn'));
-  assert.match(page, /rounded-2xl border border-\[#C9943A\]\/50 p-4/);
-  assert.match(page, /Deuteronomy 6:9 \(KJV\): &quot;And thou shalt write them upon the posts of thy house, and on thy gates\.&quot;/);
+  const signIn = readFileSync(new URL('components/gate/GateSignIn.tsx', app), 'utf8');
+  const layout = readFileSync(new URL('app/gate/layout.tsx', app), 'utf8');
+  const css = readFileSync(new URL('app/gate/gate.css', app), 'utf8');
+  const button = readFileSync(new URL('components/LinkedInButton.tsx', app), 'utf8');
+  const files = [page, signIn, layout, css, button].join('\n');
+  assert.match(page, /STEWARD AUTHORITY · SAMPLE · PENDING/);
+  assert.match(page, /<GateSignIn nextPath=\{next\} \/>/);
+  assert.match(page, /Skip to main content/);
+  assert.match(page, /href="#main"/);
+  assert.match(page, /href="\/signal-ark"/);
+  assert.match(page, /SIGN-IN REQUIRED/);
+  assert.match(page, /800-272-3900/);
+  assert.match(page, /1-844-265-2372/);
+  assert.match(page, /SWAGG Consulting LLC · Grand Junction, CO/);
+  assert.equal(page.includes('SAMPLE DESIGN'), false);
+  assert.equal(page.includes('NOT LIVE'), false);
+  assert.match(page, /&quot;And thou shalt write them upon the posts of thy house, and on thy gates\.&quot;/);
+  assert.match(page, /Deuteronomy 6:9 \(KJV\)/);
   assert.match(page, /Watch at the door/);
-  assert.match(page, /Romans 8:28: &quot;And we know that all things work together for good to them that love God, to them who are the called according to his purpose\.&quot;/);
-  assert.match(page, /Ezekiel 33:6: &quot;But if the watchman see the sword come, and blow not the trumpet, and the people be not warned \.\.\. his blood will I require at the watchman’s hand\.&quot;/);
-  assert.match(page, /Psalm 81:3: &quot;Blow up the trumpet in the new moon, in the time appointed, on our solemn feast day\.&quot;/);
-  assert.match(page, /Jude 1:4: &quot;For there are certain men crept in unawares \.\.\.&quot;/);
-  assert.match(page, /1\. The AI teaches nothing hidden\./);
-  assert.match(page, /2\. Every source is shown\./);
-  assert.match(page, /3\. Nothing moves up a tier or goes public without the Steward&apos;s say\./);
-  assert.match(page, /4\. No automatic consensus\./);
-  assert.match(page, /5\. Humans hold judgment; the Steward decides\./);
-  assert.equal(/[—–]/.test(page), false);
+  assert.match(page, /&quot;And we know that all things work together for good to them that love God, to them who are the called according to his purpose\.&quot;/);
+  assert.match(page, /&quot;But if the watchman see the sword come, and blow not the trumpet, and the people be not warned \.\.\. his blood will I require at the watchman’s hand\.&quot;/);
+  assert.match(page, /&quot;Blow up the trumpet in the new moon, in the time appointed, on our solemn feast day\.&quot;/);
+  assert.match(page, /&quot;For there are certain men crept in unawares \.\.\.&quot;/);
+  assert.match(page, /The AI teaches nothing hidden\./);
+  assert.match(page, /Every source is shown\./);
+  assert.match(page, /Nothing moves up a tier or goes public without the Steward&apos;s say\./);
+  assert.match(page, /No automatic consensus\./);
+  assert.match(page, /Humans hold judgment; the Steward decides\./);
+  assert.match(signIn, /Sign in with LinkedIn/);
+  assert.match(signIn, /LinkedInButton/);
+  assert.match(signIn, /prepareSuiteHref/);
+  assert.match(layout, /next\/font\/google/);
+  assert.match(layout, /Orbitron/);
+  assert.match(layout, /Inter/);
+  assert.match(layout, /Crimson_Pro/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /overflow-x: clip/);
+  assert.match(page, /aria-hidden="true"/);
+  assert.equal(/[\u2014\u2013]/.test(files), false);
+  assert.equal(/\bproof\b/i.test(files), false);
+  assert.equal(/tamper-proof/i.test(files), false);
+  assert.equal(/\bSAFE\b/.test(files), false);
 });
