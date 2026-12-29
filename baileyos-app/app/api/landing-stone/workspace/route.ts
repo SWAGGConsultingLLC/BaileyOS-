@@ -9,6 +9,13 @@ import {
   HANDOVER_PENDING_MISSING,
 } from '@/lib/landing-stone/handover';
 import { readCurrentHandover, writeHandover } from '@/lib/landing-stone/handoverStore';
+import {
+  cleanPrivateDraft,
+  decidePrivateWrite,
+  emptyPrivateSpace,
+  PRIVATE_AWAITING,
+} from '@/lib/landing-stone/privateSpace';
+import { readPrivateSpace, writePrivateItem } from '@/lib/landing-stone/privateSpaceStore';
 import { loadSlotConfig, slotViews } from '@/lib/landing-stone/slots';
 import {
   availableProviderTags,
@@ -41,17 +48,17 @@ function cookieToken(): string {
   }
 }
 
-async function viewerOf(req: Request): Promise<{ signedIn: boolean; steward: boolean }> {
+async function viewerOf(req: Request): Promise<{ signedIn: boolean; steward: boolean; subject: string | null }> {
   const token = bearerOf(req) || cookieToken();
-  if (!token) return { signedIn: false, steward: false };
+  if (!token) return { signedIn: false, steward: false, subject: null };
   const marker = (() => { try { return cookies().get('baileyos_suite_signin')?.value ?? ''; } catch { return ''; } })();
   const session = await readSuiteSession(token, marker);
-  if (!session) return { signedIn: false, steward: false };
+  if (!session) return { signedIn: false, steward: false, subject: null };
   try {
     const grant = await readStewardGrant(session.subject);
-    return { signedIn: true, steward: isActiveSteward(session.subject, grant) };
+    return { signedIn: true, steward: isActiveSteward(session.subject, grant), subject: session.subject };
   } catch {
-    return { signedIn: true, steward: false };
+    return { signedIn: true, steward: false, subject: session.subject };
   }
 }
 
@@ -64,25 +71,21 @@ function liveSlots(): { live: boolean; slots: ReturnType<typeof slotViews> } {
   }
 }
 
-export async function GET(req: Request) {
-  const who = await viewerOf(req);
-  if (!who.signedIn) {
-    return Response.json({ error: 'Sign-in required.' }, { status: 401, headers: NO_STORE });
-  }
+async function stewardDeck() {
   const log = await listRulingBodies();
   const registry = liveSlots();
   const seats = workspaceSeats({ live: registry.live, slots: registry.slots, records: log.records });
   const landing = landingState(log);
   const witness = witnessLog(log);
   const corridor = workspaceCorridor(log);
-  const steward = stewardPanelVisible(who.signedIn, who.steward);
   let handover = pendingHandover(false, HANDOVER_PENDING_MISSING);
   try {
     handover = await readCurrentHandover();
   } catch {
     handover = pendingHandover(false, HANDOVER_PENDING_MISSING);
   }
-  return Response.json({
+  return {
+    space: 'steward' as const,
     location: WORKSPACE_LOCATION,
     canon: {
       href: CANON_ORIGIN,
@@ -96,21 +99,42 @@ export async function GET(req: Request) {
     availableTags: availableProviderTags({ live: registry.live, slots: registry.slots, seats }),
     witness,
     handover,
-    steward,
-    panel: steward
-      ? {
-        writable: false,
-        acts: ['review', 'hold', 'stand_down'],
-        note: 'AI prepares. Steward ABSCS81 decides. Review, Hold, and Stand Down are not written from this page.',
-      }
-      : null,
-    handoverEditor: steward
-      ? {
-        writable: true,
-        note: 'Only the Steward grant for this exact account id can save the shared handover.',
-      }
-      : null,
+    steward: true,
+    panel: {
+      writable: false,
+      acts: ['review', 'hold', 'stand_down'],
+      note: 'AI prepares. Steward ABSCS81 decides. Review, Hold, and Stand Down are not written from this page.',
+    },
+    handoverEditor: {
+      writable: true,
+      note: 'Only the Steward grant for this exact account id can save the shared handover.',
+    },
     note: 'Sign-in does not activate the Landing Stone, mark consensus, or authorize a live write.',
+  };
+}
+
+export async function GET(req: Request) {
+  const who = await viewerOf(req);
+  if (!who.signedIn || !who.subject) {
+    return Response.json({ error: 'Sign-in required.' }, { status: 401, headers: NO_STORE });
+  }
+  if (who.steward) {
+    return Response.json(await stewardDeck(), { headers: NO_STORE });
+  }
+  let space = emptyPrivateSpace(false, PRIVATE_AWAITING);
+  try {
+    space = await readPrivateSpace(who.subject);
+  } catch {
+    space = emptyPrivateSpace(false, PRIVATE_AWAITING);
+  }
+  return Response.json({
+    ...space,
+    location: WORKSPACE_LOCATION,
+    steward: false,
+    handover: null,
+    witness: null,
+    seats: [],
+    corridor: [],
   }, { headers: NO_STORE });
 }
 
@@ -122,6 +146,21 @@ export async function POST(req: Request) {
     if (parsed && typeof parsed === 'object') body = parsed as Record<string, unknown>;
   } catch {
     body = {};
+  }
+  if (body.action === 'save_private_item') {
+    const decision = decidePrivateWrite({ signedIn: who.signedIn, steward: who.steward });
+    if (!decision.ok || !who.subject) {
+      return Response.json({ error: decision.ok ? 'Sign-in required.' : decision.error, stored: false }, { status: decision.ok ? 401 : decision.status, headers: NO_STORE });
+    }
+    const cleaned = cleanPrivateDraft(body);
+    if (!cleaned.ok) {
+      return Response.json({ error: cleaned.error, stored: false }, { status: 400, headers: NO_STORE });
+    }
+    const written = await writePrivateItem(who.subject, cleaned.fields);
+    if (!written.ok) {
+      return Response.json({ error: written.error, stored: false }, { status: written.status, headers: NO_STORE });
+    }
+    return Response.json({ stored: true, space: written.space }, { headers: NO_STORE });
   }
   if (body.action === 'save_handover') {
     const decision = decideHandoverSave({ signedIn: who.signedIn, steward: who.steward });
