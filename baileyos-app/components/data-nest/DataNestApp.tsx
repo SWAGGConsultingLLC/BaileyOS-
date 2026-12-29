@@ -28,6 +28,7 @@ import {
   type NestProfile,
 } from '@/lib/data-nest/profile';
 import { coarsen, shouldAcceptFix } from '@/lib/data-nest/geo';
+import { FALLBACK_MEMBER_FRAME, memberFrame, type MemberFrame } from '@/lib/landing-stone/memberFrame';
 import { chatEnabled, nextAutoMode, type NestMode } from '@/lib/data-nest/mode';
 import { type FeedRow, type LiveItem, type NeedsSetup } from '@/lib/data-nest/liveFeeds';
 import { Swarm } from './Swarm';
@@ -98,6 +99,7 @@ export function DataNestApp() {
   const [show3d, setShow3d] = useState(false);
   const spoken = useRef(new Set<string>());
   const lastFix = useRef<{ t: number; lat: number; lon: number } | null>(null);
+  const [homePlace, setHomePlace] = useState<MemberFrame>(FALLBACK_MEMBER_FRAME);
 
   useEffect(() => {
     let stop = false;
@@ -151,6 +153,33 @@ export function DataNestApp() {
   }, [token]);
 
   useEffect(() => {
+    if (!token) {
+      setHomePlace(FALLBACK_MEMBER_FRAME);
+      return;
+    }
+    let stop = false;
+    fetch('/api/landing-stone/workspace', {
+      cache: 'no-store',
+      credentials: 'include',
+      headers: { authorization: `Bearer ${token}` },
+    }).then(async (res) => {
+      const body = await res.json().catch(() => ({}));
+      if (stop || !res.ok) return;
+      const frame = memberFrame(body.nest?.place || null);
+      setHomePlace(frame);
+      setFix((current) => current || {
+        lat: frame.lat,
+        lon: frame.lon,
+        accuracy: null,
+        speed: null,
+        heading: null,
+        at: new Date().toISOString(),
+      });
+    }).catch(() => undefined);
+    return () => { stop = true; };
+  }, [token]);
+
+  useEffect(() => {
     if (!watching || typeof navigator === 'undefined' || !navigator.geolocation) return;
     const id = navigator.geolocation.watchPosition((pos) => {
       const next = { t: Date.now(), lat: pos.coords.latitude, lon: pos.coords.longitude };
@@ -182,7 +211,7 @@ export function DataNestApp() {
   const orderedItems = useMemo(() => items.slice().sort((a, b) => sectionRank(a.kind, interests) - sectionRank(b.kind, interests)), [items, interests]);
   const largerText = wantsLargerText(interests);
   const typing = mode === 'stationary' && chatEnabled(fix?.speed ?? null, passenger);
-  const center = fix ? { lat: fix.lat, lon: fix.lon } : { lat: 39.06, lon: -108.55 };
+  const center = fix ? { lat: fix.lat, lon: fix.lon } : { lat: homePlace.lat, lon: homePlace.lon };
 
   useEffect(() => {
     if (!voice || mode !== 'traveling' || typeof window === 'undefined' || !window.speechSynthesis) return;
@@ -471,7 +500,10 @@ export function DataNestApp() {
             <button type="button" className="min-h-12 rounded-2xl border border-slate-600 px-3" onClick={() => void lookupPlace()} disabled={!typing}>Find</button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {PLACES.map((place) => (
+            {[
+              ...(homePlace.fallback ? [] : [{ name: homePlace.label, lat: homePlace.lat, lon: homePlace.lon }]),
+              ...PLACES.filter((place) => place.name !== homePlace.label),
+            ].map((place) => (
               <button key={place.name} type="button" className="min-h-11 rounded-full border border-slate-700 px-3 text-sm" onClick={() => { setWatching(false); setFix({ lat: place.lat, lon: place.lon, accuracy: null, speed: null, heading: null, at: new Date().toISOString() }); }}>{place.name}</button>
             ))}
           </div>

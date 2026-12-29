@@ -58,7 +58,7 @@ export const LAUNCH_ROOMS = [
   { href: '/landing-stone', title: 'Landing Stone', detail: 'Continuity module for operation Red Robin.' },
   { href: '/landing-stone/workspace', title: 'Landing Stone workspace', detail: 'Shared handover brief, seats, witness log, and steward review.' },
   { href: '/landing-stone/cockpit', title: 'Steward cockpit', detail: 'The lights, and the steward view.' },
-  { href: '/ui-view', title: '3D compass ui.view', detail: 'Pitched compass cockpit over Grand Junction, CO.' },
+  { href: '/ui-view', title: '3D compass ui.view', detail: 'Pitched compass cockpit framed on your saved place.' },
   { href: '/steward', title: 'Steward report', detail: 'The consensus report. Access still comes from the existing grant.' },
   { href: '/signal-ark', title: 'Signal Ark', detail: 'Signals inside the suite.' },
   { href: '/mission-control', title: 'Mission Control', detail: 'Command room for the active corridor. Opens after the 18+ step.' },

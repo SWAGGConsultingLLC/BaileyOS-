@@ -209,7 +209,9 @@ export async function loadLive(lat: number, lon: number, radiusKm: number, fetch
     freshness.usgs = row({ available: true, record_count: features.length, source_timestamp: newest, http_status: usgs.status, schema_status: 'ok', fetched_at: fetched }, fetched);
   }
 
-  const areas = await Promise.all(['CO', 'UT'].map((area) => getJson(`https://api.weather.gov/alerts/active?area=${area}`, fetchImpl, 'nws')));
+  const areas = await Promise.all([
+    getJson(`https://api.weather.gov/alerts/active?point=${cell.lat},${cell.lon}`, fetchImpl, 'nws'),
+  ]);
   const alertFeatures: unknown[] = [];
   const alertErrors = areas.filter((item) => !item.ok).map((item) => item.ok ? '' : item.error);
   const alertShape = areas.some((item) => item.ok && item.schema === 'degraded');

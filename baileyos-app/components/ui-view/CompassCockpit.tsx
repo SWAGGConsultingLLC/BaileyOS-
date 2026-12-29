@@ -41,6 +41,7 @@ import {
   writeLocationLock,
 } from '@/lib/ui-view/locationLock';
 import { hexInspect, type HexInspect } from '@/lib/ui-view/inspect';
+import { memberFrame } from '@/lib/landing-stone/memberFrame';
 import { HexInspector } from './HexInspector';
 import { SignalFinderBar } from './SignalFinderBar';
 
@@ -78,6 +79,7 @@ export function CompassCockpit({
   const [flyKey, setFlyKey] = useState(0);
   const [alignBearing, setAlignBearing] = useState<number | null>(null);
   const [center, setCenter] = useState<SearchCenter>(defaultCenter);
+  const [homeCenter, setHomeCenter] = useState<SearchCenter>(defaultCenter);
   const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_KM);
   const [points, setPoints] = useState<LivePoint[]>([]);
   const [neighborhoods, setNeighborhoods] = useState<PlacementNeighborhood[]>([]);
@@ -185,6 +187,27 @@ export function CompassCockpit({
     setLocked(true);
     applyCenter({ lat: lock.lat, lon: lock.lon, name: 'coarsened area locked', source: 'lock' }, false);
   }, [applyCenter]);
+
+  useEffect(() => {
+    if (!token) return;
+    let stop = false;
+    fetch('/api/landing-stone/workspace', {
+      cache: 'no-store',
+      credentials: 'include',
+      headers: { authorization: `Bearer ${token}` },
+    }).then(async (res) => {
+      const body = await res.json().catch(() => ({}));
+      if (stop || !res.ok) return;
+      const frame = memberFrame(body.nest?.place || null);
+      const next: SearchCenter = frame.fallback
+        ? defaultCenter()
+        : { lat: frame.lat, lon: frame.lon, name: frame.label, source: 'lookup' };
+      setHomeCenter(next);
+      const lock = readLocationLock(typeof window === 'undefined' ? null : window.localStorage);
+      if (!lock) applyCenter(next, false);
+    }).catch(() => undefined);
+    return () => { stop = true; };
+  }, [token, applyCenter]);
 
   useEffect(() => {
     void loadLive();
@@ -415,7 +438,7 @@ export function CompassCockpit({
   function unlockLocation() {
     clearLocationLock(window.localStorage);
     setLocked(false);
-    applyCenter(defaultCenter());
+    applyCenter(homeCenter);
   }
 
   return (
