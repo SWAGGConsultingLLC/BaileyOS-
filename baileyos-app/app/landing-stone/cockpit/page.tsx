@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { type VoteOption } from '@/lib/brew/question001';
 import { questionPath } from '@/lib/brew/questions';
 import { DEFAULT_CENTER, placeRelative, pointOnRing } from '@/lib/landing-stone/compass';
+import { memberFrame } from '@/lib/landing-stone/memberFrame';
 import { lightMeaning } from '@/lib/landing-stone/cockpit';
 import { CompassCockpit } from '@/components/ui-view/CompassCockpit';
 import { CONVENE_NEEDS_REPORT, readLiveReport, writeLiveReport, type LiveReport } from '@/lib/ui-view/liveReport';
@@ -72,11 +73,17 @@ export default function CockpitPage() {
   const [note, setNote] = useState('Steward only');
   const [token, setToken] = useState('');
   const [center, setCenter] = useState<Center>(DEFAULT_CENTER);
+  const centerRef = useRef<Center>(DEFAULT_CENTER);
   const [ring, setRing] = useState<Ring | null>(null);
   const [terrainFailed, setTerrainFailed] = useState(false);
   const [brew, setBrew] = useState<Brew | null>(null);
   const [liveReport, setLiveReport] = useState<LiveReport | null>(null);
   const [show3d, setShow3d] = useState(true);
+
+  function applyCenter(next: Center) {
+    centerRef.current = next;
+    setCenter(next);
+  }
 
   async function loadRing(next: Center) {
     const res = await fetch(`/api/landing-stone/cockpit/ring?lat=${next.lat}&lon=${next.lon}`, { cache: 'no-store' });
@@ -116,7 +123,7 @@ export default function CockpitPage() {
     const res = await fetch('/api/data-nest/validate', {
       method: 'POST',
       headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ lat: 39.06, lon: -108.55, radiusKm: 80 }),
+      body: JSON.stringify({ lat: centerRef.current.lat, lon: centerRef.current.lon, radiusKm: 80 }),
     });
     const body = await res.json().catch(() => ({}));
     const next = res.ok ? writeLiveReport(window.sessionStorage, body.package) : null;
@@ -154,15 +161,38 @@ export default function CockpitPage() {
     const client = suiteSupabase();
     if (!client) {
       load('');
+      loadRing(DEFAULT_CENTER);
       return;
     }
-    client.auth.getSession().then(({ data }) => {
+    client.auth.getSession().then(async ({ data }) => {
       const next = data.session?.access_token || '';
       setToken(next);
       load(next);
+      if (next) {
+        const res = await fetch('/api/landing-stone/workspace', {
+          cache: 'no-store',
+          credentials: 'include',
+          headers: { authorization: `Bearer ${next}` },
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body.steward !== true) {
+          const frame = memberFrame(body.nest?.place || null);
+          const framed: Center = {
+            lat: frame.lat,
+            lon: frame.lon,
+            name: frame.label,
+            label: frame.fallback ? 'default' : 'opt-in',
+          };
+          applyCenter(framed);
+          loadRing(framed);
+        } else {
+          loadRing(DEFAULT_CENTER);
+        }
+      } else {
+        loadRing(DEFAULT_CENTER);
+      }
       attachLiveReport(next).catch(() => setLiveReport(null));
     }).catch(() => load(''));
-    loadRing(DEFAULT_CENTER);
     refreshBrew().catch(() => setBrew({ error: 'The tally could not be read.' }));
     attachLiveReport('').catch(() => setLiveReport(null));
   }, []);
@@ -176,7 +206,7 @@ export default function CockpitPage() {
         name: 'your coarsened area',
         label: 'opt-in',
       };
-      setCenter(next);
+      applyCenter(next);
       loadRing(next);
     });
   }
@@ -246,7 +276,7 @@ export default function CockpitPage() {
 
       <section className="mt-6 border-t border-[#C9943A]/40 pt-4" aria-label="Lights">
         <p className="font-mono text-2xl text-[#C9943A]">{lock}</p>
-        <p className="mt-1 text-lg">{lights?.lock_line || 'PENDING — an independent anchor is not published.'}</p>
+        <p className="mt-1 text-lg">{lights?.lock_line || 'PENDING. An independent anchor is not published.'}</p>
         <p className="mt-1 text-lg">{lightMeaning('lock', lock)}</p>
         <ul className="mt-4 space-y-4">
           {LIGHTS.map(([label, key]) => {
@@ -271,8 +301,8 @@ export default function CockpitPage() {
         <p className="mt-1">{deck?.lights_win || 'If this compass and the lights disagree, the lights win.'}</p>
         <p className="mt-2">
           {center.label === 'default'
-            ? 'Center is Grand Junction, CO, the default. The exact point stays on this phone until you opt in, and it is not written into the chain.'
-            : 'Center is your coarsened area. The exact point stays on this phone and is not written into the chain.'}
+            ? 'Center is Grand Junction, CO, the fallback when no place is saved. The exact point stays on this phone until you opt in, and it is not written into the chain.'
+            : `Center is ${center.name}. The exact point stays on this phone and is not written into the chain.`}
         </p>
         <button type="button" onClick={shareLocation} className="mt-3 min-h-14 w-full rounded border border-[#C9943A]/70 px-4 text-left text-lg">Use my location</button>
         <div className="relative mx-auto mt-3 w-full max-w-sm">

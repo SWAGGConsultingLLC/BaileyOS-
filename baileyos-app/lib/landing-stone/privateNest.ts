@@ -160,18 +160,11 @@ export function inColorado(lat: number, lon: number): boolean {
   return lat >= 36.99 && lat <= 41.01 && lon >= -109.06 && lon <= -102.04;
 }
 
-export function inColoradoOrUtah(lat: number, lon: number): boolean {
-  const utah = lat >= 36.99 && lat <= 42.01 && lon >= -114.06 && lon <= -109.04;
-  return inColorado(lat, lon) || utah;
-}
-
 export function nestFeedCoverage(place: NestPlace): { notes: string[]; allow: (item: NestFeedLike) => boolean } {
   const notes: string[] = [];
   const us = inUnitedStates(place.lat, place.lon);
-  const mountain = inColoradoOrUtah(place.lat, place.lon);
   const colorado = inColorado(place.lat, place.lon);
   if (!us) notes.push('Weather and safety alerts are not available for this place. Those feeds cover the United States.');
-  else if (!mountain) notes.push('Weather and safety alerts are not available for this place. This nest currently loads those feeds for Colorado and Utah only.');
   if (!colorado) notes.push('Colorado road alerts are not available for this place. That feed covers Colorado.');
   return {
     notes,
@@ -179,7 +172,7 @@ export function nestFeedCoverage(place: NestPlace): { notes: string[]; allow: (i
       const layer = item.layer || '';
       if (layer === 'quakes') return true;
       if (layer === 'roads') return colorado;
-      if (layer === 'nws' || layer === 'amber' || layer === 'silver' || layer === 'observation') return us && mountain;
+      if (layer === 'nws' || layer === 'amber' || layer === 'silver' || layer === 'observation') return us;
       return us;
     },
   };

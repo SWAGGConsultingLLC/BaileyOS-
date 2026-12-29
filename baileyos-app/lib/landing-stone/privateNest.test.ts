@@ -57,6 +57,9 @@ test('feeds that do not cover a place stay hidden', () => {
   assert.match(paris.notes.join(' '), /United States/);
   const denver = nestFeedCoverage({ label: 'Denver, CO', lat: 39.74, lon: -104.99 });
   assert.equal(denver.allow({ id: 'r', layer: 'roads', title: 'Road', sourceName: 'CDOT', sourceUrl: 'https://maps.codot.gov/' }), true);
+  const seattle = nestFeedCoverage({ label: 'Seattle, WA', lat: 47.61, lon: -122.33 });
+  assert.equal(seattle.allow({ id: 'w', layer: 'nws', title: 'Weather', sourceName: 'NWS', sourceUrl: 'https://api.weather.gov/' }), true);
+  assert.equal(seattle.allow({ id: 'r', layer: 'roads', title: 'Road', sourceName: 'CDOT', sourceUrl: 'https://maps.codot.gov/' }), false);
 });
 
 test('a missing nest table fails closed to an empty nest', () => {

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { WorkspaceView, type NestFeedView, type WorkspaceDeck } from '@/components/landing-stone/WorkspaceView';
 import type { HandoverFields } from '@/lib/landing-stone/handover';
+import { memberFrame } from '@/lib/landing-stone/memberFrame';
 import { nestFeedCoverage } from '@/lib/landing-stone/privateNest';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 
@@ -29,16 +30,21 @@ export default function WorkspacePage() {
       setNote(res.status === 401 ? 'Sign-in required.' : 'The workspace could not be read.');
       return;
     }
-    if (body.steward !== true && body.nest?.place && bearer) {
+    if (body.steward !== true && bearer) {
+      const frame = body.frame && typeof body.frame.lat === 'number' && typeof body.frame.lon === 'number'
+        ? body.frame
+        : memberFrame(body.nest?.place || null);
+      body.frame = frame;
+      body.location = frame.label;
       const feeds = await fetch('/api/data-nest/feeds', {
         method: 'POST',
         cache: 'no-store',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer}` },
-        body: JSON.stringify({ lat: body.nest.place.lat, lon: body.nest.place.lon, radiusKm: 80 }),
+        body: JSON.stringify({ lat: frame.lat, lon: frame.lon, radiusKm: 80 }),
       });
       const live = await feeds.json().catch(() => ({}));
       if (feeds.ok && Array.isArray(live.items)) {
-        const coverage = nestFeedCoverage(body.nest.place);
+        const coverage = nestFeedCoverage({ label: frame.label, lat: frame.lat, lon: frame.lon });
         const visible = live.items.filter((item: NestFeedView) => coverage.allow(item));
         body.nest = {
           ...body.nest,

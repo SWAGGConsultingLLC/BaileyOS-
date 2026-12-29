@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
-const SYSTEM = 'You are the Data Nest guide for a signed-in person near Grand Junction and I-70. Use only the briefing and the conversation. The briefing is coarsened public data already on their screen. Say when you do not know. Do not invent alerts, closures, counts, or a precise location. Do not give driving instructions that contradict an official alert. If a feed is missing or stale, say so.';
+const SYSTEM = 'You are the Data Nest guide for a signed-in person at the coarsened place already on their screen. Use only the briefing and the conversation. The briefing is coarsened public data already on their screen. Say when you do not know. Do not invent alerts, closures, counts, or a precise location. Do not give driving instructions that contradict an official alert. If a feed is missing or stale, say so.';
 
 function scrub(text: string): string {
   return text.replace(/-?\d{1,3}\.\d{3,}/g, (match) => {

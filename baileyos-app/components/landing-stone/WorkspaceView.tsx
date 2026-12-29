@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { HandoverBrief } from '@/components/landing-stone/HandoverBrief';
 import { HandoverEditor } from '@/components/landing-stone/HandoverEditor';
 import type { HandoverFields, HandoverView } from '@/lib/landing-stone/handover';
+import { terrainImageUrl } from '@/lib/landing-stone/compass';
+import { memberFrame, memberFrameNote, type MemberFrame } from '@/lib/landing-stone/memberFrame';
 
 export type WorkspaceStep = { id: string; name: string; mark: string; href?: string; reason?: string };
 export type WorkspaceSeat = {
@@ -53,6 +55,7 @@ export type WorkspaceDeck = {
   empty?: boolean;
   ready?: boolean;
   nest?: PrivateNestView;
+  frame?: MemberFrame;
   note?: string;
 };
 
@@ -336,7 +339,8 @@ function PrivateSpaceView(props: {
   const nest = props.deck.nest;
   const feeds = nest?.feeds || [];
   const pins = nest?.pins || [];
-  const location = props.deck.location || 'Grand Junction, CO';
+  const frame = props.deck.frame || memberFrame(nest?.place || null);
+  const location = props.deck.location || frame.label;
   return (
     <>
       <a className="skip" href="#main">Skip to main content</a>
@@ -382,28 +386,41 @@ function PrivateSpaceView(props: {
             onClear={props.onClearNestPlace}
             onFind={props.onFindNestPlace}
           />
-          {nest?.place && (
-            <>
-              <p className="label">LIVE DATA{nest.fetchedAt ? ` · ${nest.fetchedAt}` : ''}</p>
-              {nest.feedNote ? <p className="note">{nest.feedNote}</p> : null}
-              {feeds.length === 0 ? (
-                <p className="text">No live feed rows are showing yet.</p>
-              ) : (
-                <ul className="plain private-items">
-                  {feeds.slice(0, 8).map(feed => (
-                    <li key={feed.id} className="card">
-                      <p className="kicker">LIVE DATA</p>
-                      <p className="text">{feed.title}</p>
-                      <p className="small">{feed.sourceName}{feed.issuedAt ? ` · ${feed.issuedAt}` : ''}</p>
-                      <a className="min-h-12" href={feed.sourceUrl}>{feed.sourceName}</a>
-                      <button className={`${TAP} btn-secondary`} type="button" disabled={props.savingNest} onClick={() => props.onPinNestFeed?.(feed)}>
-                        Pin to my nest
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
+          <section className="card" aria-label="Your corridor">
+            <p className="kicker">Your corridor</p>
+            <p className="text">{memberFrameNote(frame)}</p>
+            <p className="small">Map, weather, conditions, and nearby data use {frame.label}, coarsened to 2 decimals.</p>
+            <img
+              className="corridor-map"
+              src={terrainImageUrl(frame.lat, frame.lon)}
+              alt={`Map around ${frame.label}`}
+            />
+            <p className="note">
+              <a href="/data-nest">Open Data Nest</a>
+              {' · '}
+              <a href="/ui-view">Open 3D compass</a>
+              {' · '}
+              <a href="/landing-stone/cockpit">Open cockpit</a>
+            </p>
+          </section>
+          <p className="label">LIVE DATA{nest?.fetchedAt ? ` · ${nest.fetchedAt}` : ''}</p>
+          {nest?.feedNote ? <p className="note">{nest.feedNote}</p> : null}
+          {feeds.length === 0 ? (
+            <p className="text">No live feed rows are showing yet.</p>
+          ) : (
+            <ul className="plain private-items">
+              {feeds.slice(0, 8).map(feed => (
+                <li key={feed.id} className="card">
+                  <p className="kicker">LIVE DATA</p>
+                  <p className="text">{feed.title}</p>
+                  <p className="small">{feed.sourceName}{feed.issuedAt ? ` · ${feed.issuedAt}` : ''}</p>
+                  <a className="min-h-12" href={feed.sourceUrl}>{feed.sourceName}</a>
+                  <button className={`${TAP} btn-secondary`} type="button" disabled={props.savingNest} onClick={() => props.onPinNestFeed?.(feed)}>
+                    Pin to my nest
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
           {pins.length > 0 && (
             <>

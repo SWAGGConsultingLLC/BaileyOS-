@@ -16,6 +16,7 @@ import {
   PRIVATE_AWAITING,
 } from '@/lib/landing-stone/privateSpace';
 import { cleanNestPin, cleanNestPlace, emptyPrivateNest, NEST_AWAITING } from '@/lib/landing-stone/privateNest';
+import { memberFrame } from '@/lib/landing-stone/memberFrame';
 import { clearPrivateNestPlace, pinPrivateNestFeed, readPrivateNest, savePrivateNestPlace, unpinPrivateNestFeed } from '@/lib/landing-stone/privateNestStore';
 import { readPrivateSpace, writePrivateItem } from '@/lib/landing-stone/privateSpaceStore';
 import { loadSlotConfig, slotViews } from '@/lib/landing-stone/slots';
@@ -135,10 +136,12 @@ export async function GET(req: Request) {
   } catch {
     nest = emptyPrivateNest(false, NEST_AWAITING);
   }
+  const frame = memberFrame(nest.place);
   return Response.json({
     ...space,
     nest,
-    location: WORKSPACE_LOCATION,
+    frame,
+    location: frame.label,
     steward: false,
     handover: null,
     witness: null,
