@@ -12,7 +12,7 @@ import { AI_CRAWLER_AGENTS, AI_CRAWLER_DENY } from '../seo/aiCrawlers.ts';
 import { GATE_DESCRIPTION, GATE_OG_TITLE, GATE_TITLE, gatePageMetadata } from '../seo/metadata.ts';
 import { LINKEDIN_BOT, robotsDocument } from '../seo/robots.ts';
 import { DEFAULT_SITE_URL } from '../seo/site.ts';
-import { LAUNCH_ROOMS, gateKind, gateOutcome, redirectUrl, safeNextPath } from './policy.ts';
+import { LAUNCH_ROOMS, gateKind, gateOutcome, humanNextPath, landingStonePageForApi, pageForGatedApi, prefersHtmlDocument, redirectUrl, roomLabel, safeNextPath } from './policy.ts';
 
 const app = new URL('../../', import.meta.url);
 
@@ -53,6 +53,39 @@ test('living archive and mission control wait for the 18+ step after sign-in', (
   assert.equal(outcome('/data-nest', true, false).action, 'allow');
   assert.equal(outcome('/signal-ark', true, false).action, 'allow');
   assert.equal(outcome('/api/data-nest/continuity', true, false).action, 'allow');
+});
+
+test('a browser Accept prefers HTML, and API clients stay on JSON', () => {
+  assert.equal(prefersHtmlDocument('text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'), true);
+  assert.equal(prefersHtmlDocument('text/html'), true);
+  assert.equal(prefersHtmlDocument('application/json'), false);
+  assert.equal(prefersHtmlDocument('*/*'), false);
+  assert.equal(prefersHtmlDocument(''), false);
+  assert.equal(prefersHtmlDocument(null), false);
+  assert.equal(prefersHtmlDocument('application/json, text/html'), false);
+  assert.equal(prefersHtmlDocument('text/html;q=0.8, application/json'), false);
+});
+
+test('a locked Landing Stone API maps to the matching page after sign-in', () => {
+  assert.equal(landingStonePageForApi('/api/landing-stone/workspace'), '/landing-stone/workspace');
+  assert.equal(landingStonePageForApi('/api/landing-stone/cockpit'), '/landing-stone/cockpit');
+  assert.equal(landingStonePageForApi('/api/landing-stone/cockpit/ring'), '/landing-stone/cockpit');
+  assert.equal(landingStonePageForApi('/api/landing-stone/corridor'), '/landing-stone');
+  assert.equal(landingStonePageForApi('/api/landing-stone/slots'), '/landing-stone');
+  assert.equal(landingStonePageForApi('/api/data-nest/continuity'), null);
+  assert.equal(pageForGatedApi('/api/data-nest/continuity'), '/data-nest');
+  assert.equal(pageForGatedApi('/api/signal-ark/reveal'), '/signal-ark');
+  assert.equal(pageForGatedApi('/api/steward/report'), '/steward');
+  assert.equal(pageForGatedApi('/api/oracle'), null);
+  assert.equal(roomLabel('/landing-stone/workspace'), 'Landing Stone');
+  assert.equal(roomLabel('/signal-ark'), 'Signal Ark');
+  assert.equal(roomLabel('/mission-control'), 'Mission Control');
+  assert.equal(roomLabel('/living-archive'), 'Living Archive');
+  assert.equal(humanNextPath('/api/landing-stone/workspace'), '/landing-stone/workspace');
+  assert.equal(humanNextPath('https://evil.example/data-nest'), null);
+  assert.equal(safeNextPath('/landing-stone/workspace'), '/landing-stone/workspace');
+  assert.equal(safeNextPath('/landing-stone/cockpit'), '/landing-stone/cockpit');
+  assert.equal(safeNextPath('/landing-stone'), '/landing-stone');
 });
 
 test('a redirect stays on the host that received the request', () => {
@@ -236,9 +269,12 @@ test('the public gate hero shows the Steward decision line under the existing ta
   assert.equal(line > tagline, true);
 });
 
-function requestFor(path: string, userAgent: string) {
+function requestFor(path: string, userAgent: string, extra?: { accept?: string; method?: string }) {
+  const headers: Record<string, string> = { 'user-agent': userAgent };
+  if (extra?.accept) headers.accept = extra.accept;
   return new NextRequest(`https://baileyos-app.vercel.app${path}`, {
-    headers: { 'user-agent': userAgent },
+    method: extra?.method ?? 'GET',
+    headers,
   });
 }
 
@@ -261,6 +297,71 @@ test('Googlebot and LinkedInBot are not blocked as AI crawlers', async () => {
     const launch = await middleware(requestFor('/launch', userAgent));
     assert.notEqual(launch.status, 403, userAgent);
   }
+});
+
+test('a signed-out browser opening a gated API is sent to the shared access page', async () => {
+  const browserAccept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
+  const cases: Array<[string, string]> = [
+    ['/api/landing-stone/workspace', '/landing-stone/workspace'],
+    ['/api/landing-stone/cockpit', '/landing-stone/cockpit'],
+    ['/api/landing-stone/cockpit/ring', '/landing-stone/cockpit'],
+    ['/api/landing-stone/corridor', '/landing-stone'],
+    ['/api/landing-stone/slots', '/landing-stone'],
+    ['/api/data-nest/continuity', '/data-nest'],
+    ['/api/signal-ark/reveal', '/signal-ark'],
+    ['/api/steward/report', '/steward'],
+  ];
+  for (const [path, next] of cases) {
+    const response = await middleware(requestFor(path, 'Mozilla/5.0', { accept: browserAccept }));
+    assert.equal(response.status, 307, path);
+    const location = response.headers.get('location') || '';
+    assert.match(location, new RegExp(`/gate\\?next=${encodeURIComponent(next)}$`), path);
+    const body = await response.text();
+    assert.equal(body.includes('corridor'), false, path);
+    assert.equal(body.includes('handover'), false, path);
+    assert.equal(body.includes('Sign-in required'), false, path);
+  }
+});
+
+test('programmatic signed-out gated API calls still get the JSON lock', async () => {
+  const paths = [
+    '/api/landing-stone/workspace',
+    '/api/landing-stone/corridor',
+    '/api/landing-stone/slots',
+    '/api/landing-stone/cockpit',
+    '/api/landing-stone/cockpit/ring',
+    '/api/data-nest/continuity',
+    '/api/signal-ark/reveal',
+    '/api/steward/report',
+  ];
+  for (const path of paths) {
+    for (const extra of [{}, { accept: 'application/json' }, { accept: '*/*' }, { accept: 'text/html', method: 'POST' }]) {
+      const response = await middleware(requestFor(path, 'Mozilla/5.0', extra));
+      assert.equal(response.status, 401, `${path} ${JSON.stringify(extra)}`);
+      assert.equal(response.headers.get('content-type')?.includes('application/json'), true, path);
+      assert.deepEqual(await response.json(), { error: 'Sign-in required.' });
+    }
+  }
+});
+
+test('the shared access page names the locked room and keeps the welcome lines', () => {
+  const page = readFileSync(new URL('app/gate/page.tsx', app), 'utf8');
+  const signIn = readFileSync(new URL('components/gate/GateSignIn.tsx', app), 'utf8');
+  const ask = readFileSync(new URL('components/gate/SeatAsk.tsx', app), 'utf8');
+  assert.match(page, /is locked for now/);
+  assert.match(page, /roomLabel/);
+  assert.match(page, /AI prepares the evidence. A named human decides. Nothing counts until the Steward says so./);
+  assert.match(page, /BaileyOS Ω gates are proprietary to SWAGG Consulting LLC/);
+  assert.match(signIn, /360 Brewing/);
+  assert.match(signIn, /Google and X sign-in are not offered yet/);
+  assert.equal(signIn.includes('Sign in with Google'), false);
+  assert.match(ask, /Ask the Steward for a seat/);
+  assert.match(ask, /Your request is with the Steward./);
+  const files = [page, signIn, ask].join('\n');
+  assert.equal(/[\u2014\u2013]/.test(files), false);
+  assert.equal(/\bproof\b/i.test(files), false);
+  assert.equal(/tamper-proof/i.test(files), false);
+  assert.equal(/\bSAFE\b/.test(files), false);
 });
 
 test('robots lists a full disallow group for each named AI crawler', () => {

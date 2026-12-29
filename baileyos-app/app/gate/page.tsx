@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { GateSignIn } from '@/components/gate/GateSignIn';
-import { LAUNCH_PATH, SUITE_COOKIE, safeNextPath } from '@/lib/gate/policy';
+import { SeatAsk } from '@/components/gate/SeatAsk';
+import { LAUNCH_PATH, SUITE_COOKIE, humanNextPath, roomLabel } from '@/lib/gate/policy';
+import { readSeatAccess } from '@/lib/gate/seatStore';
 import { readSuiteSession } from '@/lib/gate/session';
 import { gatePageMetadata } from '@/lib/seo/metadata';
 
@@ -11,11 +13,14 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = gatePageMetadata();
 
 export default async function GatePage({ searchParams }: { searchParams?: { next?: string } }) {
-  const next = safeNextPath(searchParams?.next) ?? LAUNCH_PATH;
+  const next = humanNextPath(searchParams?.next) ?? LAUNCH_PATH;
+  const roomName = roomLabel(next);
   const token = cookies().get(SUITE_COOKIE)?.value ?? '';
   const marker = cookies().get('baileyos_suite_signin')?.value ?? '';
   const session = token ? await readSuiteSession(token, marker) : null;
-  if (session) redirect(next);
+  const access = session ? await readSeatAccess(session.subject) : null;
+  if (session && access?.seated) redirect(next);
+  const asking = Boolean(session && access && access.ready && !access.seated);
   return (
     <>
       <a className="skip" href="#main">Skip to main content</a>
@@ -71,11 +76,17 @@ export default async function GatePage({ searchParams }: { searchParams?: { next
           </div>
           <div className="wrap">
             <div>
-              <p className="eyebrow">Welcome</p>
+              <p className="eyebrow">{next === LAUNCH_PATH ? 'Welcome' : roomName}</p>
               <h1 id="hero-title">Bailey<span className="os">OS</span></h1>
               <p className="lede">An operating system where AI prepares and a human steward decides. Every source is shown.</p>
               <p className="lede">AI prepares the evidence. A named human decides. Nothing counts until the Steward says so.</p>
-              <GateSignIn nextPath={next} />
+              {next !== LAUNCH_PATH && (
+                <div className="room-lock">
+                  <p className="room-lock-title">{roomName} is locked for now.</p>
+                  <p>Sign in with LinkedIn to continue. After that, you can ask the Steward for a seat. Nothing opens until the Steward says so.</p>
+                </div>
+              )}
+              {asking ? <SeatAsk roomName={roomName} roomPath={next} initialStatus={access?.status ?? null} /> : <GateSignIn nextPath={next} />}
             </div>
             <div className="hero-art" aria-hidden="true">
               <svg viewBox="0 0 420 420" focusable="false">

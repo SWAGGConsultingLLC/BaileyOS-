@@ -1,11 +1,25 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { OASIS_COOKIE, SUITE_COOKIE, gateOutcome, redirectUrl } from '@/lib/gate/policy';
+import { OASIS_COOKIE, SUITE_COOKIE, gateKind, gateOutcome, humanNextPath, pageForGatedApi, prefersHtmlDocument, redirectUrl } from '@/lib/gate/policy';
+import { readSeatAccess } from '@/lib/gate/seatStore';
 import { readSuiteSession } from '@/lib/gate/session';
 import { AI_CRAWLER_DENY, isAiCrawler, withAiRobotsTag } from '@/lib/seo/aiCrawlers';
 
 function applyAiRobotsTag(response: NextResponse): NextResponse {
   response.headers.set('X-Robots-Tag', withAiRobotsTag(response.headers.get('X-Robots-Tag')));
   return response;
+}
+
+function redirectTo(request: NextRequest, location: string, token: string, session: { subject: string } | null): NextResponse {
+  const absolute = redirectUrl({
+    host: request.headers.get('x-forwarded-host') || request.headers.get('host'),
+    proto: request.headers.get('x-forwarded-proto') || request.nextUrl.protocol.replace(':', ''),
+    location,
+  }) ?? new URL(location, request.nextUrl.origin).toString();
+  const response = NextResponse.redirect(absolute);
+  response.headers.set('X-Robots-Tag', 'noindex');
+  response.headers.set('Cache-Control', 'no-store');
+  if (token && !session) response.cookies.set(SUITE_COOKIE, '', { path: '/', maxAge: 0 });
+  return applyAiRobotsTag(response);
 }
 
 export async function middleware(request: NextRequest) {
@@ -33,24 +47,41 @@ export async function middleware(request: NextRequest) {
     oasisMatches: session !== null && oasis === session.subject,
   });
 
-  if (outcome.action === 'unauthorized') {
+  const browserGet = (request.method === 'GET' || request.method === 'HEAD')
+    && prefersHtmlDocument(request.headers.get('accept'));
+  const browserApiPage = outcome.action === 'unauthorized' && browserGet
+    ? pageForGatedApi(pathname)
+    : null;
+
+  if (outcome.action === 'unauthorized' && !browserApiPage) {
     return applyAiRobotsTag(NextResponse.json(
       { error: 'Sign-in required.' },
       { status: 401, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } },
     ));
   }
 
-  if (outcome.action === 'redirect') {
-    const absolute = redirectUrl({
-      host: request.headers.get('x-forwarded-host') || request.headers.get('host'),
-      proto: request.headers.get('x-forwarded-proto') || request.nextUrl.protocol.replace(':', ''),
-      location: outcome.location,
-    }) ?? new URL(outcome.location, request.nextUrl.origin).toString();
-    const response = NextResponse.redirect(absolute);
-    response.headers.set('X-Robots-Tag', 'noindex');
-    response.headers.set('Cache-Control', 'no-store');
-    if (token && !session) response.cookies.set(SUITE_COOKIE, '', { path: '/', maxAge: 0 });
-    return applyAiRobotsTag(response);
+  if (outcome.action === 'redirect' || browserApiPage) {
+    const location = browserApiPage
+      ? `/gate?next=${encodeURIComponent(browserApiPage)}`
+      : outcome.action === 'redirect'
+        ? outcome.location
+        : '/gate';
+    return redirectTo(request, location, token, session);
+  }
+
+  const seatAskPath = pathname === '/api/gate/seat' || pathname.startsWith('/api/gate/seat/');
+  if (session && gateKind(pathname) !== 'open' && pathname !== '/gate' && !seatAskPath) {
+    const access = await readSeatAccess(session.subject);
+    if (access.ready && !access.seated) {
+      const next = humanNextPath(pageForGatedApi(pathname) ?? pathname) ?? '/launch';
+      if (browserGet || !pathname.startsWith('/api/')) {
+        return redirectTo(request, `/gate?next=${encodeURIComponent(next)}`, token, session);
+      }
+      return applyAiRobotsTag(NextResponse.json(
+        { error: 'A seat is required.' },
+        { status: 403, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } },
+      ));
+    }
   }
 
   const response = NextResponse.next();
