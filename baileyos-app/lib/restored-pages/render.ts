@@ -166,11 +166,11 @@ function pageShell(input: { title: string; next: string; body: string; script: s
 <title>${escapeHtml(input.title)}</title>
 <style>
   body { margin: 0; background: #05080f; color: #e5e7eb; font-family: ui-sans-serif, system-ui, sans-serif; }
-  main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.1rem 3rem; }
+  main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.1rem 3rem; overflow-wrap: anywhere; }
   h1, h2, h3 { color: #fff; line-height: 1.25; }
   a { color: #67e8f9; }
   code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  pre.source { overflow: auto; padding: 1rem; background: #0b1220; border: 1px solid rgba(201,148,58,0.35); }
+  pre.source { overflow: auto; white-space: pre-wrap; padding: 1rem; background: #0b1220; border: 1px solid rgba(201,148,58,0.35); }
   table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
   th, td { border: 1px solid rgba(201,148,58,0.35); padding: 0.45rem 0.55rem; text-align: left; vertical-align: top; }
   .place { color: #C9943A; letter-spacing: 0.12em; font-size: 0.75rem; }

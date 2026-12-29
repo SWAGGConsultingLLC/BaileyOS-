@@ -68,6 +68,7 @@ test('the lock shell never includes the restored document body', () => {
   assert.equal(lock.includes('operation Red Robin'), false);
   assert.match(content, /operation Red Robin/);
   assert.match(content, /noindex/);
+  assert.match(content, /overflow-wrap: anywhere/);
   assert.equal(EM_DASH.test(lock + content), false);
   assert.equal(BANNED.test(lock), false);
   assert.match(renderRestoredBody('# Title\n\nHello', 'markdown'), /<h1>Title<\/h1>/);
