@@ -44,6 +44,7 @@ const SESSION_PREFIXES = [
   '/api/steward',
   '/api/signal-ark',
   '/api/gate/oasis',
+  '/api/gate/seat',
 ];
 
 const OASIS_PREFIXES = ['/mission-control', '/living-archive'];
@@ -121,6 +122,79 @@ export function redirectUrl(input: { host: string | null; proto: string | null; 
   }
 }
 
+/**
+ * True when a person opened the URL in a browser.
+ * Programmatic clients send no Accept, a wildcard Accept, or JSON, and stay on the JSON lock.
+ */
+export function prefersHtmlDocument(accept: string | null | undefined): boolean {
+  if (!accept || !accept.trim()) return false;
+  const entries = accept.split(',').map(part => {
+    const [rawType, ...params] = part.trim().split(';');
+    const type = rawType.trim().toLowerCase();
+    let q = 1;
+    for (const param of params) {
+      const [key, value] = param.trim().split('=');
+      if (key.trim().toLowerCase() === 'q') {
+        const n = Number(value);
+        if (Number.isFinite(n)) q = n;
+      }
+    }
+    return { type, q };
+  }).filter(entry => entry.type);
+  const html = Math.max(
+    0,
+    ...entries.filter(entry => entry.type === 'text/html' || entry.type === 'application/xhtml+xml').map(entry => entry.q),
+  );
+  if (html <= 0) return false;
+  const json = Math.max(
+    0,
+    ...entries.filter(entry => entry.type === 'application/json' || entry.type === 'text/json').map(entry => entry.q),
+  );
+  return html > json;
+}
+
+/**
+ * After a browser hits a locked Landing Stone API, send the person to the matching page.
+ * Unknown Landing Stone API paths fall back to the Landing Stone home.
+ */
+export function landingStonePageForApi(pathname: string): string | null {
+  const path = normalizePath(pathname);
+  if (!startsWithPath(path, '/api/landing-stone')) return null;
+  if (startsWithPath(path, '/api/landing-stone/workspace')) return '/landing-stone/workspace';
+  if (startsWithPath(path, '/api/landing-stone/cockpit')) return '/landing-stone/cockpit';
+  return '/landing-stone';
+}
+
+/** Human page to open after a browser hits a gated API. Open APIs return null. */
+export function pageForGatedApi(pathname: string): string | null {
+  const path = normalizePath(pathname);
+  if (!path.startsWith('/api/')) return null;
+  if (gateKind(path) === 'open') return null;
+  const landing = landingStonePageForApi(path);
+  if (landing) return landing;
+  if (startsWithPath(path, '/api/signal-ark')) return '/signal-ark';
+  if (startsWithPath(path, '/api/steward')) return '/steward';
+  if (startsWithPath(path, '/api/data-nest')) return '/data-nest';
+  if (startsWithPath(path, '/api/gate/oasis')) return '/oasis';
+  if (startsWithPath(path, '/api/gate/seat')) return '/launch';
+  return LAUNCH_PATH;
+}
+
+/** Room name for the shared access page. */
+export function roomLabel(pathname: string): string {
+  const path = normalizePath(pathname);
+  if (startsWithPath(path, '/landing-stone')) return 'Landing Stone';
+  if (startsWithPath(path, '/signal-ark')) return 'Signal Ark';
+  if (startsWithPath(path, '/mission-control')) return 'Mission Control';
+  if (startsWithPath(path, '/living-archive')) return 'Living Archive';
+  if (startsWithPath(path, '/data-nest')) return 'Data Nest';
+  if (startsWithPath(path, '/ui-view')) return '3D compass';
+  if (startsWithPath(path, '/steward')) return 'Steward report';
+  if (startsWithPath(path, '/oasis')) return 'Mission Control and Living Archive';
+  if (startsWithPath(path, '/launch')) return 'BaileyOS';
+  return 'this room';
+}
+
 /** Same-origin path only. Query, hash, and scheme are dropped so this cannot be an open redirect. */
 export function safeNextPath(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -131,4 +205,11 @@ export function safeNextPath(value: unknown): string | null {
   const path = normalizePath(value.split('?')[0].split('#')[0]);
   if (path === '/gate') return null;
   return path;
+}
+
+/** Same-origin next path, with a gated API rewritten to the matching room page. */
+export function humanNextPath(value: unknown): string | null {
+  const path = safeNextPath(value);
+  if (!path) return null;
+  return pageForGatedApi(path) ?? path;
 }

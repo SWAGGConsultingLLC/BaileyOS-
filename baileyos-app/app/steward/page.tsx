@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { QuestionManager } from '@/components/steward/QuestionManager';
+import { SeatRequests } from '@/components/steward/SeatRequests';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 import type { PublicTally, VoteOption } from '@/lib/brew/question001';
 import type { QuestionCatalogView, QuestionDraft } from '@/lib/brew/questions';
@@ -140,6 +141,7 @@ export default function StewardReport() {
       {report && (
         <QuestionManager catalog={catalog} note={formNote} saving={saving} onSave={onSave} onActivate={onActivate} />
       )}
+      {report && <SeatRequests />}
       <a className="mt-8 inline-flex min-h-12 items-center font-semibold text-cyan-300 underline" href="/">Back to the map</a>
     </main>
   );

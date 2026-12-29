@@ -140,6 +140,34 @@
 .gate-root a.btn-secondary:hover { background: rgba(20, 168, 173, 0.15); }
 .gate-root .btn svg { width: 22px; height: 22px; flex: none; }
 .gate-root .hero-note { margin: 18px 0 0; color: var(--muted); font-size: 1rem; }
+.gate-root .later-signin { margin: 14px 0 0; color: var(--muted); font-size: 1rem; }
+.gate-root .room-lock {
+  margin: 0 0 24px;
+  padding: 18px 18px 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(15, 30, 53, 0.72);
+}
+.gate-root .room-lock-title {
+  margin: 0 0 8px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--gold-2);
+}
+.gate-root .room-lock p { margin: 0 0 12px; }
+.gate-root .seat-ask { margin-top: 8px; }
+.gate-root .seat-confirm {
+  margin: 0 0 12px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--gold-2);
+}
+.gate-root button.btn-primary {
+  background: var(--gold-2);
+  color: var(--navy);
+  cursor: pointer;
+}
+.gate-root button.btn-primary:disabled { opacity: 0.7; cursor: wait; }
 .gate-root .gate-signin .hero-note[role="status"] { margin: 0; align-self: center; }
 .gate-root .hero-art { display: none; }
 

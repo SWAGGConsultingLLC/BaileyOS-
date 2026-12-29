@@ -3,12 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import { LinkedInButton } from '@/components/LinkedInButton';
 import { prepareSuiteHref } from '@/components/SuiteEntrance';
-import { GATE_NEXT_KEY, safeNextPath } from '@/lib/gate/policy';
+import { GATE_NEXT_KEY, humanNextPath } from '@/lib/gate/policy';
 import { suiteEnabled } from '@/lib/suite/verify';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 
 export function GateSignIn({ nextPath }: { nextPath: string }) {
-  const next = safeNextPath(nextPath) ?? '/launch';
+  const next = humanNextPath(nextPath) ?? '/launch';
   const [href, setHref] = useState<string | null>(null);
   const [note, setNote] = useState('Preparing LinkedIn sign-in…');
 
@@ -53,7 +53,8 @@ export function GateSignIn({ nextPath }: { nextPath: string }) {
         )}
         <a className="btn btn-secondary" href="/canon">Read the 81 Canon</a>
       </div>
-      <p className="hero-note" id="signin-note">Sign in with LinkedIn to enter the BaileyOS suite. The 81 Canon is free to read, with no sign-in.</p>
+      <p className="hero-note" id="signin-note">Sign in with LinkedIn through 360 Brewing to enter the BaileyOS suite. The 81 Canon is free to read, with no sign-in.</p>
+      <p className="later-signin">Google and X sign-in are not offered yet. A place is kept for them later.</p>
     </div>
   );
 }
