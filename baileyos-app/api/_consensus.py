@@ -175,7 +175,7 @@ def _normalise_vote(name: str, vote, report_sha: str, expected_input: str | None
 def _bad(reason: str, now: datetime) -> dict:
     ruling = {
         "schema_version": SCHEMA_VERSION, "engine": {"name": ENGINE_NAME, "version": ENGINE_VERSION},
-        "convened_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "ruling": "NO_RULING", "label": "NO RULING — " + reason,
+        "convened_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "ruling": "NO_RULING", "label": "NO RULING: " + reason,
         "report_sha256": None, "python_overall": None, "seats": {"total": SEATS_TOTAL, "agreeing": 0},
         "votes": [], "dissent": [],
     }
@@ -360,15 +360,15 @@ def convene(report_canonical_json, report_sha256, gemini=None, kimi=None, now: d
 
     if dissent:
         who = ", ".join(d["reviewer"].capitalize() for d in dissent)
-        ruling, label = "DISSENT", f"DISSENT — {who} disagree{'s' if len(dissent) == 1 else ''} with the Python result"
+        ruling, label = "DISSENT", f"DISSENT: {who} disagree{'s' if len(dissent) == 1 else ''} with the Python result"
     elif unresolved:
         who = ", ".join(v["reviewer"].capitalize() for v in unresolved)
-        ruling, label = "UNRESOLVED", f"UNRESOLVED — {who} uncertain or unavailable ({agreeing} of {SEATS_TOTAL} agree)"
+        ruling, label = "UNRESOLVED", f"UNRESOLVED: {who} uncertain or unavailable ({agreeing} of {SEATS_TOTAL} agree)"
     elif agree_count >= 2:
         ruling = "CONSENSUS"
         label = f"CONSENSUS ({agree_count} of {SEATS_TOTAL})"
     elif pending and len([v for v in votes if v["state"] == "pending"]) == len(votes):
-        ruling, label = "PENDING", f"PENDING — 1 of {SEATS_TOTAL} seats (Python only); no reviewer has voted"
+        ruling, label = "PENDING", f"PENDING: 1 of {SEATS_TOTAL} seats (Python only); no reviewer has voted"
     else:
         ruling = "PROVISIONAL"
         label = f"PROVISIONAL ({agreeing} of {SEATS_TOTAL}, awaiting {', '.join(name.capitalize() for name in pending)})"
@@ -388,10 +388,10 @@ def convene(report_canonical_json, report_sha256, gemini=None, kimi=None, now: d
             reasons.append("a feed value failed the sanity check")
         if hash_blocks:
             reasons.append("a feed fingerprint did not recompute")
-        label = "PROVISIONAL — " + "; ".join(reasons) + "; consensus is not available"
+        label = "PROVISIONAL: " + "; ".join(reasons) + "; consensus is not available"
     elif ruling == "CONSENSUS" and empty_feed:
         ruling = "PENDING"
-        label = "PENDING — a feed is missing or empty. Hazards may still be present. Check COtrip, 511, and the National Weather Service."
+        label = "PENDING: a feed is missing or empty. Hazards may still be present. Check COtrip, 511, and the National Weather Service."
 
     quorum_short = ai_configured < AI_REQUIRED or len(ai_responding) < AI_REQUIRED
     full_clear = (
@@ -407,16 +407,16 @@ def convene(report_canonical_json, report_sha256, gemini=None, kimi=None, now: d
     )
     if quorum_short:
         clearance = "QUORUM INCOMPLETE"
-        prefix = f"QUORUM INCOMPLETE — {len(ai_responding)} of {AI_REQUIRED} AI seats responded, {ai_configured} configured. 1-of-1 and 2-of-2 do not meet the 3-seat rule."
+        prefix = f"QUORUM INCOMPLETE: {len(ai_responding)} of {AI_REQUIRED} AI seats responded, {ai_configured} configured. 1-of-1 and 2-of-2 do not meet the 3-seat rule."
         if not vetoes:
             prefix += " NO ACTIVE VETO."
         label = prefix + (" " + label if "Hazards may still be present" in label else "")
     elif full_clear:
         clearance = "CONDITIONS SATISFIED"
-        label = "CONDITIONS SATISFIED — 3 AI seats approved and no deterministic veto is triggered. The lights inform. The steward decides."
+        label = "CONDITIONS SATISFIED: 3 AI seats approved and no deterministic veto is triggered. The lights inform. The steward decides."
     elif not vetoes and not empty_feed and overall == "PASS" and ruling not in ("DISSENT", "UNRESOLVED", "PROVISIONAL"):
         clearance = "NO ACTIVE VETO"
-        label = "NO ACTIVE VETO — no deterministic veto is triggered. The lights inform. The steward decides."
+        label = "NO ACTIVE VETO: no deterministic veto is triggered. The lights inform. The steward decides."
     else:
         clearance = "PENDING"
 

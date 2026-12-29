@@ -141,7 +141,7 @@ button {
         if (node) node.textContent = step.mark;
         if (step.id === 'landing-stone' && step.mark === 'LIVE · PENDING' && typeof step.reason === 'string') {
           var line = document.getElementById('lock-line');
-          if (line) line.textContent = 'LIVE · PENDING — ' + step.reason;
+          if (line) line.textContent = 'LIVE · PENDING: ' + step.reason;
         }
       });
     })

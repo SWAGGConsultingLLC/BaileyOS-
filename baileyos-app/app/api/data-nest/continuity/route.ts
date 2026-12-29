@@ -22,7 +22,7 @@ export async function GET() {
       continuity_lock: 'PENDING',
       feed_health: { line: 'The ruling log could not be read.', state: 'PENDING' },
       head_sha256: null,
-      lock_line: 'PENDING — The ruling log could not be read.',
+      lock_line: 'PENDING: The ruling log could not be read.',
     }, { headers: { 'Cache-Control': 'no-store' } });
   }
   return Response.json(lights.data, { headers: { 'Cache-Control': 'no-store' } });

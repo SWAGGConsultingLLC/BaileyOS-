@@ -19,18 +19,24 @@ test('the map preview describes the business in plain words', () => {
   assert.equal(MAP_TITLE.includes('81ABSCS81'), false);
 });
 
-test('the preview image and page address follow the host that served the page', () => {
+test('the preview canonical and Open Graph URL stay on the Vercel host', () => {
   const custom = mapSocialMetadata({ host: '360degreebrewing.swaggconsulting.com', path: '/' });
   const og = custom.openGraph;
-  assert.equal(og && 'url' in og ? og.url : '', 'https://360degreebrewing.swaggconsulting.com/');
+  assert.equal(custom.alternates?.canonical, 'https://baileyos-app.vercel.app/');
+  assert.equal(og && 'url' in og ? og.url : '', 'https://baileyos-app.vercel.app/');
   const image = og && 'images' in og && Array.isArray(og.images) ? og.images[0] : null;
-  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', 'https://360degreebrewing.swaggconsulting.com/brew/question-001.png?v=2');
+  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', 'https://baileyos-app.vercel.app/brew/question-001.png?v=2');
   assert.equal(image && typeof image === 'object' && 'width' in image ? image.width : 0, 1200);
   assert.equal(image && typeof image === 'object' && 'height' in image ? image.height : 0, 627);
   const vercel = mapSocialMetadata({ host: 'BaileyOS-App.vercel.app:443', path: '/suite' });
+  assert.equal(vercel.alternates?.canonical, 'https://baileyos-app.vercel.app/suite');
   assert.equal(vercel.openGraph && 'url' in vercel.openGraph ? vercel.openGraph.url : '', 'https://baileyos-app.vercel.app/suite');
+  const brewingSuite = mapSocialMetadata({ host: '360degreebrewing.swaggconsulting.com', path: '/suite' });
+  assert.equal(brewingSuite.alternates?.canonical, 'https://baileyos-app.vercel.app/suite');
+  assert.equal(brewingSuite.openGraph && 'url' in brewingSuite.openGraph ? brewingSuite.openGraph.url : '', 'https://baileyos-app.vercel.app/suite');
   assert.equal(mapOrigin('evil.example'), 'https://baileyos-app.vercel.app');
-  assert.equal(mapOrigin('enter.swaggconsulting.com'), 'https://enter.swaggconsulting.com');
+  assert.equal(mapOrigin('enter.swaggconsulting.com'), 'https://baileyos-app.vercel.app');
+  assert.equal(mapOrigin('360degreebrewing.swaggconsulting.com'), 'https://baileyos-app.vercel.app');
   assert.equal(appHosts('').has('360degreebrewing.swaggconsulting.com'), true);
   assert.equal(appHosts('preview.example.com').has('preview.example.com'), true);
   assert.equal(appHosts('not a host').has('not a host'), false);

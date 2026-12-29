@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bailey ARK — Live Transparency Log</title>
+  <title>Bailey ARK: Live Transparency Log</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -148,33 +148,33 @@
 <header>
   <div>
     <div class="logo">BAILEY <span>ARK</span></div>
-    <div class="logo-sub">SWAGG Consulting LLC — Public Transparency Log</div>
+    <div class="logo-sub">SWAGG Consulting LLC, Public Transparency Log</div>
   </div>
   <div class="live-badge"><span class="live-dot"></span> Unverified until rows load</div>
 </header>
 
 <div class="stats-bar">
   <div class="stat-card">
-    <div class="stat-value loading" id="stat-verifications">—</div>
+    <div class="stat-value loading" id="stat-verifications">...</div>
     <div class="stat-label">Total Verifications</div>
   </div>
   <div class="stat-card">
-    <div class="stat-value loading" id="stat-entries">—</div>
+    <div class="stat-value loading" id="stat-entries">...</div>
     <div class="stat-label">ARK Entries</div>
   </div>
   <div class="stat-card">
-    <div class="stat-value loading" id="stat-deployed">—</div>
+    <div class="stat-value loading" id="stat-deployed">...</div>
     <div class="stat-label">Deployed</div>
   </div>
   <div class="stat-card">
-    <div class="stat-value loading" id="stat-verified">—</div>
+    <div class="stat-value loading" id="stat-verified">...</div>
     <div class="stat-label">Verified Entries</div>
   </div>
 </div>
 
 <div class="privacy-banner">
   <strong>Privacy-First by Design.</strong>
-  This log contains <strong>no personal information</strong> — no names, emails, dates of birth,
+  This log contains <strong>no personal information</strong>: no names, emails, dates of birth,
   IP addresses, or identifying data of any kind. Verification events record only a
   <strong>yes/no result</strong> and a <strong>timestamp</strong>.
   All records are automatically deleted after <strong>28 days</strong>.
@@ -195,13 +195,13 @@
 </div>
 
 <footer>
-  <p>Bailey ARK &mdash; <a href="https://swaggconsulting.com" target="_blank">SWAGG Consulting LLC</a> &mdash; 81OS</p>
+  <p>Bailey ARK, <a href="https://swaggconsulting.com" target="_blank">SWAGG Consulting LLC</a>, 81OS</p>
   <p style="margin-top:0.3rem">Records auto-delete after 28 days &bull; No PII ever stored</p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
-  // ─── CONFIG — same combined pointer as Signal Finder ───────────────────────
+  // CONFIG: same combined pointer as Signal Finder
   const SUPABASE_URL  = 'https://aklxxrmytplbrjqunkpg.supabase.co';
   const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFrbHh4cm15dHBsYnJqcXVua3BnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyMzc0NDcsImV4cCI6MjA4NzgxMzQ0N30.7NBf784LfeulBFH2u8HAdVHJgPIksfeAor7iA5R36f0';
   let db = null;
@@ -225,12 +225,12 @@
   }
 
   function formatDate(iso) {
-    if (!iso) return '—';
+    if (!iso) return '...';
     return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   }
 
   function formatTime(iso) {
-    if (!iso) return '—';
+    if (!iso) return '...';
     var d = new Date(iso);
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
       + ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
@@ -262,7 +262,7 @@
     } catch (e) {
       ['stat-verifications', 'stat-entries', 'stat-deployed', 'stat-verified'].forEach(function (id) {
         var el = document.getElementById(id);
-        if (el) { el.classList.remove('loading'); el.textContent = '—'; }
+        if (el) { el.classList.remove('loading'); el.textContent = '...'; }
       });
     }
   }
