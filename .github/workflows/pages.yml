@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -23,11 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      # The Next.js app lives in this repo for Vercel. It is not part of the static site.
-      - name: Leave the Next.js app out of the Pages site
-        run: rm -rf baileyos-app
+      - name: Assemble the allowlisted Pages site
+        run: python3 scripts/assemble_pages.py --root . --dest _site
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
