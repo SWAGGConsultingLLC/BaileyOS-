@@ -21,7 +21,7 @@ export function rootMetadata(env: NodeJS.ProcessEnv = process.env): Metadata {
   };
 }
 
-/** Share tags for the signed-out gate. Search stays noindex. */
+/** Share tags and search indexing for the public signed-out gate. */
 export function gatePageMetadata(origin = siteUrl()): Metadata {
   const pageUrl = absoluteUrl('/gate', origin);
   const image = `${origin}${MAP_IMAGE_PATH}`;
@@ -29,7 +29,8 @@ export function gatePageMetadata(origin = siteUrl()): Metadata {
     metadataBase: new URL(origin),
     title: GATE_TITLE,
     description: GATE_DESCRIPTION,
-    robots: { index: false, follow: false },
+    robots: { index: true, follow: true },
+    alternates: { canonical: pageUrl },
     openGraph: {
       title: GATE_OG_TITLE,
       description: GATE_DESCRIPTION,

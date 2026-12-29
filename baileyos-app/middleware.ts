@@ -39,7 +39,10 @@ export async function middleware(request: NextRequest) {
 
   const response = NextResponse.next();
   if (outcome.noindex) {
-    response.headers.set('X-Robots-Tag', 'noindex');
+    const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+    if (path !== '/gate') {
+      response.headers.set('X-Robots-Tag', 'noindex');
+    }
     response.headers.set('Cache-Control', 'private, no-store');
   }
   return response;
