@@ -4,6 +4,11 @@ import { absoluteUrl, googleSiteVerification, siteUrl } from './site';
 
 export const MAP_IMAGE_PATH = '/brew/question-001.png?v=2';
 
+export const GATE_TITLE = 'BaileyOS, welcome';
+export const GATE_OG_TITLE = 'BaileyOS: AI prepares, the Steward decides';
+export const GATE_DESCRIPTION =
+  'Sign in with LinkedIn to enter the BaileyOS suite. The 81 Canon stays free to read.';
+
 export function rootMetadata(env: NodeJS.ProcessEnv = process.env): Metadata {
   const origin = siteUrl(env);
   const google = googleSiteVerification(env);
@@ -13,6 +18,33 @@ export function rootMetadata(env: NodeJS.ProcessEnv = process.env): Metadata {
     description: HOME_DESCRIPTION,
     applicationName: 'BaileyOS',
     verification: google ? { google } : undefined,
+  };
+}
+
+/** Share tags for the signed-out gate. Search stays noindex. */
+export function gatePageMetadata(origin = siteUrl()): Metadata {
+  const pageUrl = absoluteUrl('/gate', origin);
+  const image = `${origin}${MAP_IMAGE_PATH}`;
+  return {
+    metadataBase: new URL(origin),
+    title: GATE_TITLE,
+    description: GATE_DESCRIPTION,
+    robots: { index: false, follow: false },
+    openGraph: {
+      title: GATE_OG_TITLE,
+      description: GATE_DESCRIPTION,
+      type: 'website',
+      url: pageUrl,
+      siteName: 'BaileyOS',
+      locale: 'en_US',
+      images: [{ url: image, width: 1200, height: 627, alt: 'BaileyOS' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: GATE_OG_TITLE,
+      description: GATE_DESCRIPTION,
+      images: [image],
+    },
   };
 }
 
