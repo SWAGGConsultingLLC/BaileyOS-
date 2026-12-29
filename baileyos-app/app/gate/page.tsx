@@ -214,6 +214,7 @@ export default async function GatePage({ searchParams }: { searchParams?: { next
       <footer>
         <div className="wrap">
           <p>SWAGG Consulting LLC · Grand Junction, CO</p>
+          <p>BaileyOS Ω gates are proprietary to SWAGG Consulting LLC. © 2026 SWAGG Consulting LLC. All rights reserved.</p>
         </div>
       </footer>
     </>

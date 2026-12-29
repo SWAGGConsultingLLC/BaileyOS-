@@ -1,24 +1,29 @@
 import type { MetadataRoute } from 'next';
+import { AI_CRAWLER_AGENTS } from './aiCrawlers';
 import { ROBOTS_ALLOW, ROBOTS_DISALLOW } from './routes';
 import { absoluteUrl, siteUrl } from './site';
 
 export const LINKEDIN_BOT = 'LinkedInBot';
 
-const LINKEDIN_DISALLOW = ROBOTS_DISALLOW.filter(path => path !== '/gate');
-
 export function robotsDocument(origin = siteUrl()): MetadataRoute.Robots {
+  const allow = [...ROBOTS_ALLOW];
+  const disallow = [...ROBOTS_DISALLOW];
   return {
     rules: [
       {
         userAgent: '*',
-        allow: [...ROBOTS_ALLOW],
-        disallow: [...ROBOTS_DISALLOW],
+        allow,
+        disallow,
       },
       {
         userAgent: LINKEDIN_BOT,
-        allow: [...ROBOTS_ALLOW, '/gate'],
-        disallow: [...LINKEDIN_DISALLOW],
+        allow: [...allow],
+        disallow: [...disallow],
       },
+      ...AI_CRAWLER_AGENTS.map(userAgent => ({
+        userAgent,
+        disallow: ['/'],
+      })),
     ],
     sitemap: absoluteUrl('/sitemap.xml', origin),
     host: origin.replace(/^https:\/\//, ''),

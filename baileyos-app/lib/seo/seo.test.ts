@@ -95,8 +95,11 @@ test('sitemap lists only the stable public indexable routes', () => {
   }
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/brew/q/002`), true);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/canon`), false);
-  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/gate`), false);
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/gate`), true);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/brew`), false);
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/launch`), false);
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/signal-ark`), false);
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/landing-stone/workspace`), false);
   const custom = sitemapEntries([], 'https://app.swaggconsulting.com');
   assert.equal(custom[0]?.url, 'https://app.swaggconsulting.com/');
 });
