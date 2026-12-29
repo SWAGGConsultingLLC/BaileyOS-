@@ -97,6 +97,7 @@ test('sitemap lists only the stable public indexable routes', () => {
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/brew/q/002`), true);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/canon`), false);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/gate`), true);
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/moon`), true);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/brew`), false);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/launch`), false);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/signal-ark`), false);
