@@ -21,12 +21,12 @@ function outcome(pathname: string, hasSession: boolean, oasisMatches = false) {
 }
 
 test('signed-out visitors to gated rooms are sent to /gate, and open rooms stay open', () => {
-  for (const path of ['/data-nest', '/data-nest/verify', '/landing-stone', '/landing-stone/', '/landing-stone/workspace', '/landing-stone/cockpit', '/landing-stone/prototype', '/landing-stone/type-check', '/landing-stone/index.html', '/landing-stone/prototype.html', '/ui-view', '/steward', '/signal-ark', '/launch', '/oasis']) {
+  for (const path of ['/data-nest', '/data-nest/verify', '/landing-stone', '/landing-stone/', '/landing-stone/workspace', '/landing-stone/cockpit', '/landing-stone/prototype', '/landing-stone/type-check', '/landing-stone/index.html', '/landing-stone/prototype.html', '/ui-view', '/steward', '/signal-ark', '/launch', '/oasis', '/members', '/messages']) {
     const result = outcome(path, false);
     assert.equal(result.action, 'redirect', path);
     if (result.action === 'redirect') assert.match(result.location, /^\/gate\?next=/);
   }
-  for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/landing-stone/workspace', '/api/steward/report', '/api/signal-ark/reveal', '/api/signal-ark/steward']) {
+  for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/landing-stone/workspace', '/api/steward/report', '/api/signal-ark/reveal', '/api/signal-ark/steward', '/api/members', '/api/messages']) {
     assert.deepEqual(outcome(path, false), { action: 'unauthorized', noindex: true });
   }
   for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/place', '/api/placements', '/api/oracle', '/ark', '/mission-control/ark-dashboard', '/age-gate', '/drone']) {
@@ -76,6 +76,8 @@ test('a locked Landing Stone API maps to the matching page after sign-in', () =>
   assert.equal(pageForGatedApi('/api/data-nest/continuity'), '/data-nest');
   assert.equal(pageForGatedApi('/api/signal-ark/reveal'), '/signal-ark');
   assert.equal(pageForGatedApi('/api/steward/report'), '/steward');
+  assert.equal(pageForGatedApi('/api/members'), '/members');
+  assert.equal(pageForGatedApi('/api/messages'), '/messages');
   assert.equal(pageForGatedApi('/api/oracle'), null);
   assert.equal(roomLabel('/landing-stone/workspace'), 'Landing Stone');
   assert.equal(roomLabel('/signal-ark'), 'Signal Ark');
@@ -247,7 +249,7 @@ test('the signed-out gate is indexable and carries LinkedIn share tags', () => {
   assert.equal(everyoneAllow.includes('/gate'), true);
   assert.deepEqual(linkedinAllow, everyoneAllow);
   assert.deepEqual(linkedinDisallow, everyoneDisallow);
-  for (const path of ['/suite', '/oasis', '/launch', '/data-nest', '/landing-stone', '/ui-view', '/steward', '/signal-ark', '/mission-control', '/living-archive']) {
+  for (const path of ['/suite', '/oasis', '/launch', '/data-nest', '/landing-stone', '/ui-view', '/steward', '/signal-ark', '/mission-control', '/living-archive', '/members', '/messages']) {
     assert.equal(everyoneDisallow.includes(path), true, path);
     assert.equal(everyoneAllow.includes(path), false, path);
   }
@@ -310,6 +312,8 @@ test('a signed-out browser opening a gated API is sent to the shared access page
     ['/api/data-nest/continuity', '/data-nest'],
     ['/api/signal-ark/reveal', '/signal-ark'],
     ['/api/steward/report', '/steward'],
+    ['/api/members', '/members'],
+    ['/api/messages', '/messages'],
   ];
   for (const [path, next] of cases) {
     const response = await middleware(requestFor(path, 'Mozilla/5.0', { accept: browserAccept }));
@@ -333,6 +337,8 @@ test('programmatic signed-out gated API calls still get the JSON lock', async ()
     '/api/data-nest/continuity',
     '/api/signal-ark/reveal',
     '/api/steward/report',
+    '/api/members',
+    '/api/messages',
   ];
   for (const path of paths) {
     for (const extra of [{}, { accept: 'application/json' }, { accept: '*/*' }, { accept: 'text/html', method: 'POST' }]) {
