@@ -282,6 +282,13 @@ test('Steward-only controls render only for the Steward', () => {
       items: [],
       empty: true,
       note: 'Nothing is here yet. This is your private Landing Stone space. Other members cannot see it.',
+      nest: {
+        ready: false,
+        empty: true,
+        place: null,
+        pins: [],
+        note: 'Your Data Nest is empty. Save Grand Junction, CO to see live weather, roads, and quakes for that area. Other members cannot see your nest.',
+      },
     },
     note: 'This is your private Landing Stone space.',
     handoverNote: '',
@@ -291,6 +298,8 @@ test('Steward-only controls render only for the Steward', () => {
   }));
   assert.match(guest, /Your private space/);
   assert.match(guest, /Nothing is here yet/);
+  assert.match(guest, /Your Data Nest/);
+  assert.match(guest, /Save Grand Junction, CO/);
   assert.match(guest, /Other members cannot see it/);
   assert.equal(guest.includes('Shared workspace'), false);
   assert.equal(guest.includes('Shared Handover Brief'), false);

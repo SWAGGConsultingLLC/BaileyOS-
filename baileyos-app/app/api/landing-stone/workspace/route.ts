@@ -15,6 +15,8 @@ import {
   emptyPrivateSpace,
   PRIVATE_AWAITING,
 } from '@/lib/landing-stone/privateSpace';
+import { cleanNestPin, emptyPrivateNest, NEST_AWAITING } from '@/lib/landing-stone/privateNest';
+import { pinPrivateNestFeed, readPrivateNest, savePrivateNestPlace } from '@/lib/landing-stone/privateNestStore';
 import { readPrivateSpace, writePrivateItem } from '@/lib/landing-stone/privateSpaceStore';
 import { loadSlotConfig, slotViews } from '@/lib/landing-stone/slots';
 import {
@@ -122,13 +124,20 @@ export async function GET(req: Request) {
     return Response.json(await stewardDeck(), { headers: NO_STORE });
   }
   let space = emptyPrivateSpace(false, PRIVATE_AWAITING);
+  let nest = emptyPrivateNest(false, NEST_AWAITING);
   try {
     space = await readPrivateSpace(who.subject);
   } catch {
     space = emptyPrivateSpace(false, PRIVATE_AWAITING);
   }
+  try {
+    nest = await readPrivateNest(who.subject);
+  } catch {
+    nest = emptyPrivateNest(false, NEST_AWAITING);
+  }
   return Response.json({
     ...space,
+    nest,
     location: WORKSPACE_LOCATION,
     steward: false,
     handover: null,
@@ -146,6 +155,32 @@ export async function POST(req: Request) {
     if (parsed && typeof parsed === 'object') body = parsed as Record<string, unknown>;
   } catch {
     body = {};
+  }
+  if (body.action === 'save_private_nest_place') {
+    const decision = decidePrivateWrite({ signedIn: who.signedIn, steward: who.steward });
+    if (!decision.ok || !who.subject) {
+      return Response.json({ error: decision.ok ? 'Sign-in required.' : decision.error, stored: false }, { status: decision.ok ? 401 : decision.status, headers: NO_STORE });
+    }
+    const written = await savePrivateNestPlace(who.subject);
+    if (!written.ok) {
+      return Response.json({ error: written.error, stored: false }, { status: written.status, headers: NO_STORE });
+    }
+    return Response.json({ stored: true, nest: written.nest }, { headers: NO_STORE });
+  }
+  if (body.action === 'pin_private_nest_feed') {
+    const decision = decidePrivateWrite({ signedIn: who.signedIn, steward: who.steward });
+    if (!decision.ok || !who.subject) {
+      return Response.json({ error: decision.ok ? 'Sign-in required.' : decision.error, stored: false }, { status: decision.ok ? 401 : decision.status, headers: NO_STORE });
+    }
+    const cleaned = cleanNestPin(body);
+    if (!cleaned.ok) {
+      return Response.json({ error: cleaned.error, stored: false }, { status: 400, headers: NO_STORE });
+    }
+    const written = await pinPrivateNestFeed(who.subject, cleaned.pin);
+    if (!written.ok) {
+      return Response.json({ error: written.error, stored: false }, { status: written.status, headers: NO_STORE });
+    }
+    return Response.json({ stored: true, nest: written.nest }, { headers: NO_STORE });
   }
   if (body.action === 'save_private_item') {
     const decision = decidePrivateWrite({ signedIn: who.signedIn, steward: who.steward });

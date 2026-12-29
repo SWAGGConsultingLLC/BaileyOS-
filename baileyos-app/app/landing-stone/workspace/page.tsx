@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { WorkspaceView, type WorkspaceDeck } from '@/components/landing-stone/WorkspaceView';
+import { WorkspaceView, type NestFeedView, type WorkspaceDeck } from '@/components/landing-stone/WorkspaceView';
 import type { HandoverFields } from '@/lib/landing-stone/handover';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 
@@ -12,6 +12,8 @@ export default function WorkspacePage() {
   const [savingHandover, setSavingHandover] = useState(false);
   const [savingPrivate, setSavingPrivate] = useState(false);
   const [privateNote, setPrivateNote] = useState('');
+  const [savingNest, setSavingNest] = useState(false);
+  const [nestNote, setNestNote] = useState('');
   const [token, setToken] = useState('');
 
   async function load(bearer = token) {
@@ -25,6 +27,32 @@ export default function WorkspacePage() {
       setDeck(null);
       setNote(res.status === 401 ? 'Sign-in required.' : 'The workspace could not be read.');
       return;
+    }
+    if (body.steward !== true && body.nest?.place && bearer) {
+      const feeds = await fetch('/api/data-nest/feeds', {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer}` },
+        body: JSON.stringify({ lat: body.nest.place.lat, lon: body.nest.place.lon, radiusKm: 80 }),
+      });
+      const live = await feeds.json().catch(() => ({}));
+      if (feeds.ok && Array.isArray(live.items)) {
+        body.nest = {
+          ...body.nest,
+          feeds: live.items.map((item: NestFeedView) => ({
+            id: item.id,
+            title: item.title,
+            summary: item.summary,
+            sourceName: item.sourceName,
+            sourceUrl: item.sourceUrl,
+            issuedAt: item.issuedAt,
+          })),
+          fetchedAt: typeof live.fetchedAt === 'string' ? live.fetchedAt : null,
+          feedNote: '',
+        };
+      } else {
+        body.nest = { ...body.nest, feeds: [], fetchedAt: null, feedNote: 'Live feeds did not answer. No sample rows are shown.' };
+      }
     }
     setDeck(body);
     setNote(typeof body.note === 'string' ? body.note : 'Sign-in does not activate the Landing Stone, mark consensus, or authorize a live write.');
@@ -112,6 +140,67 @@ export default function WorkspacePage() {
     }
   }
 
+  async function saveNestPlace() {
+    setSavingNest(true);
+    setNestNote('Saving your Data Nest place.');
+    try {
+      const res = await fetch('/api/landing-stone/workspace', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action: 'save_private_nest_place' }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.stored !== true) {
+        setNestNote(typeof body.error === 'string' ? body.error : 'The place was not saved.');
+        return;
+      }
+      setNestNote('Grand Junction, CO is saved in your Data Nest.');
+      await load(token);
+    } catch {
+      setNestNote('The place was not saved.');
+    } finally {
+      setSavingNest(false);
+    }
+  }
+
+  async function pinNestFeed(feed: NestFeedView) {
+    setSavingNest(true);
+    setNestNote('Pinning to your Data Nest.');
+    try {
+      const res = await fetch('/api/landing-stone/workspace', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'pin_private_nest_feed',
+          feedId: feed.id,
+          title: feed.title,
+          sourceName: feed.sourceName,
+          sourceUrl: feed.sourceUrl,
+          issuedAt: feed.issuedAt,
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.stored !== true) {
+        setNestNote(typeof body.error === 'string' ? body.error : 'The pin was not saved.');
+        return;
+      }
+      setNestNote('Pinned to your Data Nest.');
+      await load(token);
+    } catch {
+      setNestNote('The pin was not saved.');
+    } finally {
+      setSavingNest(false);
+    }
+  }
+
   return (
     <WorkspaceView
       deck={deck}
@@ -123,6 +212,10 @@ export default function WorkspacePage() {
       onSavePrivateItem={savePrivateItem}
       savingPrivate={savingPrivate}
       privateNote={privateNote}
+      onSaveNestPlace={saveNestPlace}
+      onPinNestFeed={pinNestFeed}
+      savingNest={savingNest}
+      nestNote={nestNote}
     />
   );
 }

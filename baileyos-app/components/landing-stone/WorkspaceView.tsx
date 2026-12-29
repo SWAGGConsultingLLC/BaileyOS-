@@ -23,6 +23,18 @@ export type WorkspaceWitnessEntry = {
   created: string | null;
 };
 export type PrivateItemView = { id: number; title: string; body: string; updatedAt?: string };
+export type NestPinView = { id: number; feedId: string; title: string; sourceName: string; sourceUrl: string; issuedAt?: string | null };
+export type NestFeedView = { id: string; title: string; summary?: string; sourceName: string; sourceUrl: string; issuedAt?: string | null };
+export type PrivateNestView = {
+  ready?: boolean;
+  empty?: boolean;
+  place?: { label: string; lat: number; lon: number } | null;
+  pins?: NestPinView[];
+  note?: string;
+  feeds?: NestFeedView[];
+  fetchedAt?: string | null;
+  feedNote?: string;
+};
 
 export type WorkspaceDeck = {
   space?: 'steward' | 'private';
@@ -40,6 +52,7 @@ export type WorkspaceDeck = {
   items?: PrivateItemView[];
   empty?: boolean;
   ready?: boolean;
+  nest?: PrivateNestView;
   note?: string;
 };
 
@@ -80,10 +93,26 @@ export function WorkspaceView(props: {
   onSavePrivateItem?: (fields: { title: string; body: string }) => void;
   savingPrivate?: boolean;
   privateNote?: string;
+  onSaveNestPlace?: () => void;
+  onPinNestFeed?: (feed: NestFeedView) => void;
+  savingNest?: boolean;
+  nestNote?: string;
 }) {
   const deck = props.deck;
   if (deck && deck.steward !== true) {
-    return <PrivateSpaceView deck={deck} note={props.note} saving={props.savingPrivate === true} privateNote={props.privateNote || ''} onSave={props.onSavePrivateItem} />;
+    return (
+      <PrivateSpaceView
+        deck={deck}
+        note={props.note}
+        saving={props.savingPrivate === true}
+        privateNote={props.privateNote || ''}
+        onSave={props.onSavePrivateItem}
+        onSaveNestPlace={props.onSaveNestPlace}
+        onPinNestFeed={props.onPinNestFeed}
+        savingNest={props.savingNest === true}
+        nestNote={props.nestNote || ''}
+      />
+    );
   }
   const steps = deck?.corridor?.length ? deck.corridor : FALLBACK_STEPS;
   const landing = deck?.landing;
@@ -289,8 +318,15 @@ function PrivateSpaceView(props: {
   saving: boolean;
   privateNote: string;
   onSave?: (fields: { title: string; body: string }) => void;
+  onSaveNestPlace?: () => void;
+  onPinNestFeed?: (feed: NestFeedView) => void;
+  savingNest: boolean;
+  nestNote: string;
 }) {
   const items = props.deck.items || [];
+  const nest = props.deck.nest;
+  const feeds = nest?.feeds || [];
+  const pins = nest?.pins || [];
   const location = props.deck.location || 'Grand Junction, CO';
   return (
     <>
@@ -326,6 +362,54 @@ function PrivateSpaceView(props: {
             ))}
           </ul>
         )}
+        <section className="card" aria-label="Your Data Nest">
+          <p className="kicker">Your Data Nest</p>
+          <p className="text">{nest?.note || 'Your Data Nest is empty. Save Grand Junction, CO to see live weather, roads, and quakes for that area. Other members cannot see your nest.'}</p>
+          {!nest?.place ? (
+            <button className={`${TAP} btn-secondary`} type="button" disabled={props.savingNest} onClick={() => props.onSaveNestPlace?.()}>
+              {props.savingNest ? 'Saving' : 'Save Grand Junction, CO'}
+            </button>
+          ) : (
+            <p className="note">Saved place: {nest.place.label}. The server keeps a coarsened area only.</p>
+          )}
+          {nest?.place && (
+            <>
+              <p className="label">LIVE DATA{nest.fetchedAt ? ` · ${nest.fetchedAt}` : ''}</p>
+              {nest.feedNote ? <p className="note">{nest.feedNote}</p> : null}
+              {feeds.length === 0 ? (
+                <p className="text">No live feed rows are showing yet.</p>
+              ) : (
+                <ul className="plain private-items">
+                  {feeds.slice(0, 8).map(feed => (
+                    <li key={feed.id} className="card">
+                      <p className="kicker">LIVE DATA</p>
+                      <p className="text">{feed.title}</p>
+                      <p className="small">{feed.sourceName}{feed.issuedAt ? ` · ${feed.issuedAt}` : ''}</p>
+                      <a className="min-h-12" href={feed.sourceUrl}>{feed.sourceName}</a>
+                      <button className={`${TAP} btn-secondary`} type="button" disabled={props.savingNest} onClick={() => props.onPinNestFeed?.(feed)}>
+                        Pin to my nest
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          {pins.length > 0 && (
+            <>
+              <p className="label">Your pins</p>
+              <ul className="plain private-items">
+                {pins.map(pin => (
+                  <li key={pin.id} className="card">
+                    <p className="text">{pin.title}</p>
+                    <p className="small">{pin.sourceName}{pin.issuedAt ? ` · ${pin.issuedAt}` : ''}</p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {props.nestNote ? <p className="note" role="status">{props.nestNote}</p> : null}
+        </section>
         <section className="card" aria-label="Add a private note">
           <p className="kicker">Add a note</p>
           <form
