@@ -226,6 +226,16 @@ test('the public gate footer shows the proprietary SWAGG Consulting line', () =>
   assert.match(page, /BaileyOS Ω gates are proprietary to SWAGG Consulting LLC\. © 2026 SWAGG Consulting LLC\. All rights reserved\./);
 });
 
+test('the public gate hero shows the Steward decision line under the existing tagline', () => {
+  const page = readFileSync(new URL('app/gate/page.tsx', app), 'utf8');
+  const title = page.indexOf('id="hero-title"');
+  const tagline = page.indexOf('An operating system where AI prepares and a human steward decides. Every source is shown.');
+  const line = page.indexOf('AI prepares the evidence. A named human decides. Nothing counts until the Steward says so.');
+  assert.equal(title >= 0, true);
+  assert.equal(tagline > title, true);
+  assert.equal(line > tagline, true);
+});
+
 function requestFor(path: string, userAgent: string) {
   return new NextRequest(`https://baileyos-app.vercel.app${path}`, {
     headers: { 'user-agent': userAgent },
