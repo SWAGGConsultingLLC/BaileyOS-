@@ -6,6 +6,9 @@ import { test } from 'node:test';
 import { CanonAside } from '../../components/gate/CanonAside.tsx';
 import { GateSignIn } from '../../components/gate/GateSignIn.tsx';
 import { SuiteLauncher } from '../../components/gate/SuiteLauncher.tsx';
+import { GATE_DESCRIPTION, GATE_OG_TITLE, GATE_TITLE, gatePageMetadata } from '../seo/metadata.ts';
+import { LINKEDIN_BOT, robotsDocument } from '../seo/robots.ts';
+import { DEFAULT_SITE_URL } from '../seo/site.ts';
 import { LAUNCH_ROOMS, gateKind, gateOutcome, redirectUrl, safeNextPath } from './policy.ts';
 
 const app = new URL('../../', import.meta.url);
@@ -167,4 +170,44 @@ test('the signed-out gate shows the Steward authority card under the suite line'
   assert.equal(/\bproof\b/i.test(files), false);
   assert.equal(/tamper-proof/i.test(files), false);
   assert.equal(/\bSAFE\b/.test(files), false);
+});
+
+test('the signed-out gate keeps noindex and carries LinkedIn share tags', () => {
+  const meta = gatePageMetadata(DEFAULT_SITE_URL);
+  const page = readFileSync(new URL('app/gate/page.tsx', app), 'utf8');
+  assert.equal(meta.title, GATE_TITLE);
+  assert.equal(meta.description, GATE_DESCRIPTION);
+  assert.deepEqual(meta.robots, { index: false, follow: false });
+  assert.equal(meta.openGraph && 'title' in meta.openGraph ? meta.openGraph.title : '', GATE_OG_TITLE);
+  assert.equal(meta.openGraph && 'description' in meta.openGraph ? meta.openGraph.description : '', GATE_DESCRIPTION);
+  assert.equal(meta.openGraph && 'url' in meta.openGraph ? meta.openGraph.url : '', `${DEFAULT_SITE_URL}/gate`);
+  assert.equal(meta.openGraph && 'type' in meta.openGraph ? meta.openGraph.type : '', 'website');
+  assert.equal(meta.openGraph && 'siteName' in meta.openGraph ? meta.openGraph.siteName : '', 'BaileyOS');
+  const image = meta.openGraph && 'images' in meta.openGraph && Array.isArray(meta.openGraph.images)
+    ? meta.openGraph.images[0]
+    : null;
+  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', `${DEFAULT_SITE_URL}/brew/question-001.png?v=2`);
+  assert.equal(image && typeof image === 'object' && 'width' in image ? image.width : 0, 1200);
+  assert.equal(image && typeof image === 'object' && 'height' in image ? image.height : 0, 627);
+  assert.equal(image && typeof image === 'object' && 'alt' in image ? image.alt : '', 'BaileyOS');
+  assert.equal(meta.twitter?.card, 'summary_large_image');
+  assert.equal(String(meta.metadataBase), `${DEFAULT_SITE_URL}/`);
+  assert.match(page, /gatePageMetadata/);
+
+  const doc = robotsDocument(DEFAULT_SITE_URL);
+  const rules = Array.isArray(doc.rules) ? doc.rules : [doc.rules];
+  const everyone = rules.find(rule => rule?.userAgent === '*');
+  const linkedin = rules.find(rule => rule?.userAgent === LINKEDIN_BOT);
+  const everyoneDisallow = Array.isArray(everyone?.disallow) ? everyone.disallow : [everyone?.disallow];
+  const everyoneAllow = Array.isArray(everyone?.allow) ? everyone.allow : [everyone?.allow];
+  const linkedinAllow = Array.isArray(linkedin?.allow) ? linkedin.allow : [linkedin?.allow];
+  const linkedinDisallow = Array.isArray(linkedin?.disallow) ? linkedin.disallow : [linkedin?.disallow];
+  assert.equal(everyoneDisallow.includes('/gate'), true);
+  assert.equal(everyoneAllow.includes('/gate'), false);
+  assert.equal(linkedinAllow.includes('/gate'), true);
+  assert.equal(linkedinDisallow.includes('/gate'), false);
+  for (const path of everyoneDisallow) {
+    if (path === '/gate') continue;
+    assert.equal(linkedinDisallow.includes(path), true, path);
+  }
 });

@@ -4,14 +4,11 @@ import { redirect } from 'next/navigation';
 import { GateSignIn } from '@/components/gate/GateSignIn';
 import { LAUNCH_PATH, SUITE_COOKIE, safeNextPath } from '@/lib/gate/policy';
 import { readSuiteSession } from '@/lib/gate/session';
+import { gatePageMetadata } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'BaileyOS, welcome',
-  description: 'Sign in with LinkedIn to enter the BaileyOS suite. The 81 Canon stays free to read.',
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = gatePageMetadata();
 
 export default async function GatePage({ searchParams }: { searchParams?: { next?: string } }) {
   const next = safeNextPath(searchParams?.next) ?? LAUNCH_PATH;
