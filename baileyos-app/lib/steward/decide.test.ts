@@ -51,3 +51,14 @@ test('the return page shows steward only from the server flag', () => {
   assert.match(src, /SuiteBadge/);
   assert.doesNotMatch(src, /user_metadata|email ===/);
 });
+
+test('a Google or X identity cannot become steward by email or by a grant lookup alone', () => {
+  const grant = readFileSync(new URL('./store.ts', import.meta.url), 'utf8');
+  const decide = readFileSync(new URL('./decide.ts', import.meta.url), 'utf8');
+  const suite = readFileSync(new URL('../../app/api/suite/route.ts', import.meta.url), 'utf8');
+  assert.match(grant, /eq\('subject_id', subject\)/);
+  assert.doesNotMatch(grant, /email/);
+  assert.doesNotMatch(decide, /email/);
+  assert.match(suite, /decideSuiteSubject/);
+  assert.equal(isActiveSteward(OTHER, { subjectId: STEWARD, revokedAt: null }), false);
+});

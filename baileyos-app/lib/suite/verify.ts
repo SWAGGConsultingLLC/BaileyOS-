@@ -8,6 +8,8 @@ export const SUITE_SCOPES = 'openid profile email';
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PROVIDER_SUB = /^[A-Za-z0-9._-]{1,255}$/;
+/** Google and X stay off the LinkedIn suite path, including when Auth joins them by email. */
+const LOGIN_KEY_PROVIDERS = new Set(['google', 'x', 'twitter']);
 
 export type SuiteConfig = { url: string; publishableKey: string };
 export type VerifiedSuiteUser = {
@@ -175,9 +177,29 @@ function linkedInSub(user: VerifiedSuiteUser): string | null {
   return typeof sub === 'string' && PROVIDER_SUB.test(sub) ? sub : null;
 }
 
+function identityProviders(user: VerifiedSuiteUser): string[] {
+  const identities = Array.isArray(user.identities) ? user.identities : [];
+  return identities.flatMap(item => typeof item?.provider === 'string' ? [item.provider] : []);
+}
+
+/** Auth records oauth, password, or otp on this session. It does not name LinkedIn, Google, or X. */
+function sessionUsedOAuth(claims: Record<string, unknown>): boolean {
+  const amr = claims.amr;
+  if (!Array.isArray(amr) || amr.length === 0) return false;
+  return amr.some(entry => {
+    if (entry === 'oauth') return true;
+    return Boolean(entry && typeof entry === 'object' && (entry as { method?: unknown }).method === 'oauth');
+  });
+}
+
+function hasLoginKeyIdentity(user: VerifiedSuiteUser): boolean {
+  return identityProviders(user).some(provider => LOGIN_KEY_PROVIDERS.has(provider));
+}
+
 /**
  * The subject is the map auth user id returned by this project's Auth server.
  * The provider subject is that server's LinkedIn identity sub.
+ * This session must be an OAuth sign-in, and the account must not carry a Google or X identity.
  * Email, user_metadata, and app_metadata are ignored.
  */
 export function decideSuiteSubject(token: string, verifiedUser: VerifiedSuiteUser | null): SuiteDecision {
@@ -188,6 +210,8 @@ export function decideSuiteSubject(token: string, verifiedUser: VerifiedSuiteUse
   if (!verifiedUser || typeof verifiedUser.id !== 'string' || !USER_ID.test(verifiedUser.id) || claims.sub !== verifiedUser.id) {
     return { ok: false, status: 401, error: 'Sign-in required.' };
   }
+  if (!sessionUsedOAuth(claims)) return { ok: false, status: 401, error: 'Sign-in required.' };
+  if (hasLoginKeyIdentity(verifiedUser)) return { ok: false, status: 401, error: 'Sign-in required.' };
   const providerSub = linkedInSub(verifiedUser);
   if (!providerSub) return { ok: false, status: 401, error: 'Sign-in required.' };
   return { ok: true, subject: verifiedUser.id, providerSub };

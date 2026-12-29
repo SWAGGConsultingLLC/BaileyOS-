@@ -21,13 +21,15 @@ const good = {
   role: 'authenticated',
   email: 'person@example.test',
   user_metadata: { role: 'steward' },
+  amr: [{ method: 'oauth', timestamp: 1_700_000_000 }],
 };
 
 const linkedInUser = {
   id: SUBJECT,
   email: 'person@example.test',
+  email_confirmed_at: '2026-01-01T00:00:00Z',
   user_metadata: { role: 'steward' },
-  app_metadata: { role: 'admin' },
+  app_metadata: { role: 'admin', provider: 'email' },
   identities: [{ provider: 'linkedin_oidc', identity_data: { sub: 'linkedin-sub-1', email: 'person@example.test' } }],
 };
 
@@ -42,6 +44,51 @@ test('a LinkedIn identity is accepted and metadata is not a role', () => {
   const decision = decideSuiteSubject(token(good), linkedInUser);
   assert.deepEqual(decision, { ok: true, subject: SUBJECT, providerSub: 'linkedin-sub-1' });
   assert.equal('email' in decision, false);
+});
+
+test('an email identity linked beside LinkedIn still needs this OAuth session', () => {
+  const linked = {
+    ...linkedInUser,
+    identities: [
+      { provider: 'email', identity_data: { sub: SUBJECT, email: 'person@example.test' } },
+      { provider: 'linkedin_oidc', identity_data: { sub: 'linkedin-sub-1', email: 'person@example.test' } },
+    ],
+  };
+  assert.equal(decideSuiteSubject(token(good), linked).ok, true);
+  assert.equal(decideSuiteSubject(token({ ...good, amr: [{ method: 'password', timestamp: 1_700_000_000 }] }), linked).ok, false);
+});
+
+test('a Google or X session on a LinkedIn account joined by email is refused', () => {
+  const googleLinked = {
+    ...linkedInUser,
+    identities: [
+      { provider: 'linkedin_oidc', identity_data: { sub: 'linkedin-sub-1', email: 'person@example.test' } },
+      { provider: 'google', identity_data: { sub: 'google-sub-1', email: 'person@example.test' } },
+    ],
+  };
+  const xLinked = {
+    ...linkedInUser,
+    identities: [
+      { provider: 'linkedin_oidc', identity_data: { sub: 'linkedin-sub-1', email: 'person@example.test' } },
+      { provider: 'x', identity_data: { sub: 'x-sub-1', email: 'person@example.test' } },
+    ],
+  };
+  assert.equal(decideSuiteSubject(token(good), googleLinked).ok, false);
+  assert.equal(decideSuiteSubject(token(good), xLinked).ok, false);
+  assert.equal(decideSuiteSubject(token(good), {
+    id: SUBJECT,
+    identities: [{ provider: 'google', identity_data: { sub: 'google-sub-1' } }],
+  }).ok, false);
+  assert.equal(decideSuiteSubject(token(good), {
+    id: SUBJECT,
+    identities: [{ provider: 'x', identity_data: { sub: 'x-sub-1' } }],
+  }).ok, false);
+});
+
+test('a password or missing session method cannot use a LinkedIn identity', () => {
+  assert.equal(decideSuiteSubject(token({ ...good, amr: undefined }), linkedInUser).ok, false);
+  assert.equal(decideSuiteSubject(token({ ...good, amr: [{ method: 'password', timestamp: 1_700_000_000 }] }), linkedInUser).ok, false);
+  assert.equal(decideSuiteSubject(token({ ...good, amr: [{ method: 'otp', timestamp: 1_700_000_000 }] }), linkedInUser).ok, false);
 });
 
 test('the auth server must agree with the token subject', () => {
