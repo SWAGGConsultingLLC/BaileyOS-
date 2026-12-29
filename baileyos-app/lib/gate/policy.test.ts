@@ -115,3 +115,24 @@ test('the gate reuses the suite check and does not write an age row or grant ste
   assert.match(readFileSync(new URL('app/suite/page.tsx', app), 'utf8'), /\/api\/gate\/session/);
   assert.match(readFileSync(new URL('app/api/gate/oasis/route.ts', app), 'utf8'), /confirm'\) !== '18'/);
 });
+
+test('the signed-out gate shows the Steward authority card under the suite line', () => {
+  const page = readFileSync(new URL('app/gate/page.tsx', app), 'utf8');
+  const suiteLine = 'One sign-in covers the suite. The 81 Canon stays open beside it.';
+  const authority = page.indexOf('STEWARD AUTHORITY · SAMPLE · PENDING');
+  assert.ok(page.indexOf(suiteLine) < authority);
+  assert.ok(authority < page.indexOf('<GateSignIn'));
+  assert.match(page, /rounded-2xl border border-\[#C9943A\]\/50 p-4/);
+  assert.match(page, /Deuteronomy 6:9 \(KJV\): &quot;And thou shalt write them upon the posts of thy house, and on thy gates\.&quot;/);
+  assert.match(page, /Watch at the door/);
+  assert.match(page, /Romans 8:28: &quot;And we know that all things work together for good to them that love God, to them who are the called according to his purpose\.&quot;/);
+  assert.match(page, /Ezekiel 33:6: &quot;But if the watchman see the sword come, and blow not the trumpet, and the people be not warned \.\.\. his blood will I require at the watchman’s hand\.&quot;/);
+  assert.match(page, /Psalm 81:3: &quot;Blow up the trumpet in the new moon, in the time appointed, on our solemn feast day\.&quot;/);
+  assert.match(page, /Jude 1:4: &quot;For there are certain men crept in unawares \.\.\.&quot;/);
+  assert.match(page, /1\. The AI teaches nothing hidden\./);
+  assert.match(page, /2\. Every source is shown\./);
+  assert.match(page, /3\. Nothing moves up a tier or goes public without the Steward&apos;s say\./);
+  assert.match(page, /4\. No automatic consensus\./);
+  assert.match(page, /5\. Humans hold judgment; the Steward decides\./);
+  assert.equal(/[—–]/.test(page), false);
+});
