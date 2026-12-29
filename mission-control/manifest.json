@@ -1,7 +1,7 @@
 {
   "name": "Bailey OS Mission Control",
   "short_name": "Bailey OS",
-  "description": "SWAGG Consulting LLC — Mission Control Dashboard v2.0",
+  "description": "SWAGG Consulting LLC, Mission Control Dashboard v2.0",
   "start_url": "./",
   "display": "standalone",
   "orientation": "any",

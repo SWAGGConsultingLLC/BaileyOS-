@@ -20,9 +20,13 @@ export function normalizeSiteUrl(value: string | null | undefined): string | nul
   }
 }
 
-/** Canonical origin: NEXT_PUBLIC_SITE_URL when set, otherwise the Vercel app host. */
-export function siteUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return normalizeSiteUrl(env.NEXT_PUBLIC_SITE_URL) ?? DEFAULT_SITE_URL;
+/**
+ * Canonical origin for public metadata, Open Graph URLs, and the sitemap.
+ * Both app hosts serve the same pages. Search tags always name the Vercel host.
+ * NEXT_PUBLIC_SITE_URL is ignored here so a custom host cannot declare itself canonical.
+ */
+export function siteUrl(_env: NodeJS.ProcessEnv = process.env): string {
+  return DEFAULT_SITE_URL;
 }
 
 export function googleSiteVerification(env: NodeJS.ProcessEnv = process.env): string | undefined {

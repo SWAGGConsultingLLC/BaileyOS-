@@ -15,11 +15,11 @@ export const ISOLATION_SCHEMA_VERSION = '1.0';
 
 export const ISOLATION_SOURCES = [
   { id: 'random-external', label: 'Random / External' },
-  { id: 'seat-a-grok', label: 'Seat A — Grok' },
-  { id: 'seat-b-gemini', label: 'Seat B — Gemini' },
-  { id: 'seat-c-github', label: 'Seat C — GitHub Models' },
-  { id: 'seat-d-kimi', label: 'Seat D — Kimi' },
-  { id: 'seat-e-claude', label: 'Seat E — Claude' },
+  { id: 'seat-a-grok', label: 'Seat A: Grok' },
+  { id: 'seat-b-gemini', label: 'Seat B: Gemini' },
+  { id: 'seat-c-github', label: 'Seat C: GitHub Models' },
+  { id: 'seat-d-kimi', label: 'Seat D: Kimi' },
+  { id: 'seat-e-claude', label: 'Seat E: Claude' },
   { id: 'voice-dictation', label: 'Voice Dictation' },
 ] as const;
 
