@@ -39,10 +39,14 @@ const SESSION_PREFIXES = [
   '/signal-ark',
   '/launch',
   '/oasis',
+  '/members',
+  '/messages',
   '/api/data-nest',
   '/api/landing-stone',
   '/api/steward',
   '/api/signal-ark',
+  '/api/members',
+  '/api/messages',
   '/api/gate/oasis',
   '/api/gate/seat',
 ];
@@ -59,6 +63,8 @@ export const LAUNCH_ROOMS = [
   { href: '/signal-ark', title: 'Signal Ark', detail: 'Signals inside the suite.' },
   { href: '/mission-control', title: 'Mission Control', detail: 'Command room for the active corridor. Opens after the 18+ step.' },
   { href: '/living-archive', title: 'Living Archive', detail: '28-day retention and closed-cycle records. Opens after the 18+ step.' },
+  { href: '/members', title: 'Members', detail: 'Member cards and LinkedIn profile links. Hidden until you choose to be visible.' },
+  { href: '/messages', title: 'Messages', detail: 'Private messages with another visible member. Kept for 28 days.' },
 ] as const;
 
 export function normalizePath(pathname: string): string {
@@ -177,6 +183,8 @@ export function pageForGatedApi(pathname: string): string | null {
   if (startsWithPath(path, '/api/data-nest')) return '/data-nest';
   if (startsWithPath(path, '/api/gate/oasis')) return '/oasis';
   if (startsWithPath(path, '/api/gate/seat')) return '/launch';
+  if (startsWithPath(path, '/api/members')) return '/members';
+  if (startsWithPath(path, '/api/messages')) return '/messages';
   return LAUNCH_PATH;
 }
 
@@ -192,6 +200,8 @@ export function roomLabel(pathname: string): string {
   if (startsWithPath(path, '/steward')) return 'Steward report';
   if (startsWithPath(path, '/oasis')) return 'Mission Control and Living Archive';
   if (startsWithPath(path, '/launch')) return 'BaileyOS';
+  if (startsWithPath(path, '/members')) return 'Members';
+  if (startsWithPath(path, '/messages')) return 'Messages';
   return 'this room';
 }
 

@@ -122,9 +122,10 @@ test('GitHub Pages robots and sitemap stay on the static host', () => {
   const robotsTxt = readFileSync(new URL('../../../robots.txt', import.meta.url), 'utf8');
   const sitemapXml = readFileSync(new URL('../../../sitemap.xml', import.meta.url), 'utf8');
   assert.match(robotsTxt, /Sitemap: https:\/\/os\.swaggconsulting\.com\/sitemap\.xml/);
-  assert.match(sitemapXml, /https:\/\/os\.swaggconsulting\.com\//);
-  assert.match(sitemapXml, /https:\/\/os\.swaggconsulting\.com\/canon\//);
-  assert.match(sitemapXml, /https:\/\/os\.swaggconsulting\.com\/landing-stone\//);
+  assert.match(sitemapXml, /https:\/\/swaggconsultingllc\.github\.io\/BaileyOS-\//);
+  assert.match(sitemapXml, /https:\/\/swaggconsultingllc\.github\.io\/BaileyOS-\/canon\//);
+  assert.match(sitemapXml, /https:\/\/swaggconsultingllc\.github\.io\/BaileyOS-\/mission-control\/ark-dashboard\.html/);
+  assert.equal(sitemapXml.includes('/landing-stone/'), false);
   const home = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
   assert.match(home, /rel="canonical"/);
   assert.match(home, /application\/ld\+json/);
