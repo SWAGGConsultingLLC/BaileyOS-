@@ -6,8 +6,11 @@
  * The 18+ step is a cookie on this host. It does not write an age row.
  */
 
+import { isRestoredPage } from '../restored-pages/catalog';
+
 export const SUITE_COOKIE = 'baileyos_suite';
 export const OASIS_COOKIE = 'baileyos_oasis';
+export { AGE_GATE_COOKIE, AGE_GATE_OPEN } from '../restored-pages/agePass';
 export const GATE_NEXT_KEY = 'baileyos_gate_next';
 export const LAUNCH_PATH = '/launch';
 
@@ -85,6 +88,7 @@ export function gateKind(pathname: string): GateKind {
   if (startsWithPath(path, '/api/brew')) return 'open';
   if (startsWithPath(path, '/api/suite')) return 'open';
   if (startsWithPath(path, '/api/retention')) return 'open';
+  if (isRestoredPage(path)) return 'session';
   if (OASIS_PREFIXES.some(prefix => startsWithPath(path, prefix))) return 'oasis';
   if (SESSION_PREFIXES.some(prefix => startsWithPath(path, prefix))) return 'session';
   return 'open';
@@ -183,6 +187,7 @@ export function pageForGatedApi(pathname: string): string | null {
 /** Room name for the shared access page. */
 export function roomLabel(pathname: string): string {
   const path = normalizePath(pathname);
+  if (isRestoredPage(path)) return 'BaileyOS docs';
   if (startsWithPath(path, '/landing-stone')) return 'Landing Stone';
   if (startsWithPath(path, '/signal-ark')) return 'Signal Ark';
   if (startsWithPath(path, '/mission-control')) return 'Mission Control';

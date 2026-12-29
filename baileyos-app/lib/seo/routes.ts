@@ -32,6 +32,9 @@ export const ROBOTS_DISALLOW = [
   '/signal-ark',
   '/mission-control',
   '/living-archive',
+  '/README.md',
+  '/docs',
+  '/supabase',
 ] as const;
 
 export const DEAD_ROBOTS_PATHS = ['/brew', '/ark', '/mission-control/ark-dashboard'] as const;

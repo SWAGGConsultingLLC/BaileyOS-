@@ -48,7 +48,7 @@ function newWitnessId(): string {
   return `w-${Date.now()}`;
 }
 
-export function AgeGateApp() {
+export function AgeGateApp({ nextPath = null }: { nextPath?: string | null }) {
   const currentYear = new Date().getFullYear();
   const [birthYearText, setBirthYearText] = useState('');
   const [threshold] = useState(DEFAULT_THRESHOLD);
@@ -64,8 +64,12 @@ export function AgeGateApp() {
       connection?: { effectiveType?: string; downlink?: number; rtt?: number; saveData?: boolean };
     };
     setLiveMode(detectOperatingMode(readConnectionHint(nav)));
-    setWitness(readWitnessLog(storage(), Date.now()));
-  }, []);
+    const current = readWitnessLog(storage(), Date.now());
+    setWitness(current);
+    if (nextPath && current.some(entry => witnessEntryVerified(entry))) {
+      window.location.replace(nextPath);
+    }
+  }, [nextPath]);
 
   const evaluationTimeUtc = useMemo(() => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), [check, liveMode, authorized]);
   const overrideContext = useMemo(() => ({
@@ -139,6 +143,7 @@ export function AgeGateApp() {
     }
     setAuthorized(true);
     setNote('Recoverable steward override recorded in the local Witness Log. The three-axis readout is unchanged.');
+    if (nextPath) window.location.replace(nextPath);
   }
 
   function holdGate() {
