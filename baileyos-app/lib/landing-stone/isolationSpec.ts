@@ -8,7 +8,7 @@ export const ISOLATION_SPEC_TITLE = 'Random & Multi-AI Input Isolation Protocol 
 
 export const ISOLATION_SPEC_SECTIONS: ReadonlyArray<{ heading: string; body: string[] }> = [
   {
-    heading: 'Layer 1 — Quarantine Entry (QUARANTINED / PENDING)',
+    heading: 'Layer 1: Quarantine Entry (QUARANTINED / PENDING)',
     body: [
       'All random, external, voice, or advisor-supplied inputs enter an isolated plain-text buffer.',
       'Zero HTML or script execution. Zero automatic tool execution. Zero write path to main, Supabase, or live telemetry.',
@@ -16,7 +16,7 @@ export const ISOLATION_SPEC_SECTIONS: ReadonlyArray<{ heading: string; body: str
     ],
   },
   {
-    heading: 'Layer 2 — Deterministic Gate (Jude 1 Pre-Flight Filter)',
+    heading: 'Layer 2: Deterministic Gate (Jude 1 Pre-Flight Filter)',
     body: [
       'Unicode NFC normalization, then control-character and zero-width stripping.',
       'HTML and script tags are neutralized. The preview stays plain text and is never rendered as HTML.',
@@ -27,7 +27,7 @@ export const ISOLATION_SPEC_SECTIONS: ReadonlyArray<{ heading: string; body: str
     ],
   },
   {
-    heading: 'Layer 3 — Fail-Closed Hold & Steward Promotion (ABSCS81)',
+    heading: 'Layer 3: Fail-Closed Hold & Steward Promotion (ABSCS81)',
     body: [
       'Default posture is fail-closed HOLD.',
       'Only Steward ABSCS81 can Promote to Advisor Packet or Drop.',
@@ -39,7 +39,7 @@ export const ISOLATION_SPEC_SECTIONS: ReadonlyArray<{ heading: string; body: str
   {
     heading: 'Multi-LLM Seat Alignment',
     body: [
-      'Seat A — Grok, Seat B — Gemini, Seat C — GitHub Models / Copilot, Seat D — Kimi, and Seat E — Claude are read-only advisory seats under Steward ABSCS81.',
+      'Seat A: Grok, Seat B: Gemini, Seat C: GitHub Models / Copilot, Seat D: Kimi, and Seat E: Claude are read-only advisory seats under Steward ABSCS81.',
       'A seat may supply text. A seat may not Promote, Drop, write main, write Supabase, or run a tool from this lane.',
     ],
   },

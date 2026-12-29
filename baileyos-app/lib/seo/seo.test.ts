@@ -30,9 +30,10 @@ function seoBlob(): string {
   ].join('\n');
 }
 
-test('site URL prefers NEXT_PUBLIC_SITE_URL and falls back to the Vercel host', () => {
+test('site URL stays on the Vercel host even when a custom site URL is set', () => {
   assert.equal(siteUrl({}), DEFAULT_SITE_URL);
-  assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: 'https://app.swaggconsulting.com/' }), 'https://app.swaggconsulting.com');
+  assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: 'https://app.swaggconsulting.com/' }), DEFAULT_SITE_URL);
+  assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: 'https://360degreebrewing.swaggconsulting.com' }), DEFAULT_SITE_URL);
   assert.equal(normalizeSiteUrl('https://baileyos-app.vercel.app/extra'), null);
   assert.equal(normalizeSiteUrl('javascript:alert(1)'), null);
   assert.equal(googleSiteVerification({}), undefined);
@@ -47,7 +48,7 @@ test('root metadata carries metadataBase and optional Google verification', () =
     NEXT_PUBLIC_SITE_URL: 'https://app.swaggconsulting.com',
     NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: 'abc123',
   });
-  assert.equal(String(verified.metadataBase), 'https://app.swaggconsulting.com/');
+  assert.equal(String(verified.metadataBase), `${DEFAULT_SITE_URL}/`);
   assert.deepEqual(verified.verification, { google: 'abc123' });
 });
 
