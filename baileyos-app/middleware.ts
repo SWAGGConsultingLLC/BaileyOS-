@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { OASIS_COOKIE, SUITE_COOKIE, gateKind, gateOutcome, humanNextPath, pageForGatedApi, prefersHtmlDocument, redirectUrl } from '@/lib/gate/policy';
+import { AGE_GATE_COOKIE, AGE_GATE_OPEN, OASIS_COOKIE, SUITE_COOKIE, gateKind, gateOutcome, humanNextPath, pageForGatedApi, prefersHtmlDocument, redirectUrl } from '@/lib/gate/policy';
+import { isRestoredPage } from '@/lib/restored-pages/catalog';
 import { readSeatAccess } from '@/lib/gate/seatStore';
 import { readSuiteSession } from '@/lib/gate/session';
 import { AI_CRAWLER_DENY, isAiCrawler, withAiRobotsTag } from '@/lib/seo/aiCrawlers';
@@ -41,11 +42,30 @@ export async function middleware(request: NextRequest) {
   const marker = request.cookies.get('baileyos_suite_signin')?.value ?? '';
   const session = token ? await readSuiteSession(token, marker) : null;
   const oasis = request.cookies.get(OASIS_COOKIE)?.value ?? '';
+  const restored = isRestoredPage(pathname);
+  const ageOpen = request.cookies.get(AGE_GATE_COOKIE)?.value === AGE_GATE_OPEN;
   const outcome = gateOutcome({
     pathname,
     hasSession: session !== null,
     oasisMatches: session !== null && oasis === session.subject,
   });
+
+  if (restored) {
+    const browserGet = (request.method === 'GET' || request.method === 'HEAD')
+      && prefersHtmlDocument(request.headers.get('accept'));
+    if (!session && !browserGet) {
+      return applyAiRobotsTag(NextResponse.json(
+        { error: 'Sign-in required.' },
+        { status: 401, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } },
+      ));
+    }
+    if (!ageOpen && browserGet) {
+      const shell = NextResponse.next();
+      shell.headers.set('X-Robots-Tag', 'noindex');
+      shell.headers.set('Cache-Control', 'private, no-store');
+      return applyAiRobotsTag(shell);
+    }
+  }
 
   const browserGet = (request.method === 'GET' || request.method === 'HEAD')
     && prefersHtmlDocument(request.headers.get('accept'));
@@ -70,7 +90,7 @@ export async function middleware(request: NextRequest) {
   }
 
   const seatAskPath = pathname === '/api/gate/seat' || pathname.startsWith('/api/gate/seat/');
-  if (session && gateKind(pathname) !== 'open' && pathname !== '/gate' && !seatAskPath) {
+  if (session && gateKind(pathname) !== 'open' && pathname !== '/gate' && !seatAskPath && !restored) {
     const access = await readSeatAccess(session.subject);
     if (access.ready && !access.seated) {
       const next = humanNextPath(pageForGatedApi(pathname) ?? pathname) ?? '/launch';
