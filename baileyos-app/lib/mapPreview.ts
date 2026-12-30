@@ -5,7 +5,7 @@ import { DEFAULT_SITE_URL } from './seo/site';
 
 export const MAP_TITLE = HOME_TITLE;
 export const MAP_DESCRIPTION = HOME_DESCRIPTION;
-export const MAP_IMAGE_PATH = '/brew/question-001.png?v=2';
+export const MAP_IMAGE_PATH = '/gate/opengraph-image';
 
 /** Canonical origin for map share tags. The serving host does not change it. */
 export function mapOrigin(_hostHeader?: string | null): string {
