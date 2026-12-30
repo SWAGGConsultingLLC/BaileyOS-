@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QuestionManager } from '../../components/steward/QuestionManager.tsx';
 import { gateKind } from '../gate/policy.ts';
-import { assertNoIdentity, questionStatusMessage } from './question001.ts';
+import { assertNoIdentity, formatQuestionDate, questionStatusMessage } from './question001.ts';
 import {
   QUESTIONS_MIGRATION,
   QUESTIONS_NOT_CONNECTED,
@@ -68,8 +68,8 @@ test('question 001 cannot be edited, and voted choices stay fixed', () => {
 });
 
 test('the close window treats an unmigrated row like question 001 and a closed status as closed', () => {
-  const future = '2026-12-30T18:00:00.000Z';
-  const past = '2026-12-08T02:52:47.000Z';
+  const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const past = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   assert.equal(questionWindowFromRow({ opens_at: null, closes_at: future }, 'legacy').closed, false);
   assert.equal(questionWindowFromRow({ opens_at: null, closes_at: past }, 'legacy').closed, true);
   assert.equal(questionWindowFromRow({ status: 'closed', archived: true }, 'status').closed, true);
@@ -81,7 +81,7 @@ test('the close window treats an unmigrated row like question 001 and a closed s
   assert.equal(questionWindowFromRow(null, 'status').closed, false);
   assert.match(questionStatusMessage({ opensAt: null, closesAt: null, closed: true, archived: true }), /archived/);
   assert.match(questionStatusMessage({ opensAt: null, closesAt: null, closed: true, status: 'draft' }), /draft/);
-  assert.equal(questionStatusMessage({ opensAt: null, closesAt: future, closed: false }), `Voting closes Dec 30, 2026`);
+  assert.equal(questionStatusMessage({ opensAt: null, closesAt: future, closed: false }), `Voting closes ${formatQuestionDate(future)}`);
 });
 
 test('public question text has no identity fields', () => {

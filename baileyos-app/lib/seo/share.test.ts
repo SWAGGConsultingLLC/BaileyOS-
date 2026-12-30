@@ -121,6 +121,7 @@ test('share copy and image source stay free of forbidden words and em dashes', (
     readFileSync(new URL('../../app/brewing/opengraph-image.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brew/mission/opengraph-image.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brew/q/[id]/opengraph-image.tsx', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../app/brew/q/[id]/twitter-image.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brew/q/[id]/page.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brew/q/[id]/vote/page.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brew/q/[id]/verify/page.tsx', import.meta.url), 'utf8'),
@@ -130,4 +131,18 @@ test('share copy and image source stay free of forbidden words and em dashes', (
   assert.equal(FORBIDDEN.test(blob), false);
   assert.equal(EM_DASH.test(blob), false);
   assert.equal(blob.includes('Grand Junction, CO') || blob.includes('PUBLIC_PLACE'), true);
+});
+
+test('question share cards read only public questions and skip drafts', () => {
+  const catalog = readFileSync(new URL('../brew/catalog.ts', import.meta.url), 'utf8');
+  const og = readFileSync(new URL('../../app/brew/q/[id]/opengraph-image.tsx', import.meta.url), 'utf8');
+  const twitter = readFileSync(new URL('../../app/brew/q/[id]/twitter-image.tsx', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../app/brew/q/[id]/page.tsx', import.meta.url), 'utf8');
+  assert.match(catalog, /if \(!stored \|\| stored\.status === 'draft'\) return null;/);
+  assert.match(og, /readPublicQuestion/);
+  assert.match(twitter, /readPublicQuestion/);
+  assert.match(page, /readPublicQuestion/);
+  assert.doesNotMatch(og, /status === 'draft'|consensus_questions/);
+  assert.doesNotMatch(twitter, /status === 'draft'|consensus_questions/);
+  assert.equal(questionShareDescription('003', null).includes('draft'), false);
 });
