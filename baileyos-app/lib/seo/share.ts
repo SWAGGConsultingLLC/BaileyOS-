@@ -1,0 +1,146 @@
+import { QUESTION_DESCRIPTION, QUESTION_ID, QUESTION_IMAGE, QUESTION_TITLE } from '../brew/question001';
+import { questionKey } from '../brew/questions';
+import {
+  AGE_GATE_DESCRIPTION,
+  AGE_GATE_TITLE,
+  BREW_MISSION_DESCRIPTION,
+  BREW_MISSION_TITLE,
+  BREWING_DESCRIPTION,
+  BREWING_TITLE,
+  DRONE_DESCRIPTION,
+  DRONE_TITLE,
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+} from './copy';
+import { publicPageMetadata } from './metadata';
+import type { Metadata } from 'next';
+
+export const HOME_IMAGE_PATH = '/og/home';
+export const AGE_GATE_IMAGE_PATH = '/age-gate/opengraph-image';
+export const DRONE_IMAGE_PATH = '/drone/opengraph-image';
+export const BREWING_IMAGE_PATH = '/brewing/opengraph-image';
+export const BREW_MISSION_IMAGE_PATH = '/brew/mission/opengraph-image';
+
+export const HOME_OG_HEADLINE = 'Neighborhood map';
+export const HOME_OG_LINE = 'Signal Finder, 360° Brewing, and Age Gate OS';
+export const HOME_OG_ALT = 'BaileyOS neighborhood map in Grand Junction, CO';
+
+export const AGE_GATE_OG_HEADLINE = 'Age Gate OS';
+export const AGE_GATE_OG_LINE = 'Three-axis assurance with a self-attestation fallback';
+export const AGE_GATE_OG_ALT = 'Age Gate OS share card for BaileyOS in Grand Junction, CO';
+
+export const DRONE_OG_HEADLINE = 'Drone continuity';
+export const DRONE_OG_LINE = 'Online, Degraded, and Dark states';
+export const DRONE_OG_ALT = 'Drone continuity share card for BaileyOS in Grand Junction, CO';
+
+export const BREWING_OG_TITLE = '360° Brewing';
+export const BREWING_OG_LINE = 'Public questions, one verified vote per person';
+export const BREWING_OG_ALT = '360° Brewing share card';
+
+export const BREW_MISSION_OG_TITLE = 'Our Mission';
+export const BREW_MISSION_OG_LINE = 'Show up and keep the record honest';
+export const BREW_MISSION_OG_ALT = '360° Brewing mission share card';
+
+export function questionOgPath(id: string): string {
+  return `/brew/q/${id}/opengraph-image`;
+}
+
+export function questionShareTitle(id: string): string {
+  return id === QUESTION_ID ? QUESTION_TITLE : `360° Brewing | Question #${id}`;
+}
+
+export function questionShareDescription(id: string, prompt?: string | null): string {
+  if (id === QUESTION_ID) return QUESTION_DESCRIPTION;
+  const clean = (prompt ?? '').replace(/\s+/g, ' ').trim();
+  if (clean) {
+    return `360° Brewing Question #${id}. ${clean} One verified vote per person. Results counted in the open.`;
+  }
+  return `360° Brewing Question #${id}. One verified vote per person. Results counted in the open.`;
+}
+
+export function questionOgAlt(id: string): string {
+  return `360° Brewing Question #${id} share card`;
+}
+
+export function questionOgLine(prompt?: string | null): string {
+  const clean = (prompt ?? '').replace(/\s+/g, ' ').trim();
+  return clean || 'One verified vote per person. Results counted in the open.';
+}
+
+export function homeShareMetadata(origin?: string): Metadata {
+  return publicPageMetadata({
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    path: '/',
+    origin,
+    imagePath: HOME_IMAGE_PATH,
+    imageAlt: HOME_OG_ALT,
+  });
+}
+
+export function ageGateShareMetadata(): Metadata {
+  return publicPageMetadata({
+    title: AGE_GATE_TITLE,
+    description: AGE_GATE_DESCRIPTION,
+    path: '/age-gate',
+    imagePath: AGE_GATE_IMAGE_PATH,
+    imageAlt: AGE_GATE_OG_ALT,
+  });
+}
+
+export function droneShareMetadata(): Metadata {
+  return publicPageMetadata({
+    title: DRONE_TITLE,
+    description: DRONE_DESCRIPTION,
+    path: '/drone',
+    imagePath: DRONE_IMAGE_PATH,
+    imageAlt: DRONE_OG_ALT,
+  });
+}
+
+export function brewingShareMetadata(): Metadata {
+  return publicPageMetadata({
+    title: BREWING_TITLE,
+    description: BREWING_DESCRIPTION,
+    path: '/brewing',
+    imagePath: BREWING_IMAGE_PATH,
+    imageAlt: BREWING_OG_ALT,
+  });
+}
+
+export function brewMissionShareMetadata(): Metadata {
+  return publicPageMetadata({
+    title: BREW_MISSION_TITLE,
+    description: BREW_MISSION_DESCRIPTION,
+    path: '/brew/mission',
+    imagePath: BREW_MISSION_IMAGE_PATH,
+    imageAlt: BREW_MISSION_OG_ALT,
+  });
+}
+
+export function questionShareMetadata(input: {
+  id: string;
+  path: string;
+  prompt?: string | null;
+}): Metadata {
+  if (input.id === QUESTION_ID) {
+    return publicPageMetadata({
+      title: QUESTION_TITLE,
+      description: QUESTION_DESCRIPTION,
+      path: input.path,
+      imageUrl: QUESTION_IMAGE,
+      imageAlt: '360° Brewing Question #001',
+      imageHeight: 627,
+    });
+  }
+  if (!questionKey(input.id)) {
+    return { title: '360° Brewing', robots: { index: false, follow: false } };
+  }
+  return publicPageMetadata({
+    title: questionShareTitle(input.id),
+    description: questionShareDescription(input.id, input.prompt),
+    path: input.path,
+    imagePath: questionOgPath(input.id),
+    imageAlt: questionOgAlt(input.id),
+  });
+}
