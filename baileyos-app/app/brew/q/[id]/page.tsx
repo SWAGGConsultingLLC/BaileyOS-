@@ -7,7 +7,7 @@ import { readPublicQuestion } from '@/lib/brew/catalog';
 import { questionKey } from '@/lib/brew/questions';
 import { BREWING_DESCRIPTION } from '@/lib/seo/copy';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
-import { publicPageMetadata } from '@/lib/seo/metadata';
+import { GATE_IMAGE_PATH, publicPageMetadata } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +17,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     title: `360° Brewing | Question #${params.id}`,
     description: BREWING_DESCRIPTION,
     path: `/brew/q/${params.id}`,
+    imagePath: GATE_IMAGE_PATH,
   });
 }
 

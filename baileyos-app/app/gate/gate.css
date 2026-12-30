@@ -141,6 +141,64 @@
 .gate-root .btn svg { width: 22px; height: 22px; flex: none; }
 .gate-root .hero-note { margin: 18px 0 0; color: var(--muted); font-size: 1rem; }
 .gate-root .later-signin { margin: 14px 0 0; color: var(--muted); font-size: 1rem; }
+.gate-root .moon-cycle {
+  margin: 0 0 28px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(201, 148, 58, 0.1);
+}
+.gate-root .moon-cycle-kicker {
+  margin: 0 0 8px;
+  color: var(--gold-2);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+.gate-root .moon-cycle-copy {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  line-height: 1.45;
+  color: var(--paper);
+}
+.gate-root .moon-cycle-lead {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.gate-root .moon-cycle-count {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.gate-root .moon-cycle-unit {
+  background: var(--navy-2);
+  border-radius: 12px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.gate-root .moon-cycle-amount {
+  display: block;
+  font-weight: 800;
+  font-size: 1.35rem;
+  color: var(--gold-2);
+  letter-spacing: 0.04em;
+}
+.gate-root .moon-cycle-label {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gate-root .moon-cycle-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
 .gate-root .room-lock {
   margin: 0 0 24px;
   padding: 18px 18px 8px;

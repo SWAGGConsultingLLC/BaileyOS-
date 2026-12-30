@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import robots from '../../app/robots.ts';
 import { AGE_GATE_DESCRIPTION, BREWING_DESCRIPTION, DRONE_DESCRIPTION, HOME_DESCRIPTION } from './copy.ts';
-import { baileyosJsonLd, jsonLdScript } from './jsonld.ts';
-import { publicPageMetadata, rootMetadata } from './metadata.ts';
-import { robotsDocument } from './robots.ts';
+import { baileyosJsonLd, gateJsonLd, jsonLdScript } from './jsonld.ts';
+import { GATE_DESCRIPTION, GATE_TITLE, publicPageMetadata, rootMetadata } from './metadata.ts';
+import { robotsDocument, SEARCH_PREVIEW_BOTS } from './robots.ts';
 import { DEAD_ROBOTS_PATHS, PUBLIC_INDEXABLE_PATHS, ROBOTS_ALLOW, ROBOTS_DISALLOW } from './routes.ts';
 import { sitemapEntries } from './sitemap.ts';
 import { DEFAULT_SITE_URL, googleSiteVerification, normalizeSiteUrl, siteUrl } from './site.ts';
@@ -20,6 +20,9 @@ function seoBlob(): string {
     DRONE_DESCRIPTION,
     BREWING_DESCRIPTION,
     jsonLdScript(baileyosJsonLd(DEFAULT_SITE_URL)),
+    jsonLdScript(gateJsonLd(DEFAULT_SITE_URL)),
+    GATE_TITLE,
+    GATE_DESCRIPTION,
     JSON.stringify(robotsDocument(DEFAULT_SITE_URL)),
     JSON.stringify(sitemapEntries([], DEFAULT_SITE_URL)),
     readFileSync(new URL('../../app/robots.ts', import.meta.url), 'utf8'),
@@ -87,6 +90,22 @@ test('JSON-LD names the organization and software with Grand Junction, CO only',
   assert.equal(PRIVATE_PLACE.test(blob), false);
 });
 
+test('gate JSON-LD names the free moon cycle offer at price 0', () => {
+  const blob = jsonLdScript(gateJsonLd(DEFAULT_SITE_URL));
+  assert.match(blob, /"@type":"Organization"/);
+  assert.match(blob, /SWAGG Consulting LLC/);
+  assert.match(blob, /"@type":"Event"/);
+  assert.match(blob, /BaileyOS free moon cycle/);
+  assert.match(blob, /"startDate":"2027-01-01"/);
+  assert.match(blob, /"endDate":"2027-01-28"/);
+  assert.match(blob, /"@type":"Offer"/);
+  assert.match(blob, /"price":"0"/);
+  assert.equal(blob.includes('streetAddress'), false);
+  assert.equal(PRIVATE_PLACE.test(blob), false);
+  assert.match(GATE_TITLE, /free moon cycle/i);
+  assert.match(GATE_DESCRIPTION, /free moon cycle/i);
+});
+
 test('sitemap lists only the stable public indexable routes', () => {
   const entries = sitemapEntries(['/brew/q/002'], DEFAULT_SITE_URL);
   const urls = entries.map(entry => entry.url);
@@ -95,7 +114,7 @@ test('sitemap lists only the stable public indexable routes', () => {
     assert.equal(urls.includes(expected), true, path);
   }
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/brew/q/002`), true);
-  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/canon`), false);
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/canon`), true);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/gate`), true);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/brew`), false);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/launch`), false);
@@ -116,6 +135,15 @@ test('robots allow real public routes and drop dead 404 paths', () => {
     assert.equal(allow.includes(path), false, path);
   }
   assert.equal(doc.sitemap, `${siteUrl()}/sitemap.xml`);
+  const full = robotsDocument(DEFAULT_SITE_URL);
+  const allRules = Array.isArray(full.rules) ? full.rules : [full.rules];
+  for (const agent of SEARCH_PREVIEW_BOTS) {
+    const rule = allRules.find(entry => entry?.userAgent === agent);
+    const botAllow = Array.isArray(rule?.allow) ? rule.allow : [rule?.allow];
+    assert.equal(Boolean(rule), true, agent);
+    assert.equal(botAllow.includes('/gate'), true, agent);
+    assert.equal(botAllow.includes('/canon'), true, agent);
+  }
 });
 
 test('GitHub Pages robots and sitemap stay on the static host', () => {
