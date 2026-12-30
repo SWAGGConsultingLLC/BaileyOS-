@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { BREW_LOGO_PNG_BASE64 } from './brewLogoData';
 
 /** Data URL for the supplied 360° Brewing mark, used on share images. */
 export function brewLogoSrc(): string {
-  const bytes = readFileSync(join(process.cwd(), 'public/brew/360-brewing-logo.png'));
-  return `data:image/png;base64,${bytes.toString('base64')}`;
+  return `data:image/png;base64,${BREW_LOGO_PNG_BASE64}`;
 }

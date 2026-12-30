@@ -138,11 +138,13 @@ test('question share cards read only public questions and skip drafts', () => {
   const og = readFileSync(new URL('../../app/brew/q/[id]/opengraph-image.tsx', import.meta.url), 'utf8');
   const twitter = readFileSync(new URL('../../app/brew/q/[id]/twitter-image.tsx', import.meta.url), 'utf8');
   const page = readFileSync(new URL('../../app/brew/q/[id]/page.tsx', import.meta.url), 'utf8');
+  const logo = readFileSync(new URL('./brewLogoSrc.ts', import.meta.url), 'utf8');
   assert.match(catalog, /if \(!stored \|\| stored\.status === 'draft'\) return null;/);
   assert.match(og, /readPublicQuestion/);
   assert.match(twitter, /readPublicQuestion/);
   assert.match(page, /readPublicQuestion/);
   assert.doesNotMatch(og, /status === 'draft'|consensus_questions/);
   assert.doesNotMatch(twitter, /status === 'draft'|consensus_questions/);
+  assert.doesNotMatch(logo, /readFileSync|process\.cwd/);
   assert.equal(questionShareDescription('003', null).includes('draft'), false);
 });
