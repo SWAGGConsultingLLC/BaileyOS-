@@ -11,6 +11,7 @@ import {
   denverCalendarDate,
   moonCalendar,
   moonCountdown,
+  moonCountdownShouldReload,
   moonCyclePhase,
   moonCycleStartInstant,
   moonDayUnlocked,
@@ -102,6 +103,22 @@ test('cycle states follow America/Denver dates', () => {
   assert.equal(moonCycleStartInstant().toISOString(), '2027-01-01T07:00:00.000Z');
   const before = moonCountdown(new Date('2026-12-31T07:00:00.000Z'));
   assert.equal(before.days, 1);
+});
+
+test('the countdown reloads once when it reaches zero', () => {
+  const start = moonCycleStartInstant();
+  const before = moonCountdown(new Date('2026-12-31T07:00:00.000Z'));
+  const atStart = moonCountdown(start);
+  assert.equal(before.totalMs > 0, true);
+  assert.equal(atStart.totalMs, 0);
+  assert.equal(moonCountdownShouldReload(before.totalMs, false), false);
+  assert.equal(moonCountdownShouldReload(atStart.totalMs, false), true);
+  assert.equal(moonCountdownShouldReload(atStart.totalMs, true), false);
+  const countdown = readFileSync(new URL('../../components/moon/MoonCountdown.tsx', import.meta.url), 'utf8');
+  assert.match(countdown, /moonCountdownShouldReload/);
+  assert.match(countdown, /window\.location\.reload\(\)/);
+  assert.match(countdown, /baileyos_moon_open_reload/);
+  assert.equal(EM_DASH.test(countdown), false);
 });
 
 test('proposed copy has 28 prompts and stays plain', () => {

@@ -207,7 +207,13 @@ export function roomLabel(pathname: string): string {
   if (startsWithPath(path, '/launch')) return 'BaileyOS';
   if (startsWithPath(path, '/members')) return 'Members';
   if (startsWithPath(path, '/messages')) return 'Messages';
+  if (startsWithPath(path, '/moon')) return 'Moon calendar';
   return 'this room';
+}
+
+/** True for the public moon calendar and its day pages. */
+export function isMoonPath(pathname: string): boolean {
+  return startsWithPath(normalizePath(pathname), '/moon');
 }
 
 /** Same-origin path only. Query, hash, and scheme are dropped so this cannot be an open redirect. */
@@ -227,4 +233,14 @@ export function humanNextPath(value: unknown): string | null {
   const path = safeNextPath(value);
   if (!path) return null;
   return pageForGatedApi(path) ?? path;
+}
+
+/**
+ * Same-site moon return path only.
+ * Query, hash, scheme, and non-moon destinations are rejected so this cannot be an open redirect.
+ */
+export function moonReturnPath(value: unknown): string | null {
+  const path = humanNextPath(value);
+  if (!path || !isMoonPath(path)) return null;
+  return path;
 }

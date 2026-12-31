@@ -9,10 +9,12 @@ pages at the old ungated room URLs.
 from __future__ import annotations
 
 import argparse
+import html
 import shutil
 from pathlib import Path
 
 APP = "https://baileyos-app.vercel.app"
+MOON_DAY_COUNT = 28
 
 # Files and directories copied as-is from the repository root.
 ALLOWLIST = (
@@ -39,6 +41,19 @@ REDIRECTS = {
     "mission-control/alignment-compass.html": f"{APP}/mission-control",
 }
 
+
+def moon_redirects() -> dict[str, str]:
+    """Public moon calendar paths and the matching Vercel URLs."""
+    pages = {"moon/index.html": f"{APP}/moon"}
+    for day in range(1, MOON_DAY_COUNT + 1):
+        target = f"{APP}/moon/day/{day}"
+        pages[f"moon/day/{day}.html"] = target
+        pages[f"moon/day/{day}/index.html"] = target
+    return pages
+
+
+MOON_REDIRECTS = moon_redirects()
+
 SW_KILL = """// Clear the old Mission Control cache, then unregister.
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -58,16 +73,59 @@ self.addEventListener('activate', event => {
 """
 
 
-def redirect_page(target: str, title: str) -> str:
+def moon_og_image(target: str) -> str:
+    if target.rstrip("/").endswith("/moon"):
+        return f"{APP}/moon/og?day=1"
+    day = target.rsplit("/", 1)[-1]
+    return f"{APP}/moon/og?day={day}"
+
+
+def redirect_page(
+    target: str,
+    title: str,
+    *,
+    body: str | None = None,
+    robots: str | None = "noindex, nofollow",
+    og_image: str | None = None,
+    og_title: str | None = None,
+    og_description: str | None = None,
+) -> str:
+    safe_target = html.escape(target, quote=True)
+    safe_title = html.escape(title)
+    robots_tag = f'<meta name="robots" content="{html.escape(robots, quote=True)}">\n' if robots else ""
+    share_tags = ""
+    if og_image:
+        image = html.escape(og_image, quote=True)
+        share_title = html.escape(og_title or title, quote=True)
+        share_description = html.escape(
+            og_description or "A 28-day moon calendar for January 1 to 28, 2027. Open to everyone.",
+            quote=True,
+        )
+        share_tags = (
+            f'<meta property="og:title" content="{share_title}">\n'
+            f'<meta property="og:description" content="{share_description}">\n'
+            f'<meta property="og:type" content="website">\n'
+            f'<meta property="og:url" content="{safe_target}">\n'
+            f'<meta property="og:image" content="{image}">\n'
+            f'<meta property="og:image:width" content="1200">\n'
+            f'<meta property="og:image:height" content="630">\n'
+            f'<meta name="twitter:card" content="summary_large_image">\n'
+            f'<meta name="twitter:title" content="{share_title}">\n'
+            f'<meta name="twitter:description" content="{share_description}">\n'
+            f'<meta name="twitter:image" content="{image}">\n'
+        )
+    copy = body or (
+        "This room now opens in the BaileyOS app. Sign-in is required. "
+        "SWAGG Consulting LLC, Grand Junction, CO."
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<meta http-equiv="refresh" content="0; url={target}">
-<link rel="canonical" href="{target}">
-<title>{title}</title>
+{robots_tag}<meta http-equiv="refresh" content="0; url={safe_target}">
+<link rel="canonical" href="{safe_target}">
+{share_tags}<title>{safe_title}</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{
@@ -96,13 +154,13 @@ def redirect_page(target: str, title: str) -> str:
   a:hover {{ background: rgba(201,148,58,0.12); }}
   a:focus-visible {{ outline: 3px solid #C9943A; outline-offset: 3px; }}
 </style>
-<script>window.location.replace("{target}");</script>
+<script>window.location.replace("{safe_target}");</script>
 </head>
 <body>
 <main>
-  <h1>{title}</h1>
-  <p>This room now opens in the BaileyOS app. Sign-in is required. SWAGG Consulting LLC, Grand Junction, CO.</p>
-  <a href="{target}">Continue to the app</a>
+  <h1>{safe_title}</h1>
+  <p>{html.escape(copy)}</p>
+  <a href="{safe_target}">Continue to the app</a>
 </main>
 </body>
 </html>
@@ -138,6 +196,29 @@ def write_redirects(dest: Path) -> None:
         path = dest / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(redirect_page(target, titles[relative]), encoding="utf-8")
+    moon_body = (
+        "The 28-day moon calendar opens in the BaileyOS app. "
+        "Free to read. No sign-in needed. "
+        "SWAGG Consulting LLC, Grand Junction, CO."
+    )
+    for relative, target in MOON_REDIRECTS.items():
+        path = dest / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        day = None if relative == "moon/index.html" else int(target.rsplit("/", 1)[-1])
+        title = "MOON CALENDAR" if day is None else f"DAY {day} OF 28"
+        og_title = "BaileyOS free moon cycle" if day is None else f"Day {day} of 28 · BaileyOS free moon cycle"
+        path.write_text(
+            redirect_page(
+                target,
+                title,
+                body=moon_body,
+                robots=None,
+                og_image=moon_og_image(target),
+                og_title=og_title,
+                og_description="A 28-day moon calendar for January 1 to 28, 2027. One small prompt each day. Open to everyone.",
+            ),
+            encoding="utf-8",
+        )
 
 
 def assemble(root: Path, dest: Path) -> None:

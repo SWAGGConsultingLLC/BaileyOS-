@@ -12,7 +12,7 @@ import { AI_CRAWLER_AGENTS, AI_CRAWLER_DENY } from '../seo/aiCrawlers.ts';
 import { GATE_DESCRIPTION, GATE_OG_TITLE, GATE_TITLE, gatePageMetadata } from '../seo/metadata.ts';
 import { LINKEDIN_BOT, robotsDocument } from '../seo/robots.ts';
 import { DEFAULT_SITE_URL } from '../seo/site.ts';
-import { LAUNCH_ROOMS, gateKind, gateOutcome, humanNextPath, landingStonePageForApi, pageForGatedApi, prefersHtmlDocument, redirectUrl, roomLabel, safeNextPath } from './policy.ts';
+import { LAUNCH_ROOMS, gateKind, gateOutcome, humanNextPath, isMoonPath, landingStonePageForApi, moonReturnPath, pageForGatedApi, prefersHtmlDocument, redirectUrl, roomLabel, safeNextPath } from './policy.ts';
 
 const app = new URL('../../', import.meta.url);
 
@@ -117,6 +117,29 @@ test('the next path cannot leave this host', () => {
   assert.equal(safeNextPath('/data-nest/%2e%2e/etc'), null);
   assert.equal(safeNextPath('/gate'), null);
   assert.equal(safeNextPath(''), null);
+});
+
+test('a signed-in moon visitor can return only to a same-site moon path', () => {
+  assert.equal(isMoonPath('/moon'), true);
+  assert.equal(isMoonPath('/moon/'), true);
+  assert.equal(isMoonPath('/moon/day/1'), true);
+  assert.equal(isMoonPath('/moon/day/28'), true);
+  assert.equal(isMoonPath('/moon-calendar'), false);
+  assert.equal(isMoonPath('/launch'), false);
+  assert.equal(roomLabel('/moon'), 'Moon calendar');
+  assert.equal(roomLabel('/moon/day/4'), 'Moon calendar');
+  assert.equal(moonReturnPath('/moon'), '/moon');
+  assert.equal(moonReturnPath('/moon/day/1'), '/moon/day/1');
+  assert.equal(moonReturnPath('/moon/day/28'), '/moon/day/28');
+  assert.equal(moonReturnPath('/launch'), null);
+  assert.equal(moonReturnPath('/landing-stone'), null);
+  assert.equal(moonReturnPath('https://evil.example/moon'), null);
+  assert.equal(moonReturnPath('//evil.example/moon'), null);
+  assert.equal(moonReturnPath('/\\evil'), null);
+  assert.equal(moonReturnPath('/moon/../../launch'), null);
+  assert.equal(moonReturnPath('/moon/%2e%2e/launch'), null);
+  assert.equal(moonReturnPath('/moon/day/1?as=Ada'), '/moon/day/1');
+  assert.equal(moonReturnPath('/moon/day/1?next=https://evil.example'), null);
 });
 
 test('the canon sits beside the gate and is not one of the locked rooms', () => {
@@ -375,6 +398,19 @@ test('the shared access page names the locked room and keeps the welcome lines',
   assert.equal(/\bproof\b/i.test(files), false);
   assert.equal(/tamper-proof/i.test(files), false);
   assert.equal(/\bSAFE\b/.test(files), false);
+});
+
+test('moon visitors see public calendar copy, and signed-in moon returns skip the seat ask', () => {
+  const page = readFileSync(new URL('app/gate/page.tsx', app), 'utf8');
+  assert.match(page, /moonReturnPath/);
+  assert.match(page, /isMoonPath\(next\)/);
+  assert.match(page, /The moon calendar is open to everyone\./);
+  assert.match(page, /Sign in with LinkedIn to mark the days you showed up\./);
+  assert.match(page, /is locked for now/);
+  assert.match(page, /Nothing opens until the Steward says so\./);
+  assert.match(page, /redirect\(moonNext \?\? next\)/);
+  assert.equal(page.includes('The moon calendar is locked for now'), false);
+  assert.equal(/[\u2014\u2013]/.test(page), false);
 });
 
 test('robots lists a full disallow group for each named AI crawler', () => {

@@ -100,6 +100,11 @@ export function moonCountdown(now: Date = new Date()): MoonCountdown {
   };
 }
 
+/** Reload once when the countdown reaches zero so locked tiles can open. */
+export function moonCountdownShouldReload(totalMs: number, alreadyReloaded: boolean): boolean {
+  return !alreadyReloaded && totalMs <= 0;
+}
+
 export function moonIsoDate(day: number): string | null {
   if (!Number.isInteger(day) || day < 1 || day > MOON_DAY_COUNT) return null;
   return `2027-01-${String(day).padStart(2, '0')}`;
