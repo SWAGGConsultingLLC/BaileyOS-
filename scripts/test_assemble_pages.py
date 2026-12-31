@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from assemble_pages import ALLOWLIST, REDIRECTS, assemble
+from assemble_pages import ALLOWLIST, MOON_REDIRECTS, REDIRECTS, assemble
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -69,6 +69,30 @@ class AssemblePagesTest(unittest.TestCase):
             self.assertIn(target, text)
             self.assertIn("Grand Junction, CO", text)
             self.assertNotIn("\u2014", text)
+
+    def test_moon_urls_redirect_to_the_public_calendar(self) -> None:
+        self.assertEqual(MOON_REDIRECTS["moon/index.html"], "https://baileyos-app.vercel.app/moon")
+        self.assertEqual(len(MOON_REDIRECTS), 1 + 28 * 2)
+        for relative, target in MOON_REDIRECTS.items():
+            text = (self.dest / relative).read_text(encoding="utf-8")
+            self.assertIn(f'url={target}', text)
+            self.assertIn(f'rel="canonical" href="{target}"', text)
+            self.assertIn(f'window.location.replace("{target}")', text)
+            self.assertIn("Grand Junction, CO", text)
+            self.assertIn("Free to read. No sign-in needed.", text)
+            self.assertNotIn("Sign-in is required.", text)
+            self.assertNotIn("\u2014", text)
+            self.assertNotIn("\u2013", text)
+            if target.endswith("/moon"):
+                self.assertIn('property="og:image" content="https://baileyos-app.vercel.app/moon/og?day=1"', text)
+            else:
+                day = target.rsplit("/", 1)[-1]
+                self.assertIn(
+                    f'property="og:image" content="https://baileyos-app.vercel.app/moon/og?day={day}"',
+                    text,
+                )
+        self.assertTrue((self.dest / "moon" / "day" / "1.html").is_file())
+        self.assertTrue((self.dest / "moon" / "day" / "28" / "index.html").is_file())
 
     def test_published_tree_omits_sensitive_strings_from_blocked_files(self) -> None:
         for path in self.dest.rglob("*"):
