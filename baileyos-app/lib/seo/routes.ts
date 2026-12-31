@@ -3,6 +3,7 @@
 export const PUBLIC_INDEXABLE_PATHS = [
   '/',
   '/gate',
+  '/moon',
   '/canon',
   '/age-gate',
   '/drone',
@@ -14,6 +15,7 @@ export const PUBLIC_INDEXABLE_PATHS = [
 export const ROBOTS_ALLOW = [
   '/',
   '/gate',
+  '/moon',
   '/age-gate',
   '/drone',
   '/brewing',

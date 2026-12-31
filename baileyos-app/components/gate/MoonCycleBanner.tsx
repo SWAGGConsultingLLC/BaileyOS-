@@ -58,6 +58,9 @@ export function MoonCycleBanner({ initialNow }: { initialNow: string }) {
         <p className="moon-cycle-copy">{MOON_CYCLE_DURING_HEADLINE}</p>
       )}
       <p className="moon-cycle-note">{MOON_CYCLE_PAID_NOTE}</p>
+      <p className="moon-cycle-note">
+        <a href="/moon">Open the 28-day moon calendar</a>
+      </p>
     </aside>
   );
 }

@@ -29,7 +29,7 @@ test('signed-out visitors to gated rooms are sent to /gate, and open rooms stay 
   for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/landing-stone/workspace', '/api/steward/report', '/api/signal-ark/reveal', '/api/signal-ark/steward', '/api/members', '/api/messages']) {
     assert.deepEqual(outcome(path, false), { action: 'unauthorized', noindex: true });
   }
-  for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/place', '/api/placements', '/api/oracle', '/ark', '/mission-control/ark-dashboard', '/age-gate', '/drone']) {
+  for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/place', '/api/placements', '/api/oracle', '/ark', '/mission-control/ark-dashboard', '/age-gate', '/drone', '/moon', '/moon/day/1', '/moon/og']) {
     const result = outcome(path, false);
     assert.equal(result.action, 'allow', path);
     if (result.action === 'allow') assert.equal(result.noindex, path === '/gate');
@@ -177,6 +177,7 @@ test('the signed-out gate shows the Steward authority card under the suite line'
   assert.match(page, /Skip to main content/);
   assert.match(page, /href="#main"/);
   assert.match(page, /href="\/signal-ark"/);
+  assert.match(page, /href="\/moon"/);
   assert.match(page, /SIGN-IN REQUIRED/);
   assert.match(page, /800-272-3900/);
   assert.match(page, /1-844-265-2372/);

@@ -226,6 +226,10 @@ export default async function GatePage({ searchParams }: { searchParams?: { next
               </div>
               <a className="btn btn-secondary" href="/canon">Read the 81 Canon</a>
             </div>
+            <p className="moon-link">
+              <a href="/moon">Open the 28-day moon calendar</a>
+              <span> Free to read. No sign-in needed.</span>
+            </p>
           </div>
         </section>
       </main>
