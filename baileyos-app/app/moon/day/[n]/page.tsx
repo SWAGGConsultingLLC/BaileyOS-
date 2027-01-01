@@ -19,7 +19,7 @@ import { formatMoonDate, moonDayView } from '@/lib/moon/cycle';
 import { readMoonMember } from '@/lib/moon/member';
 import { cleanShareName, moonDayPath, moonOgAlt, moonOgImagePath } from '@/lib/moon/share';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
-import { publicPageMetadata } from '@/lib/seo/metadata';
+import { publicPageMetadata, versionedImageUrl } from '@/lib/seo/metadata';
 import { absoluteUrl, siteUrl } from '@/lib/seo/site';
 
 export const dynamic = 'force-dynamic';
@@ -43,7 +43,7 @@ export async function generateMetadata({
   const name = cleanShareName(searchParams?.as);
   const origin = siteUrl();
   const path = name ? `${moonDayPath(day)}?as=${encodeURIComponent(name)}` : moonDayPath(day);
-  const image = `${origin}${moonOgImagePath(day, name)}`;
+  const image = versionedImageUrl(`${origin}${moonOgImagePath(day, name)}`);
   const title = `Day ${day} of 28 · ${MOON_SHARE_CYCLE}`;
   const description = view
     ? `${view.phase.name}. ${MOON_SHARE_CYCLE}. ${MOON_PLACE_LINE}.`
@@ -84,7 +84,7 @@ export default async function MoonDayPage({
 
   return (
     <>
-      <JsonLd data={baileyosJsonLd()} />
+      <JsonLd data={baileyosJsonLd(origin, moonDayPath(day))} />
       <a className="skip" href="#main">Skip to main content</a>
       <header className="topbar">
         <div className="wrap">

@@ -1,15 +1,20 @@
 import type { Metadata } from 'next';
-import { HOME_DESCRIPTION, HOME_TITLE } from './copy';
+import { catalogForPath } from './catalog';
+import { GATE_DESCRIPTION, GATE_TITLE, HOME_DESCRIPTION, HOME_TITLE } from './copy';
 import { MOON_CYCLE_OG_ALT } from './moonCycle';
 import { absoluteUrl, googleSiteVerification, siteUrl } from './site';
 
 export const GATE_IMAGE_PATH = '/gate/opengraph-image';
 export const DEFAULT_SHARE_IMAGE_PATH = GATE_IMAGE_PATH;
+export const OG_IMAGE_VERSION = '20270101';
 
-export const GATE_TITLE = 'BaileyOS free moon cycle, January 1 to 28, 2027';
-export const GATE_OG_TITLE = 'BaileyOS: Free for one moon cycle';
-export const GATE_DESCRIPTION =
-  'BaileyOS free moon cycle: free for everyone January 1 to 28, 2027. Sign in with LinkedIn to save your seat. The 81 Canon stays free to read.';
+export { GATE_DESCRIPTION, GATE_TITLE };
+export const GATE_OG_TITLE = GATE_TITLE;
+
+export function versionedImageUrl(url: string): string {
+  if (!url || /[?&]v=/.test(url)) return url;
+  return url.includes('?') ? `${url}&v=${OG_IMAGE_VERSION}` : `${url}?v=${OG_IMAGE_VERSION}`;
+}
 
 export function rootMetadata(env: NodeJS.ProcessEnv = process.env): Metadata {
   const origin = siteUrl(env);
@@ -23,18 +28,28 @@ export function rootMetadata(env: NodeJS.ProcessEnv = process.env): Metadata {
   };
 }
 
+function catalogFields(path: string): Pick<Metadata, 'category' | 'keywords'> {
+  const entry = catalogForPath(path);
+  if (!entry) return {};
+  return {
+    category: entry.category,
+    keywords: [...entry.tags],
+  };
+}
+
 /** Share tags and search indexing for the public signed-out gate. */
 export function gatePageMetadata(origin = siteUrl()): Metadata {
   const pageUrl = absoluteUrl('/gate', origin);
-  const image = `${origin}${GATE_IMAGE_PATH}`;
+  const image = versionedImageUrl(`${origin}${GATE_IMAGE_PATH}`);
   return {
     metadataBase: new URL(origin),
     title: GATE_TITLE,
     description: GATE_DESCRIPTION,
     robots: { index: true, follow: true },
     alternates: { canonical: pageUrl },
+    ...catalogFields('/gate'),
     openGraph: {
-      title: GATE_OG_TITLE,
+      title: GATE_TITLE,
       description: GATE_DESCRIPTION,
       type: 'website',
       url: pageUrl,
@@ -44,7 +59,7 @@ export function gatePageMetadata(origin = siteUrl()): Metadata {
     },
     twitter: {
       card: 'summary_large_image',
-      title: GATE_OG_TITLE,
+      title: GATE_TITLE,
       description: GATE_DESCRIPTION,
       images: [image],
     },
@@ -60,10 +75,12 @@ export function publicPageMetadata(input: {
   imageUrl?: string;
   imageAlt?: string;
   imageHeight?: number;
+  robots?: Metadata['robots'];
 }): Metadata {
   const origin = input.origin ?? siteUrl();
   const pageUrl = absoluteUrl(input.path, origin);
-  const image = input.imageUrl ?? `${origin}${input.imagePath ?? DEFAULT_SHARE_IMAGE_PATH}`;
+  const rawImage = input.imageUrl ?? `${origin}${input.imagePath ?? DEFAULT_SHARE_IMAGE_PATH}`;
+  const image = versionedImageUrl(rawImage);
   const moonShare = image.includes('/gate/opengraph-image');
   const question001Share = image.includes('/brew/question-001.png');
   const height = input.imageHeight ?? (question001Share ? 627 : 630);
@@ -72,6 +89,8 @@ export function publicPageMetadata(input: {
     title: input.title,
     description: input.description,
     alternates: { canonical: pageUrl },
+    robots: input.robots,
+    ...catalogFields(input.path),
     openGraph: {
       title: input.title,
       description: input.description,

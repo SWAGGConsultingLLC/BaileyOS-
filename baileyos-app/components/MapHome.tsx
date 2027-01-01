@@ -208,6 +208,15 @@ export default function Home() {
         <p className="mt-2 text-gray-300">Free memory game. Watch the orbiting fish, then tap the colors back in order. No login needed.</p>
         <a className="mt-4 inline-flex min-h-12 items-center rounded-lg bg-[#C9943A] px-4 font-semibold text-black" href="/fish">Play Signal Fish</a>
       </section>
+      <section className="mt-5 rounded-2xl border border-gray-800 p-4" aria-labelledby="canon-search-heading">
+        <h2 id="canon-search-heading" className="text-lg font-semibold text-white">Signal Ark and the 81 Canon</h2>
+        <p className="mt-2 text-gray-300">Signal Ark is a free Bible search. The Canon reader has text for 68 of 81 books. This is an independent reader, not an official church site.</p>
+        <p className="mt-4 flex flex-wrap gap-3">
+          <a className="inline-flex min-h-12 items-center rounded-lg bg-white px-4 font-semibold text-black" href="/signal-ark">Open Signal Ark</a>
+          <a className="inline-flex min-h-12 items-center font-semibold text-cyan-300 underline" href="https://os.swaggconsulting.com/canon/">Read the 81 Canon</a>
+          <a className="inline-flex min-h-12 items-center font-semibold text-cyan-300 underline" href="https://os.swaggconsulting.com/canon/enoch/">Book of Enoch</a>
+        </p>
+      </section>
       <ActiveQuestion />
       <section className="mt-5 rounded-2xl border border-gray-800 p-4" aria-labelledby="question-001-heading">
         <BrewLogo size={64} />
@@ -268,7 +277,10 @@ export default function Home() {
         <p className="mt-2"><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/data-nest">Data Nest</a> is local overwatch for Grand Junction and I-70.</p>
         <p className="mt-2"><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/age-gate">Age Gate</a></p>
         <p><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/drone">Drone continuity</a></p>
-        <p><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/fish">Signal Fish</a>. Free game. No login needed.</p>
+        <p><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/fish">Signal Fish</a>. Free memory game. No login needed.</p>
+        <p><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/signal-ark">Signal Ark</a>. Free Bible search.</p>
+        <p><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="https://os.swaggconsulting.com/canon/">81 Canon</a>. 68 of 81 books have text.</p>
+        <p><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="https://os.swaggconsulting.com/canon/enoch/">Book of Enoch</a></p>
       </footer>
       </div>
     </main>

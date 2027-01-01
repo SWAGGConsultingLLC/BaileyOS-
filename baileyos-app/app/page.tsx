@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function Page() {
   return (
     <>
-      <JsonLd data={baileyosJsonLd(siteUrl())} />
+      <JsonLd data={baileyosJsonLd(siteUrl(), '/')} />
       <MapHome />
     </>
   );

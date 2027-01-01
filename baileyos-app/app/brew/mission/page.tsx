@@ -4,6 +4,7 @@ import { BrewLogo } from '@/components/BrewLogo';
 import { JsonLd } from '@/components/JsonLd';
 import { MISSION_BODY, MISSION_TITLE, QUESTION_VOTE_PATH } from '@/lib/brew/question001';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
+import { siteUrl } from '@/lib/seo/site';
 import { brewMissionShareMetadata } from '@/lib/seo/share';
 
 export const metadata: Metadata = brewMissionShareMetadata();
@@ -11,7 +12,7 @@ export const metadata: Metadata = brewMissionShareMetadata();
 export default function MissionPage() {
   return (
     <>
-      <JsonLd data={baileyosJsonLd()} />
+      <JsonLd data={baileyosJsonLd(siteUrl(), '/brew/mission')} />
       <main className="mx-auto max-w-xl px-4 py-10">
         <BrewLogo />
         <h1 className="mt-2 text-3xl font-bold">{MISSION_TITLE}</h1>

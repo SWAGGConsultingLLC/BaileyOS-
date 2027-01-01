@@ -27,7 +27,7 @@ export const DRONE_IMAGE_PATH = '/drone/opengraph-image';
 export const BREWING_IMAGE_PATH = '/brewing/opengraph-image';
 export const BREW_MISSION_IMAGE_PATH = '/brew/mission/opengraph-image';
 export const DATA_NEST_IMAGE_PATH = '/data-nest/opengraph-image';
-export const FISH_IMAGE_PATH = '/fish/opengraph-image';
+export const FISH_IMAGE_PATH = '/fish/og.png';
 export const SUITE_IMAGE_PATH = '/og/suite';
 
 export const HOME_OG_HEADLINE = 'Neighborhood map';
@@ -56,7 +56,7 @@ export const DATA_NEST_OG_ALT = 'Data Nest share card for BaileyOS in Grand Junc
 
 export const FISH_OG_HEADLINE = 'Signal Fish';
 export const FISH_OG_LINE = 'Watch the orbiting fish, then tap the colors back';
-export const FISH_OG_ALT = 'Signal Fish share card for BaileyOS in Grand Junction, CO';
+export const FISH_OG_ALT = 'Signal Fish memory game screenshot for BaileyOS in Grand Junction, CO';
 
 export const SUITE_OG_HEADLINE = 'Sign-in return';
 export const SUITE_OG_LINE = 'Finish LinkedIn sign-in and return to BaileyOS';

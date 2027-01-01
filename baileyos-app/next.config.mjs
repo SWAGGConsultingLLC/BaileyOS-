@@ -29,6 +29,8 @@ export default {
       '/brew/mission/twitter-image': ['./public/brew/360-brewing-logo.png'],
       '/brew/q/[id]/opengraph-image': ['./public/brew/360-brewing-logo.png'],
       '/brew/q/[id]/twitter-image': ['./public/brew/360-brewing-logo.png'],
+      '/fish/opengraph-image': ['./public/fish/og.png'],
+      '/fish/twitter-image': ['./public/fish/og.png'],
     },
   },
   async headers() {

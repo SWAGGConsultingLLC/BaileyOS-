@@ -259,7 +259,7 @@ test('the signed-out gate is indexable and carries LinkedIn share tags', () => {
   const image = meta.openGraph && 'images' in meta.openGraph && Array.isArray(meta.openGraph.images)
     ? meta.openGraph.images[0]
     : null;
-  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', `${DEFAULT_SITE_URL}/gate/opengraph-image`);
+  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', `${DEFAULT_SITE_URL}/gate/opengraph-image?v=20270101`);
   assert.equal(image && typeof image === 'object' && 'width' in image ? image.width : 0, 1200);
   assert.equal(image && typeof image === 'object' && 'height' in image ? image.height : 0, 630);
   assert.match(String(image && typeof image === 'object' && 'alt' in image ? image.alt : ''), /Free for one moon cycle|free for one moon cycle/i);

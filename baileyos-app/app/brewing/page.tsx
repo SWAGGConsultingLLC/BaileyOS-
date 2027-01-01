@@ -4,6 +4,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { readActiveBrewQuestion } from '@/lib/brew/catalog';
 import { QUESTION_PROMPT } from '@/lib/brew/question001';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
+import { siteUrl } from '@/lib/seo/site';
 import { brewingShareMetadata } from '@/lib/seo/share';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,7 @@ export default async function BrewingHome() {
 
   return (
     <>
-      <JsonLd data={baileyosJsonLd()} />
+      <JsonLd data={baileyosJsonLd(siteUrl(), '/brewing')} />
       <BrewingHomeView id={id} prompt={prompt} />
     </>
   );
