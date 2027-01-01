@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { QUESTION_DESCRIPTION, QUESTION_IMAGE } from '../brew/question001.ts';
-import { AGE_GATE_DESCRIPTION, BREW_MISSION_DESCRIPTION, BREWING_DESCRIPTION, DRONE_DESCRIPTION, HOME_DESCRIPTION } from './copy.ts';
+import { AGE_GATE_DESCRIPTION, BREW_MISSION_DESCRIPTION, BREWING_DESCRIPTION, DATA_NEST_DESCRIPTION, DRONE_DESCRIPTION, HOME_DESCRIPTION, SUITE_DESCRIPTION } from './copy.ts';
+import { gatePageMetadata } from './metadata.ts';
 import { DEFAULT_SITE_URL } from './site.ts';
 import {
   AGE_GATE_IMAGE_PATH,
@@ -15,17 +16,21 @@ import {
   BREW_MISSION_IMAGE_PATH,
   BREW_MISSION_OG_LINE,
   BREW_MISSION_OG_TITLE,
+  DATA_NEST_IMAGE_PATH,
   DRONE_IMAGE_PATH,
   DRONE_OG_HEADLINE,
   DRONE_OG_LINE,
   HOME_IMAGE_PATH,
   HOME_OG_HEADLINE,
   HOME_OG_LINE,
+  SUITE_IMAGE_PATH,
   ageGateShareMetadata,
   brewMissionShareMetadata,
   brewingShareMetadata,
+  dataNestShareMetadata,
   droneShareMetadata,
   homeShareMetadata,
+  suiteShareMetadata,
   questionOgPath,
   questionShareDescription,
   questionShareMetadata,
@@ -56,6 +61,8 @@ test('each public share helper names its own image and keeps the Vercel canonica
     [droneShareMetadata(), '/drone', DRONE_IMAGE_PATH, DRONE_DESCRIPTION],
     [brewingShareMetadata(), '/brewing', BREWING_IMAGE_PATH, BREWING_DESCRIPTION],
     [brewMissionShareMetadata(), '/brew/mission', BREW_MISSION_IMAGE_PATH, BREW_MISSION_DESCRIPTION],
+    [dataNestShareMetadata(), '/data-nest', DATA_NEST_IMAGE_PATH, DATA_NEST_DESCRIPTION],
+    [suiteShareMetadata(DEFAULT_SITE_URL), '/suite', SUITE_IMAGE_PATH, SUITE_DESCRIPTION],
   ] as const;
   for (const [meta, path, imagePath, description] of pages) {
     const pageUrl = path === '/' ? `${DEFAULT_SITE_URL}/` : `${DEFAULT_SITE_URL}${path}`;
@@ -147,4 +154,76 @@ test('question share cards read only public questions and skip drafts', () => {
   assert.doesNotMatch(twitter, /status === 'draft'|consensus_questions/);
   assert.doesNotMatch(logo, /readFileSync|process\.cwd/);
   assert.equal(questionShareDescription('003', null).includes('draft'), false);
+});
+
+function ogFields(meta: { openGraph?: unknown; twitter?: unknown; alternates?: { canonical?: unknown } | null }) {
+  const og = meta.openGraph && typeof meta.openGraph === 'object' ? meta.openGraph as {
+    title?: unknown;
+    description?: unknown;
+    images?: unknown;
+  } : null;
+  const images = og && Array.isArray(og.images) ? og.images : [];
+  const image = images[0];
+  const imageUrl = image && typeof image === 'object' && 'url' in image ? String(image.url) : '';
+  const twitter = meta.twitter && typeof meta.twitter === 'object' ? meta.twitter as { card?: unknown } : null;
+  return {
+    title: og?.title ? String(og.title) : '',
+    description: og?.description ? String(og.description) : '',
+    image: imageUrl,
+    twitter: twitter?.card ? String(twitter.card) : '',
+    canonical: meta.alternates?.canonical ? String(meta.alternates.canonical) : '',
+  };
+}
+
+test('every public route metadata helper includes og title, description, and image', () => {
+  const routes = [
+    ['/', homeShareMetadata(DEFAULT_SITE_URL)],
+    ['/gate', gatePageMetadata(DEFAULT_SITE_URL)],
+    ['/age-gate', ageGateShareMetadata()],
+    ['/drone', droneShareMetadata()],
+    ['/brewing', brewingShareMetadata()],
+    ['/brew/mission', brewMissionShareMetadata()],
+    ['/brew/q/001', questionShareMetadata({ id: '001', path: '/brew/q/001' })],
+    ['/brew/q/001/vote', questionShareMetadata({ id: '001', path: '/brew/q/001/vote' })],
+    ['/brew/q/001/verify', questionShareMetadata({ id: '001', path: '/brew/q/001/verify' })],
+    ['/brew/q/002', questionShareMetadata({ id: '002', path: '/brew/q/002', prompt: QUESTION_002_PROMPT })],
+    ['/brew/q/002/vote', questionShareMetadata({ id: '002', path: '/brew/q/002/vote', prompt: QUESTION_002_PROMPT })],
+    ['/brew/q/002/verify', questionShareMetadata({ id: '002', path: '/brew/q/002/verify', prompt: QUESTION_002_PROMPT })],
+    ['/data-nest', dataNestShareMetadata()],
+    ['/suite', suiteShareMetadata(DEFAULT_SITE_URL)],
+  ] as const;
+
+  for (const [path, meta] of routes) {
+    const fields = ogFields(meta);
+    assert.ok(fields.title, `${path} missing og:title`);
+    assert.ok(fields.description, `${path} missing og:description`);
+    assert.ok(fields.image, `${path} missing og:image`);
+    assert.equal(fields.twitter, 'summary_large_image', path);
+    assert.ok(fields.canonical.startsWith(DEFAULT_SITE_URL), path);
+  }
+
+  const gate = readFileSync(new URL('./metadata.ts', import.meta.url), 'utf8');
+  assert.match(gate, /openGraph:/);
+  assert.match(gate, /GATE_IMAGE_PATH/);
+
+  const moon = readFileSync(new URL('../../app/moon/page.tsx', import.meta.url), 'utf8');
+  const moonDay = readFileSync(new URL('../../app/moon/day/[n]/page.tsx', import.meta.url), 'utf8');
+  assert.match(moon, /publicPageMetadata/);
+  assert.match(moon, /\/moon\/og/);
+  assert.match(moonDay, /publicPageMetadata/);
+  assert.match(moonDay, /moonOgImagePath/);
+
+  const ark = readFileSync(new URL('../signal-ark/share.ts', import.meta.url), 'utf8');
+  assert.match(ark, /property="og:title"/);
+  assert.match(ark, /property="og:description"/);
+  assert.match(ark, /property="og:image"/);
+  assert.match(ark, /twitter:card" content="summary_large_image"/);
+
+  const steward = readFileSync(new URL('../../app/signal-ark/steward/layout.tsx', import.meta.url), 'utf8');
+  assert.match(steward, /index: false/);
+  assert.doesNotMatch(steward, /openGraph|og:image/);
+
+  const archive = readFileSync(new URL('../../app/living-archive/page.tsx', import.meta.url), 'utf8');
+  assert.match(archive, /index: false/);
+  assert.doesNotMatch(archive, /openGraph|og:image/);
 });

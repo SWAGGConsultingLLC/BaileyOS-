@@ -7,10 +7,14 @@ import {
   BREW_MISSION_TITLE,
   BREWING_DESCRIPTION,
   BREWING_TITLE,
+  DATA_NEST_DESCRIPTION,
+  DATA_NEST_TITLE,
   DRONE_DESCRIPTION,
   DRONE_TITLE,
   HOME_DESCRIPTION,
   HOME_TITLE,
+  SUITE_DESCRIPTION,
+  SUITE_TITLE,
 } from './copy';
 import { publicPageMetadata } from './metadata';
 import type { Metadata } from 'next';
@@ -20,6 +24,8 @@ export const AGE_GATE_IMAGE_PATH = '/age-gate/opengraph-image';
 export const DRONE_IMAGE_PATH = '/drone/opengraph-image';
 export const BREWING_IMAGE_PATH = '/brewing/opengraph-image';
 export const BREW_MISSION_IMAGE_PATH = '/brew/mission/opengraph-image';
+export const DATA_NEST_IMAGE_PATH = '/data-nest/opengraph-image';
+export const SUITE_IMAGE_PATH = '/og/suite';
 
 export const HOME_OG_HEADLINE = 'Neighborhood map';
 export const HOME_OG_LINE = 'Signal Finder, 360° Brewing, and Age Gate OS';
@@ -40,6 +46,14 @@ export const BREWING_OG_ALT = '360° Brewing share card';
 export const BREW_MISSION_OG_TITLE = 'Our Mission';
 export const BREW_MISSION_OG_LINE = 'Show up and keep the record honest';
 export const BREW_MISSION_OG_ALT = '360° Brewing mission share card';
+
+export const DATA_NEST_OG_HEADLINE = 'Data Nest';
+export const DATA_NEST_OG_LINE = 'Live weather, road and safety alerts';
+export const DATA_NEST_OG_ALT = 'Data Nest share card for BaileyOS in Grand Junction, CO';
+
+export const SUITE_OG_HEADLINE = 'Sign-in return';
+export const SUITE_OG_LINE = 'Finish LinkedIn sign-in and return to BaileyOS';
+export const SUITE_OG_ALT = 'BaileyOS sign-in return share card in Grand Junction, CO';
 
 export function questionOgPath(id: string): string {
   return `/brew/q/${id}/opengraph-image`;
@@ -105,6 +119,27 @@ export function brewingShareMetadata(): Metadata {
     path: '/brewing',
     imagePath: BREWING_IMAGE_PATH,
     imageAlt: BREWING_OG_ALT,
+  });
+}
+
+export function dataNestShareMetadata(): Metadata {
+  return publicPageMetadata({
+    title: DATA_NEST_TITLE,
+    description: DATA_NEST_DESCRIPTION,
+    path: '/data-nest',
+    imagePath: DATA_NEST_IMAGE_PATH,
+    imageAlt: DATA_NEST_OG_ALT,
+  });
+}
+
+export function suiteShareMetadata(origin?: string): Metadata {
+  return publicPageMetadata({
+    title: SUITE_TITLE,
+    description: SUITE_DESCRIPTION,
+    path: '/suite',
+    origin,
+    imagePath: SUITE_IMAGE_PATH,
+    imageAlt: SUITE_OG_ALT,
   });
 }
 
