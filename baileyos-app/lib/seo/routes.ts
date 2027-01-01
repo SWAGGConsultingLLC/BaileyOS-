@@ -10,6 +10,7 @@ export const PUBLIC_INDEXABLE_PATHS = [
   '/brewing',
   '/brew/mission',
   '/brew/q/001',
+  '/signal-ark',
 ] as const;
 
 export const ROBOTS_ALLOW = [
@@ -22,6 +23,7 @@ export const ROBOTS_ALLOW = [
   '/canon',
   '/brew/mission',
   '/brew/q/',
+  '/signal-ark',
 ] as const;
 
 export const ROBOTS_DISALLOW = [
@@ -32,7 +34,7 @@ export const ROBOTS_DISALLOW = [
   '/landing-stone',
   '/ui-view',
   '/steward',
-  '/signal-ark',
+  '/signal-ark/steward',
   '/mission-control',
   '/living-archive',
   '/members',

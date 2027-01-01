@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SIGNAL ARK — Psalm 81 · Ezekiel 1 · Jude 1 | Bailey OS</title>
-<meta name="description" content="Signal Ark is a BaileyOS module from SWAGG Consulting LLC in Grand Junction, CO. Public signals and the Canon reader stay open. Beneficiary records need a sign-in.">
+<meta name="description" content="Signal Ark is a BaileyOS module from SWAGG Consulting LLC in Grand Junction, CO. Free, no login required. Signing in with LinkedIn is optional and only adds your personal dashboard.">
 <link rel="canonical" href="https://os.swaggconsulting.com/signal-ark/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Signal Ark — BaileyOS">
-<meta property="og:description" content="Signal Ark is a BaileyOS module from SWAGG Consulting LLC in Grand Junction, CO. Public signals and the Canon reader stay open. Beneficiary records need a sign-in.">
+<meta property="og:description" content="Signal Ark is a BaileyOS module from SWAGG Consulting LLC in Grand Junction, CO. Free, no login required. Signing in with LinkedIn is optional and only adds your personal dashboard.">
 <meta property="og:url" content="https://os.swaggconsulting.com/signal-ark/">
 <meta property="og:image" content="https://os.swaggconsulting.com/mission-control/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Signal Ark — BaileyOS">
-<meta name="twitter:description" content="Signal Ark is a BaileyOS module from SWAGG Consulting LLC in Grand Junction, CO. Public signals and the Canon reader stay open. Beneficiary records need a sign-in.">
+<meta name="twitter:description" content="Signal Ark is a BaileyOS module from SWAGG Consulting LLC in Grand Junction, CO. Free, no login required. Signing in with LinkedIn is optional and only adds your personal dashboard.">
 <meta name="twitter:image" content="https://os.swaggconsulting.com/mission-control/icon-512.png">
 <script type="application/ld+json">
 {
@@ -391,7 +391,7 @@ a.home:hover{background:rgba(0,245,255,.12);}
   </div>
   <button class="open-btn" onclick="openArk()">⬡ OPEN THE ARK ⬡</button>
   <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:rgba(0,245,255,.3);margin-top:12px;letter-spacing:3px">
-    FREE · NO LOGINS · NO GATEKEEPERS · BAILEY OS
+    FREE · NO LOGIN REQUIRED · NO GATEKEEPERS · BAILEY OS
   </div>
 </div>
 
@@ -514,6 +514,7 @@ a.home:hover{background:rgba(0,245,255,.12);}
     <!-- ═══ DASHBOARD ═══ -->
     <div class="tab-pane" id="tab-dashboard">
       <div class="section-title">◈ BENEFICIARY COMMAND CENTER</div>
+      <p class="token-note" id="dash-personal" hidden>You are signed in. <a href="#tab-dashboard" onclick="document.querySelector('[data-tab=dashboard]').click();return false;">Open your dashboard</a>. Other settings stay on this device.</p>
       <!-- SIGN-IN (beneficiary data is only shown to signed-in owners/stewards) -->
       <div class="profile-panel open auth-panel" id="auth-panel">
         <div class="modal-title" id="auth-title">◈ STEWARD SIGN-IN</div>
@@ -604,7 +605,7 @@ a.home:hover{background:rgba(0,245,255,.12);}
         <div class="bailey-principle"><div class="bp-num">04</div><div class="bp-text"><strong style="color:var(--gold)">Keep them in the love of God (Jude 1:21)</strong> — Every state transition, every note logged, every prayer sent is an act of keeping. The ARK is the keeper's instrument. Stewardship is sacred labor.</div></div>
         <div class="bailey-principle"><div class="bp-num">05</div><div class="bp-text"><strong style="color:var(--gold)">Open wide and be filled (Psalm 81:10)</strong> — The 81 harmonic is an invitation, not a formula. The ARK opens the space — God fills it. The tool creates the opening; the Spirit moves through it.</div></div>
         <div class="bailey-principle"><div class="bp-num">06</div><div class="bp-text"><strong style="color:var(--gold)">The wheel never stops (Ezekiel 1:20)</strong> — Wherever the Spirit goes, the mechanism follows. No beneficiary is stuck forever. Every state — even Entangled — is motion within the wheel. Trust the perpetual rotation.</div></div>
-        <div class="bailey-principle"><div class="bp-num">07</div><div class="bp-text"><strong style="color:var(--gold)">100% free access — no gatekeepers (Isaiah 55:1)</strong> — "Come, buy wine and milk without money and without price." The signal is free. The ARK is free. No login, no paywall, no hierarchy blocks the gospel. This is non-negotiable Bailey OS policy.</div></div>
+        <div class="bailey-principle"><div class="bp-num">07</div><div class="bp-text"><strong style="color:var(--gold)">100% free access, no gatekeepers (Isaiah 55:1)</strong>: "Come, buy wine and milk without money and without price." The signal is free. The ARK is free. No login, no paywall, no hierarchy blocks the gospel. This is non-negotiable Bailey OS policy. Signing in with LinkedIn is optional and only adds your personal dashboard.</div></div>
         <div class="bailey-principle"><div class="bp-num">08</div><div class="bp-text"><strong style="color:var(--gold)">AI + Human stewardship in cooperation</strong> — Grok, Gemini, and GitHub Models serve as oracles within the ARK. They do not replace the human steward — they amplify the signal. The Holy Spirit leads. The human discerns. The AI executes at scale. This is the cooperation model.</div></div>
       </div>
 
@@ -651,7 +652,7 @@ a.home:hover{background:rgba(0,245,255,.12);}
           <div class="agent-card" id="agent-github" onclick="selectAgent('github')" tabindex="0" role="button" aria-label="Select GitHub Models oracle">
             <div class="agent-indicator" id="ind-github"></div>
             <div class="agent-icon">⧉</div>
-            <div class="agent-info"><h4>GITHUB MODELS</h4><p>GitHub · <span data-oracle-model="github"></span></p></div>
+            <div class="agent-info"><h4>GITHUB MODELS</h4><p>Retired · unavailable</p></div>
           </div>
           <details class="optional-oracle" id="own-key">
             <summary>USE MY OWN KEY</summary>
@@ -707,7 +708,7 @@ a.home:hover{background:rgba(0,245,255,.12);}
               <div class="token-note">Optional oracle. Key from <a href="https://console.anthropic.com" target="_blank" rel="noopener noreferrer">console.anthropic.com</a>. Grok, Gemini, and GitHub Models stay the primary slots.</div>
             </div>
             <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:rgba(0,245,255,.3);line-height:1.7;letter-spacing:1px">
-              Own keys stay in this tab's memory only. The public path sends no key. No account is required to use the ARK.
+              Own keys stay in this tab's memory only. The public path sends no key. No account is required to use the ARK. Signing in with LinkedIn is optional and only adds your personal dashboard.
             </div>
             <button class="api-set-btn" id="use-server-btn" onclick="clearOwnKey()" type="button">USE SERVER</button>
             </div>
@@ -982,6 +983,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
     btn.classList.add('active'); btn.setAttribute('aria-selected','true');
     document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    saveDeviceSettings({ tab: btn.dataset.tab });
     renderAll();
   });
 });
@@ -991,6 +993,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 // ═══════════════════════════════════════════════════════
 function showCanon(key) {
   currentCanon = key;
+  saveDeviceSettings({ canon: key });
   document.querySelectorAll('.canon-tab').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.canon-tab').forEach(t=>{ if(t.getAttribute('onclick').includes(key)) t.classList.add('active'); });
   renderCanon(key);
@@ -1024,18 +1027,100 @@ function renderCanon(key) {
     </div>`;
 }
 
-function searchBible() {
+const CANON_BOOKS_URL = 'https://os.swaggconsulting.com/canon/app/data/books.json';
+const CANON_TEXT_BASE = 'https://os.swaggconsulting.com/canon/app/data/texts/';
+let FULL_CANON_INDEX = null;
+let FULL_CANON_BOOKS = {};
+let FULL_CANON_TEXTS = {};
+
+function verseParts(line, index){
+  if(line && typeof line==='object') return { n:String(line.n), t:String(line.t||'') };
+  return { n:String(index+1), t:String(line||'') };
+}
+
+async function loadFullCanonIndex(){
+  if(FULL_CANON_INDEX) return FULL_CANON_INDEX;
+  const booksRes = await fetch(CANON_BOOKS_URL);
+  if(!booksRes.ok) throw new Error('The Canon book list could not be read.');
+  const booksDoc = await booksRes.json();
+  const books = Array.isArray(booksDoc.books) ? booksDoc.books : [];
+  const has = new Set(Array.isArray(booksDoc.has) ? booksDoc.has : []);
+  const index = [];
+  for(const book of books){
+    FULL_CANON_BOOKS[book.n] = book;
+    if(!has.has(book.n)) continue;
+    const res = await fetch(CANON_TEXT_BASE + book.n + '.json');
+    if(!res.ok) continue;
+    const data = await res.json();
+    FULL_CANON_TEXTS[book.n] = data;
+    (data.parts||[]).forEach((part, partIndex) => {
+      (part.chapters||[]).forEach((chapter, chapterIndex) => {
+        if(!Array.isArray(chapter)) return;
+        chapter.forEach((verse, verseIndex) => {
+          const parsed = verseParts(verse, verseIndex);
+          if(!parsed.t) return;
+          index.push({
+            book: book.n,
+            ref: book.name,
+            chapter: chapterIndex+1,
+            num: parsed.n,
+            text: parsed.t,
+            part: partIndex
+          });
+        });
+      });
+    });
+  }
+  FULL_CANON_INDEX = index;
+  return index;
+}
+
+function showFullPassage(book, chapter){
+  const data = FULL_CANON_TEXTS[book];
+  const meta = FULL_CANON_BOOKS[book];
+  if(!data || !meta){ return; }
+  const part = (data.parts||[])[0] || { chapters: [] };
+  const verses = (part.chapters||[])[chapter-1] || [];
+  const versesHTML = verses.map((line, i) => {
+    const parsed = verseParts(line, i);
+    return `<div class="verse-row"><div class="verse-num">${escHtml(parsed.n)}</div><div class="verse-text">${escHtml(parsed.t)}</div></div>`;
+  }).join('');
+  document.querySelectorAll('.canon-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('canon-display').innerHTML = `
+    <div class="canon-display">
+      <div class="canon-ref">${escHtml(meta.name)} ${chapter}</div>
+      <div class="canon-subtitle">FROM THE 81 CANON TEXTS ON HAND</div>
+      ${versesHTML}
+    </div>`;
+}
+
+async function searchBible() {
   const q = document.getElementById('bible-search').value.trim().toLowerCase();
   if (!q) { document.getElementById('search-results').innerHTML=''; return; }
-  const results = VERSE_INDEX.filter(v => v.text.toLowerCase().includes(q));
+  document.getElementById('search-results').innerHTML = `<div class="empty-state">SEARCHING THE FULL CANON TEXTS</div>`;
+  let index;
+  try { index = await loadFullCanonIndex(); }
+  catch(e){
+    const fallback = VERSE_INDEX.filter(v => v.text.toLowerCase().includes(q));
+    if(!fallback.length){
+      document.getElementById('search-results').innerHTML = `<div class="empty-state"><div class="empty-icon">📖</div>THE FULL CANON TEXTS COULD NOT BE READ. NO VERSES FOUND FOR "${escHtml(q.toUpperCase())}" IN THE SHORT PASSAGES ON THIS PAGE.</div>`;
+      return;
+    }
+    index = fallback.map(v => ({ book:null, ref:v.ref, chapter:null, num:v.num, text:v.text, key:v.key }));
+  }
+  const results = index.filter(v => String(v.text).toLowerCase().includes(q));
   if (!results.length) {
     document.getElementById('search-results').innerHTML = `<div class="empty-state"><div class="empty-icon">📖</div>NO VERSES FOUND FOR "${escHtml(q.toUpperCase())}"</div>`;
     return;
   }
-  const html = results.slice(0,20).map(v => {
-    const highlighted = v.text.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'), m=>`<span class="sr-match">${m}</span>`);
-    return `<div class="search-result-item" tabindex="0" role="button" onclick="showCanon('${v.key}')">
-      <div class="sr-ref">${v.ref} ${v.num}</div>
+  const html = results.slice(0,20).map((v, i) => {
+    const highlighted = escHtml(v.text).replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'), m=>`<span class="sr-match">${m}</span>`);
+    const open = v.book
+      ? `showFullPassage(${v.book}, ${v.chapter})`
+      : `showCanon('${v.key}')`;
+    const ref = v.chapter ? `${v.ref} ${v.chapter}:${v.num}` : `${v.ref} ${v.num}`;
+    return `<div class="search-result-item" tabindex="0" role="button" onclick="${open}">
+      <div class="sr-ref">${escHtml(ref)}</div>
       <div class="sr-text">${highlighted}</div>
     </div>`;
   }).join('');
@@ -1310,8 +1395,16 @@ const ORACLE_MODELS = {
   claude: 'claude-opus-4-8'
 };
 // Production BaileyOS map (Vercel project baileyos-app, root directory baileyos-app).
-// Must stay the single proxy address. Model ids above must match baileyos-app/lib/oracle.ts.
-const ORACLE_PROXY_URL = 'https://baileyos-app.vercel.app/api/oracle';
+// Same-origin pages call /api/oracle. Other hosts still use the Vercel proxy.
+// Model ids above must match baileyos-app/lib/oracle.ts.
+function oracleProxyUrl(){
+  try{
+    const host=location.hostname;
+    if(host==='baileyos-app.vercel.app'||host==='localhost'||host==='127.0.0.1'||host==='enter.swaggconsulting.com'||host==='360degreebrewing.swaggconsulting.com') return '/api/oracle';
+  }catch(e){}
+  return 'https://baileyos-app.vercel.app/api/oracle';
+}
+const ORACLE_PROXY_URL = oracleProxyUrl();
 const GITHUB_MODELS_API_VERSION = '2022-11-28';
 const ORACLE_NAMES = { grok:'Grok', gemini:'Gemini', github:'GitHub Models', claude:'Claude' };
 const ORACLE_LABELS = { grok:'GROK', gemini:'GEMINI', github:'GITHUB MODELS', claude:'CLAUDE' };
@@ -1324,7 +1417,7 @@ const ORACLE_TITLES = {
 const ORACLE_GREETING = {
   grok:'Grok answers through the BaileyOS server. No key is required. No worker runs on its own.',
   gemini:'Gemini answers through the BaileyOS server. No key is required. No worker runs on its own.',
-  github:'GitHub Models answers through the BaileyOS server. No key is required. No worker runs on its own.',
+  github:'GitHub Models is retired and unavailable. GitHub shut that service down on July 30, 2026. No reply will be generated.',
   claude:'Claude is optional and is not on the server. Open Use my own key, paste an Anthropic key, and press SET.'
 };
 const ORACLE_AGENTS = ['grok','gemini','github','claude'];
@@ -1352,6 +1445,9 @@ function paintOracleStatus(){
   }else if(agent==='claude'){
     if(status) status.textContent='KEY NEEDED';
     notice.textContent='Claude is not on the server. Open Use my own key, paste an Anthropic key, and press SET.';
+  }else if(agent==='github'){
+    if(status) status.textContent='RETIRED · UNAVAILABLE';
+    notice.textContent='GitHub Models is retired and unavailable. GitHub shut that service down on July 30, 2026.';
   }else{
     if(status) status.textContent='SERVER · NO WORKER';
     notice.textContent='Public oracle. This browser does not send a key. Send calls the BaileyOS server.';
@@ -1437,7 +1533,7 @@ BAILEY OS FRAMEWORK (8 PRINCIPLES):
 4. Keep in the love of God — every logged note is an act of keeping (Jude 1:21)
 5. Open wide and be filled — the ARK creates the opening, Spirit fills it (Psalm 81:10)
 6. The wheel never stops — no signal is stuck forever (Ezekiel 1:20)
-7. 100% free — no logins, no gatekeepers, no paywalls (Isaiah 55:1)
+7. 100% free: no login required, no gatekeepers, no paywalls (Isaiah 55:1). Signing in with LinkedIn is optional and only adds a personal dashboard.
 8. AI + Human stewardship in cooperation — Grok, Gemini, and GitHub Models amplify the signal. The Holy Spirit leads, the human discerns, the AI executes at scale
 
 THE FOUR LIVING SIGNALS:
@@ -1635,14 +1731,15 @@ async function callOracleProxy(agent, opts){
     const code=data&&data.code;
     const message=data&&typeof data.error==='string'?data.error:'';
     if(res.status===429||code==='rate_limit') throw new Error(message||'Oracle rate limit reached. Wait a few minutes and send again.');
-    if(code==='not_configured') throw new Error(message||ORACLE_NAMES[agent]+' is not configured on the server.');
+    if(code==='retired') throw new Error(message||'GitHub Models is retired and unavailable.');
+    if(code==='not_configured') throw new Error(message||ORACLE_NAMES[agent]+' is not set up on this server, so no reply was made.');
     if(code==='auth') throw new Error(message||'The server credential for '+ORACLE_NAMES[agent]+' was rejected.');
     if(code==='forbidden') throw new Error(message||'This page is not allowed to call the oracle server.');
     throw new Error(message||ORACLE_NAMES[agent]+' returned HTTP '+res.status+'.');
   }
   const reply=data&&typeof data.reply==='string'?data.reply.trim():'';
   if(!reply) throw new Error(ORACLE_NAMES[agent]+' returned an empty reply.');
-  return reply;
+  return { reply: reply, model: data.model || ORACLE_MODELS[agent], fallback: data.fallback===true };
 }
 
 async function sendMessage(){
@@ -1650,6 +1747,10 @@ async function sendMessage(){
   const msg=input.value.trim();
   if(!msg) return;
   const agent=currentAgent;
+  if(agent==='github'){
+    showOracleError('GitHub Models is retired and unavailable. GitHub shut that service down on July 30, 2026.');
+    return;
+  }
   addChatMsg('user', msg);
   input.value='';
   input.style.height='auto';
@@ -1671,16 +1772,21 @@ async function sendMessage(){
   const system=buildSystemPrompt();
   const messages=recentOracleMessages(chatHistory);
   try{
-    const reply=ownKey
+    const rawReply=ownKey
       ? await callOracle(agent, {key:ownKey, model:oracleModel(agent), system:system, messages:messages})
       : await callOracleProxy(agent, {system:system, messages:messages});
+    const reply=typeof rawReply==='string'?rawReply:rawReply.reply;
+    const fallback=typeof rawReply==='object' && rawReply && rawReply.fallback;
+    const modelUsed=typeof rawReply==='object' && rawReply && rawReply.model ? rawReply.model : ORACLE_MODELS[agent];
     chatHistory.push({role:'assistant', content:reply});
     addChatMsg('assistant', reply, ORACLE_LABELS[agent]);
     const notice=document.getElementById('key-notice');
     notice.classList.remove('is-error');
     notice.textContent=ownKey
       ? 'Reply received from '+ORACLE_NAMES[agent]+' with your key. The key stayed in this tab. No background worker is running.'
-      : 'Reply received from '+ORACLE_NAMES[agent]+' through the BaileyOS server. No key left this browser.';
+      : (fallback
+        ? 'Live reply from '+ORACLE_NAMES[agent]+' using fallback model '+modelUsed+'. This is a live model reply, not a demo.'
+        : 'Reply received from '+ORACLE_NAMES[agent]+' through the BaileyOS server. No key left this browser.');
     const status=document.getElementById('chat-status-label');
     if(status) status.textContent='REPLIED · NO WORKER';
   }catch(err){
@@ -1769,12 +1875,35 @@ document.addEventListener('keydown',e=>{
 const bg=document.getElementById('bg');
 for(let i=0;i<70;i++){const s=document.createElement('div');s.className='star';s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*65}%;--d:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s;width:${1+Math.random()*2}px;height:${1+Math.random()*2}px;`;bg.appendChild(s);}
 
+
+function deviceStore(){
+  try { return JSON.parse(localStorage.getItem('ark_device_v1')||'{}') || {}; } catch(e){ return {}; }
+}
+function saveDeviceSettings( partial ){
+  const next = Object.assign(deviceStore(), partial||{});
+  try { localStorage.setItem('ark_device_v1', JSON.stringify(next)); } catch(e){}
+}
+function restoreDeviceSettings(){
+  const saved = deviceStore();
+  if(saved.canon && CANON[saved.canon]) showCanon(saved.canon);
+  if(saved.tab){
+    const btn = document.querySelector('.tab-btn[data-tab="'+saved.tab+'"]');
+    if(btn) btn.click();
+  }
+}
+function showPersonalDashboardLink(){
+  const el = document.getElementById('dash-personal');
+  if(el) el.hidden = !window.ARK_SIGNED_IN;
+}
+
 // Init
 renderAll();
 setSecureVisible(false);
 applySession();
 renderCanon('ps81');
 initOracles();
+restoreDeviceSettings();
+showPersonalDashboardLink();
 </script>
 </body>
 </html>
