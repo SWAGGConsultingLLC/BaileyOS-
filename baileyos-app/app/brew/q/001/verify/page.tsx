@@ -1,12 +1,19 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import { BackToMap } from '@/components/BackToMap';
 import { BrewLogo } from '@/components/BrewLogo';
 import { BrewNav, brewTextLinkClass } from '@/components/brew/BrewNav';
 import { VoteLog } from '@/components/VoteLog';
 import { readVerification } from '@/lib/brew/store';
+import { questionShareMetadata } from '@/lib/seo/share';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+export const metadata: Metadata = questionShareMetadata({
+  id: '001',
+  path: '/brew/q/001/verify',
+});
 
 export default async function VoteVerification() {
   let log: Awaited<ReturnType<typeof readVerification>> | null = null;
