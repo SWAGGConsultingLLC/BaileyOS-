@@ -44,7 +44,7 @@ export async function POST(req: Request) {
   }));
   const payload = await upstream.json().catch(() => ({})) as { reply?: string; error?: string; code?: string };
   if (upstream.status === 502 || upstream.status === 503) {
-    return Response.json({ error: 'Gemini unavailable, try again', code: 'unavailable' }, { status: 200 });
+    return Response.json({ error: payload.error || 'Gemini did not answer.', code: payload.code || 'unavailable' }, { status: 200 });
   }
   if (!upstream.ok) return Response.json({ error: payload.error || 'Gemini did not answer.', code: payload.code || 'upstream' }, { status: upstream.status });
   return Response.json({ reply: payload.reply || '', provider: 'gemini', model: 'gemini-3.8-flash' }, { headers: { 'Cache-Control': 'no-store' } });

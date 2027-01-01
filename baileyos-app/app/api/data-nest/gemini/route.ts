@@ -43,12 +43,13 @@ export async function POST(req: Request) {
   const payload = await upstream.json().catch(() => ({})) as { reply?: string; error?: string; code?: string; model?: string };
   const acted_at = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
   if (upstream.status === 502 || upstream.status === 503) {
+    const reason = payload.error || 'Gemini did not answer.';
     return Response.json({
       unavailable: true,
-      message: 'Gemini unavailable, try again',
+      message: reason,
       acted_at,
       report_sha256: reportSha,
-      vote: { unavailable: true, reason: 'Gemini unavailable', reviewed_report_sha256: reportSha, reviewed_input_sha256: inputSha },
+      vote: { unavailable: true, reason, reviewed_report_sha256: reportSha, reviewed_input_sha256: inputSha },
     }, { status: 200 });
   }
   if (!upstream.ok) {
