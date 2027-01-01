@@ -24,4 +24,11 @@ export const BREW_MISSION_TITLE = '360° Brewing mission · BaileyOS';
 export const BREW_MISSION_DESCRIPTION =
   `The 360° Brewing mission from ${ORGANIZATION_NAME} in ${PUBLIC_PLACE}: show up, keep the record honest, and decide together.`;
 
+export const SIGNAL_ARK_TITLE = 'Signal Ark · BaileyOS';
+export const SIGNAL_ARK_DESCRIPTION =
+  `Signal Ark is a free BaileyOS page from ${ORGANIZATION_NAME} in ${PUBLIC_PLACE}. Ask a question, see Canon passages, and read live earth signals. No login needed.`;
+export const BAILEYOS_HOME_URL = 'https://os.swaggconsulting.com';
+export const BAILEYOS_HOME_SHARE_LINE = 'BaileyOS home: the free 81 Canon and the BaileyOS suite.';
+export const EXPLORE_BAILEYOS_LABEL = 'Explore BaileyOS';
+
 export const SOFTWARE_DESCRIPTION = HOME_DESCRIPTION;

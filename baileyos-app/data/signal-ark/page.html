@@ -35,7 +35,7 @@
       "name": "BaileyOS",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
-      "url": "https://os.swaggconsulting.com/signal-ark/"
+      "url": "https://baileyos-app.vercel.app/signal-ark"
     }
   ]
 }
@@ -1096,7 +1096,7 @@ function showFullPassage(book, chapter){
 
 async function searchBible() {
   const q = document.getElementById('bible-search').value.trim().toLowerCase();
-  if (!q) { document.getElementById('search-results').innerHTML=''; return; }
+  if (!q) { document.getElementById('search-results').innerHTML=''; window.ARK_LAST_CANON_SEARCH = null; return; }
   document.getElementById('search-results').innerHTML = `<div class="empty-state">SEARCHING THE FULL CANON TEXTS</div>`;
   let index;
   try { index = await loadFullCanonIndex(); }
@@ -1111,6 +1111,7 @@ async function searchBible() {
   const results = index.filter(v => String(v.text).toLowerCase().includes(q));
   if (!results.length) {
     document.getElementById('search-results').innerHTML = `<div class="empty-state"><div class="empty-icon">📖</div>NO VERSES FOUND FOR "${escHtml(q.toUpperCase())}"</div>`;
+    window.ARK_LAST_CANON_SEARCH = null;
     return;
   }
   const html = results.slice(0,20).map((v, i) => {
@@ -1125,6 +1126,13 @@ async function searchBible() {
     </div>`;
   }).join('');
   document.getElementById('search-results').innerHTML = `<div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:rgba(255,215,0,.5);letter-spacing:2px;margin-bottom:10px">◈ ${results.length} RESULT${results.length!==1?'S':''} · CLICK TO OPEN FULL PASSAGE</div>${html}`;
+  window.ARK_LAST_CANON_SEARCH = {
+    query: document.getElementById('bible-search').value.trim(),
+    results: results.slice(0, 5).map(v => ({
+      ref: v.chapter ? `${v.ref} ${v.chapter}:${v.num}` : `${v.ref} ${v.num}`,
+      text: String(v.text || '')
+    }))
+  };
 }
 
 document.getElementById('bible-search').addEventListener('keydown', e => { if(e.key==='Enter') searchBible(); });

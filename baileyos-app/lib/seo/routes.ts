@@ -24,6 +24,7 @@ export const ROBOTS_ALLOW = [
   '/brew/mission',
   '/brew/q/',
   '/signal-ark',
+  '/signal-ark/',
 ] as const;
 
 export const ROBOTS_DISALLOW = [
