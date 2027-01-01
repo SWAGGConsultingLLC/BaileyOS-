@@ -10,7 +10,7 @@ import { isRestoredPage } from '../restored-pages/catalog';
 
 export const SUITE_COOKIE = 'baileyos_suite';
 export const OASIS_COOKIE = 'baileyos_oasis';
-export { AGE_GATE_COOKIE, AGE_GATE_OPEN } from '../restored-pages/agePass';
+export { AGE_GATE_COOKIE } from '../restored-pages/agePass';
 export const GATE_NEXT_KEY = 'baileyos_gate_next';
 export const LAUNCH_PATH = '/launch';
 

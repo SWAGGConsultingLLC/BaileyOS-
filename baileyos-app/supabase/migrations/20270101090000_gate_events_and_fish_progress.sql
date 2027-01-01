@@ -167,3 +167,23 @@ create policy living_archive_progress_update_own
   to authenticated
   using (subject_id = auth.uid())
   with check (subject_id = auth.uid());
+
+-- Categorical Steward override acts. Subject, time, and reason code only.
+-- No name, email, birth year, or other personal data.
+
+create table if not exists public.age_gate_override_acts (
+  id bigint generated always as identity primary key,
+  subject_id uuid not null,
+  reason_code text not null,
+  created_at timestamptz not null default now(),
+  constraint age_gate_override_acts_reason check (reason_code in ('steward-override'))
+);
+
+comment on table public.age_gate_override_acts is
+  'Categorical Age Gate Steward override acts. Subject, time, and reason code only.';
+
+alter table public.age_gate_override_acts enable row level security;
+alter table public.age_gate_override_acts force row level security;
+
+revoke all on table public.age_gate_override_acts from public, anon, authenticated;
+grant select, insert on table public.age_gate_override_acts to service_role;

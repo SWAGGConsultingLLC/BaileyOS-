@@ -1,10 +1,12 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { AGE_GATE_COOKIE, AGE_GATE_OPEN } from '@/lib/restored-pages/agePass';
-import { overrideCookieOptions, stewardOverrideAccess } from '@/lib/age-gate/stewardOverride';
+import { AGE_GATE_COOKIE } from '@/lib/restored-pages/agePass';
+import { overrideCookieOptions, serverOverrideHardVetoes, stewardOverrideAccess } from '@/lib/age-gate/stewardOverride';
+import { signAgeGateToken } from '@/lib/age-gate/token';
 import { SUITE_COOKIE, safeNextPath } from '@/lib/gate/policy';
 import { readSuiteSession } from '@/lib/gate/session';
 import { readStewardGrant } from '@/lib/steward/store';
+import { admin } from '@/lib/supabaseAdmin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,6 +31,18 @@ async function accessOf() {
   }
 }
 
+async function recordOverrideAct(subject: string): Promise<boolean> {
+  try {
+    const { error } = await admin().from('age_gate_override_acts').insert({
+      subject_id: subject,
+      reason_code: 'steward-override',
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export async function GET() {
   const access = await accessOf();
   return NextResponse.json({ steward: access.ok }, { headers: PRIVATE });
@@ -40,20 +54,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: access.error }, { status: 403, headers: PRIVATE });
   }
 
-  let loggedAuthority = false;
   let nextPath: string | null = null;
+  let claim: Record<string, unknown> = {};
   try {
-    const body = await req.json() as { loggedAuthority?: unknown; next?: unknown };
-    loggedAuthority = body?.loggedAuthority === true;
+    const body = await req.json() as Record<string, unknown>;
     nextPath = safeNextPath(body?.next);
+    claim = body ?? {};
   } catch {
-    loggedAuthority = false;
-  }
-  if (!loggedAuthority) {
     return NextResponse.json({ error: 'Steward override only.' }, { status: 403, headers: PRIVATE });
   }
 
+  if (serverOverrideHardVetoes(claim).length > 0) {
+    return NextResponse.json({ error: 'Hard veto. The gate holds.' }, { status: 403, headers: PRIVATE });
+  }
+
+  const recorded = await recordOverrideAct(access.subject);
+  if (!recorded) {
+    return NextResponse.json({ error: 'Override could not be recorded.' }, { status: 403, headers: PRIVATE });
+  }
+
+  const token = await signAgeGateToken({ kind: 'steward', subject: access.subject });
+  if (!token) {
+    return NextResponse.json({ error: 'Override could not be recorded.' }, { status: 403, headers: PRIVATE });
+  }
+
   const res = NextResponse.json({ ok: true, next: nextPath }, { headers: PRIVATE });
-  res.cookies.set(AGE_GATE_COOKIE, AGE_GATE_OPEN, overrideCookieOptions());
+  res.cookies.set(AGE_GATE_COOKIE, token, overrideCookieOptions());
   return res;
 }

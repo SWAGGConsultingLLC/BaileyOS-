@@ -1,12 +1,14 @@
 /**
- * Read the existing Age Gate Witness Log. This does not write a row, a cache, or a cookie.
+ * Age Gate pass checks. The cookie must be a signed token.
+ * A plain "open" value never counts as a pass.
  */
 
 import { witnessEntryVerified } from '../age-gate/override';
 import { readWitnessLog, type WitnessEntry } from '../age-gate/witness';
+import { ageGateCookieAllows } from '../age-gate/access';
+import { readStewardGrant } from '../steward/store';
 
 export const AGE_GATE_COOKIE = 'baileyos_age_gate';
-export const AGE_GATE_OPEN = 'open';
 
 export function ageGatePassed(entries: WitnessEntry[]): boolean {
   return entries.some(entry => witnessEntryVerified(entry));
@@ -19,6 +21,6 @@ export function readAgeGatePassed(
   return ageGatePassed(readWitnessLog(storage, now));
 }
 
-export function ageGateCookieOpen(value: string | undefined | null): boolean {
-  return value === AGE_GATE_OPEN;
+export async function ageGateCookieOpen(value: string | undefined | null): Promise<boolean> {
+  return ageGateCookieAllows(value, { readGrant: readStewardGrant });
 }

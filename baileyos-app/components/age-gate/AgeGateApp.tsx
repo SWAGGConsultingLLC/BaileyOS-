@@ -181,7 +181,14 @@ export function AgeGateApp({ nextPath = null }: { nextPath?: string | null }) {
       method: 'POST',
       credentials: 'include',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ loggedAuthority: true, next: nextPath }),
+      body: JSON.stringify({
+        next: nextPath,
+        source: check ? 'self-attestation' : 'none',
+        thresholdOutcome: check?.outcome ?? null,
+        mode: liveMode,
+        replayHit: false,
+        bundleAgeHours: null,
+      }),
     }).catch(() => null);
     if (!res || res.status === 403) {
       setAuthorized(false);

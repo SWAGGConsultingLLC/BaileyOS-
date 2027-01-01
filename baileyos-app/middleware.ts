@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { AGE_GATE_COOKIE, AGE_GATE_OPEN, OASIS_COOKIE, SUITE_COOKIE, gateKind, gateOutcome, humanNextPath, pageForGatedApi, prefersHtmlDocument, redirectUrl } from '@/lib/gate/policy';
+import { AGE_GATE_COOKIE, OASIS_COOKIE, SUITE_COOKIE, gateKind, gateOutcome, humanNextPath, pageForGatedApi, prefersHtmlDocument, redirectUrl } from '@/lib/gate/policy';
+import { ageGateCookieOpen } from '@/lib/restored-pages/agePass';
 import { isRestoredPage } from '@/lib/restored-pages/catalog';
 import { readSeatAccess } from '@/lib/gate/seatStore';
 import { readSuiteSession } from '@/lib/gate/session';
@@ -43,7 +44,7 @@ export async function middleware(request: NextRequest) {
   const session = token ? await readSuiteSession(token, marker) : null;
   const oasis = request.cookies.get(OASIS_COOKIE)?.value ?? '';
   const restored = isRestoredPage(pathname);
-  const ageOpen = request.cookies.get(AGE_GATE_COOKIE)?.value === AGE_GATE_OPEN;
+  const ageOpen = await ageGateCookieOpen(request.cookies.get(AGE_GATE_COOKIE)?.value);
   const outcome = gateOutcome({
     pathname,
     hasSession: session !== null,
