@@ -11,6 +11,7 @@ export const PUBLIC_INDEXABLE_PATHS = [
   '/brew/mission',
   '/brew/q/001',
   '/signal-ark',
+  '/data-nest',
 ] as const;
 
 export const ROBOTS_ALLOW = [
@@ -25,13 +26,14 @@ export const ROBOTS_ALLOW = [
   '/brew/q/',
   '/signal-ark',
   '/signal-ark/',
+  '/data-nest',
 ] as const;
 
 export const ROBOTS_DISALLOW = [
   '/suite',
   '/oasis',
   '/launch',
-  '/data-nest',
+  '/data-nest/verify',
   '/landing-stone',
   '/ui-view',
   '/steward',

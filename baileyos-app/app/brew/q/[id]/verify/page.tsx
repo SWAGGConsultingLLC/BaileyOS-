@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BackToMap } from '@/components/BackToMap';
 import { BrewLogo } from '@/components/BrewLogo';
@@ -6,9 +7,26 @@ import { VoteLog } from '@/components/VoteLog';
 import { readPublicQuestion } from '@/lib/brew/catalog';
 import { readVerification } from '@/lib/brew/store';
 import { questionKey, questionPath } from '@/lib/brew/questions';
+import { questionShareMetadata } from '@/lib/seo/share';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+  if (!questionKey(params.id)) return { title: '360° Brewing', robots: { index: false, follow: false } };
+  let prompt: string | null = null;
+  try {
+    const question = await readPublicQuestion(params.id);
+    prompt = question?.prompt ?? null;
+  } catch {
+    prompt = null;
+  }
+  return questionShareMetadata({
+    id: params.id,
+    path: `/brew/q/${params.id}/verify`,
+    prompt,
+  });
+}
 
 export default async function QuestionVerifyPage({ params }: { params: { id: string } }) {
   if (!questionKey(params.id)) notFound();

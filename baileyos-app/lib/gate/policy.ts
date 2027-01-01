@@ -35,10 +35,11 @@ const OPEN_EXACT = new Set([
   '/api/gate/event',
   '/api/age-gate/override',
   '/api/nest/search',
+  '/data-nest',
 ]);
 
 const SESSION_PREFIXES = [
-  '/data-nest',
+  '/data-nest/verify',
   '/landing-stone',
   '/ui-view',
   '/steward',

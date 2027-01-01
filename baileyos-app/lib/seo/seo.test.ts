@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import robots from '../../app/robots.ts';
-import { AGE_GATE_DESCRIPTION, BREWING_DESCRIPTION, DRONE_DESCRIPTION, HOME_DESCRIPTION } from './copy.ts';
+import { AGE_GATE_DESCRIPTION, BREW_MISSION_DESCRIPTION, BREWING_DESCRIPTION, DRONE_DESCRIPTION, HOME_DESCRIPTION } from './copy.ts';
 import { baileyosJsonLd, gateJsonLd, jsonLdScript } from './jsonld.ts';
 import { GATE_DESCRIPTION, GATE_TITLE, publicPageMetadata, rootMetadata } from './metadata.ts';
 import { robotsDocument, SEARCH_PREVIEW_BOTS } from './robots.ts';
@@ -19,6 +19,7 @@ function seoBlob(): string {
     AGE_GATE_DESCRIPTION,
     DRONE_DESCRIPTION,
     BREWING_DESCRIPTION,
+    BREW_MISSION_DESCRIPTION,
     jsonLdScript(baileyosJsonLd(DEFAULT_SITE_URL)),
     jsonLdScript(gateJsonLd(DEFAULT_SITE_URL)),
     GATE_TITLE,
@@ -71,10 +72,18 @@ test('public page metadata includes canonical, Open Graph, and Twitter tags', ()
     description: AGE_GATE_DESCRIPTION,
     path: '/age-gate',
     origin: DEFAULT_SITE_URL,
+    imagePath: '/age-gate/opengraph-image',
+    imageAlt: 'Age Gate OS share card for BaileyOS in Grand Junction, CO',
   });
   assert.equal(meta.alternates?.canonical, `${DEFAULT_SITE_URL}/age-gate`);
   assert.equal(meta.openGraph && 'url' in meta.openGraph ? meta.openGraph.url : '', `${DEFAULT_SITE_URL}/age-gate`);
   assert.equal(meta.twitter?.card, 'summary_large_image');
+  const image = meta.openGraph && 'images' in meta.openGraph && Array.isArray(meta.openGraph.images)
+    ? meta.openGraph.images[0]
+    : null;
+  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', `${DEFAULT_SITE_URL}/age-gate/opengraph-image`);
+  assert.equal(image && typeof image === 'object' && 'height' in image ? image.height : 0, 630);
+  assert.equal(String(image && typeof image === 'object' && 'url' in image ? image.url : '').includes('question-001'), false);
 });
 
 test('JSON-LD names the organization and software with Grand Junction, CO only', () => {

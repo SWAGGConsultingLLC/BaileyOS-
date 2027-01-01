@@ -3,15 +3,10 @@ import { BackToMap } from '@/components/BackToMap';
 import { BrewLogo } from '@/components/BrewLogo';
 import { JsonLd } from '@/components/JsonLd';
 import { MISSION_BODY, MISSION_TITLE, QUESTION_VOTE_PATH } from '@/lib/brew/question001';
-import { BREW_MISSION_DESCRIPTION, BREW_MISSION_TITLE } from '@/lib/seo/copy';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
-import { publicPageMetadata } from '@/lib/seo/metadata';
+import { brewMissionShareMetadata } from '@/lib/seo/share';
 
-export const metadata: Metadata = publicPageMetadata({
-  title: BREW_MISSION_TITLE,
-  description: BREW_MISSION_DESCRIPTION,
-  path: '/brew/mission',
-});
+export const metadata: Metadata = brewMissionShareMetadata();
 
 export default function MissionPage() {
   return (

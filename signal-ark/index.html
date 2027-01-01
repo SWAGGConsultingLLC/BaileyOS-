@@ -508,17 +508,17 @@ a.home:hover{background:rgba(0,245,255,.12);}
         <div class="agent-card">
           <span class="agent-icon" aria-hidden="true">🔒</span>
           <div class="agent-info"><h4>opened</h4></div>
-          <a class="api-set-btn" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Sign in to view</a>
+          <a class="api-set-btn" href="/gate?next=/signal-ark">Sign in to view</a>
         </div>
         <div class="agent-card">
           <span class="agent-icon" aria-hidden="true">🔒</span>
           <div class="agent-info"><h4>canon</h4></div>
-          <a class="api-set-btn" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Sign in to view</a>
+          <a class="api-set-btn" href="/gate?next=/signal-ark">Sign in to view</a>
         </div>
         <div class="agent-card">
           <span class="agent-icon" aria-hidden="true">🔒</span>
           <div class="agent-info"><h4>tied</h4></div>
-          <a class="api-set-btn" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Sign in to view</a>
+          <a class="api-set-btn" href="/gate?next=/signal-ark">Sign in to view</a>
         </div>
       </section>
     </div>
@@ -531,7 +531,7 @@ a.home:hover{background:rgba(0,245,255,.12);}
       <div class="profile-panel open auth-panel" id="auth-panel">
         <div class="modal-title" id="auth-title">◈ STEWARD SIGN-IN</div>
         <form id="auth-form" autocomplete="off">
-          <a class="form-submit" id="auth-linkedin" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Continue with LinkedIn</a>
+          <a class="form-submit" id="auth-linkedin" href="/gate?next=/signal-ark">Continue with LinkedIn</a>
         </form>
         <div class="auth-msg" id="auth-msg" role="status" aria-live="polite">Beneficiary records are private. Sign in as an owner or steward to view them.</div>
       </div>
@@ -1153,12 +1153,12 @@ document.getElementById('bible-search').addEventListener('keydown', e => { if(e.
 // BENEFICIARIES
 // ═══════════════════════════════════════════════════════
 // The suite gate is the only sign-in. This page does not collect a password or grant a role.
-const GATE_STEWARD='https://baileyos-app.vercel.app/gate?next=/signal-ark/steward';
+const GATE_STEWARD='/gate?next=/signal-ark/steward';
+const DASH_API='/api/signal-ark/dashboard';
 const BENE_TABLE='ark_beneficiaries';
 const VALID_STATES=['blue','teal','purple','green'];
-const sb=null;
 let authUser=null, authRole='';
-const canEdit=()=>false;
+const canEdit=()=>authRole==='steward';
 
 function rowToBene(r){ return { id:r.id, name:r.name, state:VALID_STATES.includes(r.state)?r.state:'blue', archetype:r.archetype||'', custom:r.custom||'', notes:r.notes||'', profile:r.profile||{}, added:r.created_at, updated:r.updated_at, history:Array.isArray(r.history)?r.history:[] }; }
 function cleanBene(b){
@@ -1182,34 +1182,79 @@ function requireEdit(){
   window.location.assign(GATE_STEWARD);
   return false;
 }
+async function dashRequest(method, body){
+  const opts={ method, credentials:'same-origin', cache:'no-store', headers:{ accept:'application/json' } };
+  if(body){ opts.headers['content-type']='application/json'; opts.body=JSON.stringify(body); }
+  const res=await fetch(DASH_API, opts);
+  const data=await res.json().catch(()=>({}));
+  return { res, data };
+}
 async function loadBene(){
-  if(!sb){ beneficiaries=[]; renderAll(); return; }
-  const { data, error } = await sb.from(BENE_TABLE).select('*').order('created_at',{ascending:false});
-  if(error){ showToast('⚠ LOAD FAILED'); console.warn(error.message); return; }
-  beneficiaries=(data||[]).map(rowToBene); renderAll();
+  if(!canEdit()){ beneficiaries=[]; renderAll(); return; }
+  const { res, data } = await dashRequest('GET');
+  if(!res.ok || data.steward!==true){ showToast('⚠ LOAD FAILED'); return; }
+  beneficiaries=(Array.isArray(data.beneficiaries)?data.beneficiaries:[]).map(rowToBene); renderAll();
+  if(data.notice) setAuthMsg(data.notice);
 }
 function applySession(){
   authUser=null; authRole='';
   beneficiaries=[]; renderAll(); setSecureVisible(false); closeProfile();
   const who=document.getElementById('auth-who');
   if(who) who.textContent='';
+  const form=document.getElementById('auth-form');
+  if(form) form.style.display='block';
   setAuthMsg('Beneficiary records are private. Sign in as an owner or steward to view them.');
 }
-function signOut(){
+async function refreshDashboard(){
+  try{
+    const { res, data } = await dashRequest('GET');
+    if(res.status===401 || data.signedIn!==true){ applySession(); return; }
+    authUser={ name: data.name || '' };
+    const who=document.getElementById('auth-who');
+    if(data.steward===true){
+      authRole='steward';
+      if(who) who.textContent=data.name?('SIGNED IN · '+data.name):'SIGNED IN';
+      setSecureVisible(true);
+      beneficiaries=(Array.isArray(data.beneficiaries)?data.beneficiaries:[]).map(rowToBene);
+      renderAll();
+      if(data.notice) showToast(data.notice);
+      return;
+    }
+    authRole='';
+    beneficiaries=[]; renderAll(); setSecureVisible(false); closeProfile();
+    document.getElementById('auth-title').textContent='◈ ACCESS PENDING';
+    document.getElementById('auth-form').style.display='none';
+    document.getElementById('signout-btn').style.display='';
+    setAuthMsg(data.message || (data.name
+      ? ('Signed in as '+data.name+', but this account is not a steward')
+      : 'Signed in, but this account is not a steward'));
+  }catch(e){
+    applySession();
+  }
+}
+async function signOut(){
+  try{ await fetch('/api/gate/session',{ method:'DELETE', credentials:'same-origin', cache:'no-store' }); }catch(e){}
+  try{
+    Object.keys(localStorage).forEach(key=>{
+      if(key.indexOf('sb-')===0 && key.indexOf('-auth-token')!==-1) localStorage.removeItem(key);
+    });
+  }catch(e){}
   applySession();
   showToast('⏻ SIGNED OUT');
 }
 async function insertBenes(list){
-  if(!sb) throw new Error('Beneficiary records open through the suite gate.');
+  if(!canEdit()) throw new Error('Beneficiary records open through the suite gate.');
   const rows=list.map(cleanBene).filter(Boolean);
+  let saved=0;
   for(let i=0;i<rows.length;i+=200){
-    const { error } = await sb.from(BENE_TABLE).insert(rows.slice(i,i+200));
-    if(error) throw error;
+    const { res, data } = await dashRequest('POST',{ action:'import', rows: rows.slice(i,i+200) });
+    if(!res.ok) throw new Error(data.error||'Import failed');
+    saved += Number(data.count)||0;
   }
-  return rows.length;
+  return saved;
 }
 async function offerLocalImport(){
-  if(!sb) return;
+  if(!canEdit()) return;
   const local=readLocalBene();
   if(!local.length||localStorage.getItem('ark_local_import_offered')) return;
   localStorage.setItem('ark_local_import_offered','1');
@@ -1246,8 +1291,8 @@ async function clearAllData(){
   if(!confirm('CLEAR ALL DATA?\n\nThis permanently deletes ALL '+beneficiaries.length+' beneficiary records from the secure ARK database for every steward. Export a backup first if unsure.')) return;
   const typed=prompt('Type DELETE to confirm:');
   if(typed!=='DELETE'){ showToast('✕ CLEAR CANCELLED'); return; }
-  const { error } = await sb.from(BENE_TABLE).delete().gte('id',0);
-  if(error){ alert('Clear failed: '+error.message); return; }
+  const { res, data } = await dashRequest('POST',{ action:'clear' });
+  if(!res.ok){ alert('Clear failed: '+(data.error||'Could not clear records.')); return; }
   localStorage.removeItem('ark_bene_v2');
   closeProfile(); await loadBene(); showToast('⊠ ALL DATA CLEARED');
 }
@@ -1276,10 +1321,10 @@ async function addBeneficiary() {
     notes:document.getElementById('f-notes').value,
     history:[{state, note:'Signal logged', time:now}] });
   const btn=document.querySelector('#add-modal .form-submit'); btn.disabled=true;
-  const { data, error } = await sb.from(BENE_TABLE).insert(row).select().single();
+  const { res, data } = await dashRequest('POST',{ action:'create', row });
   btn.disabled=false;
-  if(error){ alert('Could not save: '+error.message); return; }
-  beneficiaries.unshift(rowToBene(data)); closeModal(); renderAll();
+  if(!res.ok || !data.row){ alert('Could not save: '+(data.error||'The signal was not saved.')); return; }
+  beneficiaries.unshift(rowToBene(data.row)); closeModal(); renderAll();
   showToast('✓ SIGNAL LOGGED TO ARK');
 }
 
@@ -1301,17 +1346,17 @@ async function updateState() {
   if(!b)return;
   const state=document.getElementById('e-state').value;
   const history=(b.history||[]).concat([{state,note:(document.getElementById('e-note').value||'State transition').slice(0,500),time:new Date().toISOString()}]);
-  const { data, error } = await sb.from(BENE_TABLE).update({ state, history }).eq('id',id).select().single();
-  if(error){ alert('Could not update: '+error.message); return; }
-  Object.assign(b,rowToBene(data));
+  const { res, data } = await dashRequest('POST',{ action:'update', id, state, history });
+  if(!res.ok || !data.row){ alert('Could not update: '+(data.error||'The signal was not updated.')); return; }
+  Object.assign(b,rowToBene(data.row));
   closeEditModal(); renderAll(); showToast('✓ STATE UPDATED');
 }
 
 async function deleteBeneficiary(id) {
   if(!requireEdit()) return;
   if(!confirm('Remove this signal?'))return;
-  const { error } = await sb.from(BENE_TABLE).delete().eq('id',id);
-  if(error){ alert('Could not remove: '+error.message); return; }
+  const { res, data } = await dashRequest('POST',{ action:'delete', id });
+  if(!res.ok){ alert('Could not remove: '+(data.error||'The signal was not removed.')); return; }
   beneficiaries=beneficiaries.filter(x=>x.id!==id);
   closeProfile(); renderAll(); showToast('⊠ SIGNAL REMOVED');
 }
@@ -2032,6 +2077,7 @@ renderCanon('ps81');
 initOracles();
 restoreDeviceSettings();
 showPersonalDashboardLink();
+refreshDashboard();
 </script>
 </body>
 </html>

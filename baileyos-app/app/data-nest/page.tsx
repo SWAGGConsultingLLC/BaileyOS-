@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { DataNestApp } from '@/components/data-nest/DataNestApp';
+import { dataNestShareMetadata } from '@/lib/seo/share';
 
 export const metadata: Metadata = {
-  title: 'Data Nest',
-  description: 'Live weather, road and safety alerts for where you are.',
-  robots: { index: false, follow: false },
+  ...dataNestShareMetadata(),
+  robots: { index: true, follow: true },
 };
 
 export default function DataNestPage() {

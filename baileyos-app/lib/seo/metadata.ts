@@ -3,8 +3,8 @@ import { HOME_DESCRIPTION, HOME_TITLE } from './copy';
 import { MOON_CYCLE_OG_ALT } from './moonCycle';
 import { absoluteUrl, googleSiteVerification, siteUrl } from './site';
 
-export const MAP_IMAGE_PATH = '/brew/question-001.png?v=2';
 export const GATE_IMAGE_PATH = '/gate/opengraph-image';
+export const DEFAULT_SHARE_IMAGE_PATH = GATE_IMAGE_PATH;
 
 export const GATE_TITLE = 'BaileyOS free moon cycle, January 1 to 28, 2027';
 export const GATE_OG_TITLE = 'BaileyOS: Free for one moon cycle';
@@ -58,11 +58,16 @@ export function publicPageMetadata(input: {
   origin?: string;
   imagePath?: string;
   imageUrl?: string;
+  imageAlt?: string;
+  imageHeight?: number;
 }): Metadata {
   const origin = input.origin ?? siteUrl();
   const pageUrl = absoluteUrl(input.path, origin);
-  const image = input.imageUrl ?? `${origin}${input.imagePath ?? MAP_IMAGE_PATH}`;
+  const image = input.imageUrl ?? `${origin}${input.imagePath ?? DEFAULT_SHARE_IMAGE_PATH}`;
   const moonShare = image.includes('/gate/opengraph-image');
+  const question001Share = image.includes('/brew/question-001.png');
+  const height = input.imageHeight ?? (question001Share ? 627 : 630);
+  const alt = input.imageAlt ?? (moonShare ? MOON_CYCLE_OG_ALT : 'BaileyOS');
   return {
     title: input.title,
     description: input.description,
@@ -77,8 +82,8 @@ export function publicPageMetadata(input: {
       images: [{
         url: image,
         width: 1200,
-        height: moonShare ? 630 : 627,
-        alt: moonShare ? MOON_CYCLE_OG_ALT : 'BaileyOS',
+        height,
+        alt,
       }],
     },
     twitter: {
