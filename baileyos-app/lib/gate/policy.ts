@@ -94,6 +94,7 @@ export function gateKind(pathname: string): GateKind {
   if (startsWithPath(path, '/api/brew')) return 'open';
   if (startsWithPath(path, '/api/suite')) return 'open';
   if (startsWithPath(path, '/api/retention')) return 'open';
+  if (startsWithPath(path, '/api/canon')) return 'open';
   if (isRestoredPage(path)) return 'session';
   if (OASIS_PREFIXES.some(prefix => startsWithPath(path, prefix))) return 'oasis';
   if (SESSION_PREFIXES.some(prefix => startsWithPath(path, prefix))) return 'session';
