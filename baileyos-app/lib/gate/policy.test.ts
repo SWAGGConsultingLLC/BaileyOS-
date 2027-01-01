@@ -29,7 +29,7 @@ test('signed-out visitors to gated rooms are sent to /gate, and open rooms stay 
   for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/landing-stone/workspace', '/api/steward/report', '/api/signal-ark/steward', '/api/members', '/api/messages']) {
     assert.deepEqual(outcome(path, false), { action: 'unauthorized', noindex: true });
   }
-  for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/place', '/api/placements', '/api/oracle', '/api/canon/visit', '/api/canon/total', '/ark', '/mission-control/ark-dashboard', '/age-gate', '/drone', '/api/nest/search', '/moon', '/moon/day/1', '/moon/og', '/signal-ark', '/api/signal-ark/reveal']) {
+  for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/gate/event', '/api/age-gate/override', '/api/place', '/api/placements', '/api/oracle', '/api/canon/visit', '/api/canon/total', '/ark', '/mission-control/ark-dashboard', '/age-gate', '/drone', '/api/nest/search', '/moon', '/moon/day/1', '/moon/og', '/signal-ark', '/api/signal-ark/reveal']) {
     const result = outcome(path, false);
     assert.equal(result.action, 'allow', path);
     if (result.action === 'allow') assert.equal(result.noindex, path === '/gate');
@@ -50,6 +50,9 @@ test('living archive and mission control wait for the 18+ step after sign-in', (
   if (archive.action === 'redirect') assert.equal(archive.location, '/oasis?next=%2Fliving-archive');
   if (mission.action === 'redirect') assert.equal(mission.location, '/oasis?next=%2Fmission-control');
   assert.equal(outcome('/living-archive', true, true).action, 'allow');
+  assert.equal(outcome('/api/living-archive/progress', false).action, 'unauthorized');
+  assert.equal(outcome('/api/living-archive/progress', true, false).action, 'unauthorized');
+  assert.equal(outcome('/api/living-archive/progress', true, true).action, 'allow');
   assert.equal(outcome('/data-nest', true, false).action, 'allow');
   assert.equal(outcome('/signal-ark', true, false).action, 'allow');
   assert.equal(outcome('/api/data-nest/continuity', true, false).action, 'allow');

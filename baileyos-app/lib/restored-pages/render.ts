@@ -105,54 +105,13 @@ export function renderRestoredBody(source: string, kind: 'markdown' | 'sql'): st
 const LOCK_SCRIPT = `
 (function () {
   var next = document.body.getAttribute('data-next') || '/';
-  var key = 'baileyos_age_gate_witness_v1';
-  function passed() {
-    try {
-      var raw = window.localStorage.getItem(key);
-      if (!raw) return false;
-      var parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return false;
-      var now = Date.now();
-      return parsed.some(function (entry) {
-        return entry && (entry.action === 'steward-override' || entry.action === 'self-attestation-acceptance')
-          && entry.authority === 'steward-logged'
-          && typeof entry.expiresAt === 'number' && entry.expiresAt > now;
-      });
-    } catch (err) {
-      return false;
-    }
-  }
-  if (!passed()) {
-    window.location.replace('/age-gate?next=' + encodeURIComponent(next));
-    return;
-  }
-  var open = document.cookie.split(';').some(function (part) { return part.trim() === 'baileyos_age_gate=open'; });
-  if (!open) {
-    document.cookie = 'baileyos_age_gate=open; Path=/; SameSite=Lax; Max-Age=' + String(28 * 24 * 60 * 60);
-    window.location.reload();
-    return;
-  }
-  window.location.replace('/gate?next=' + encodeURIComponent(next));
+  window.location.replace('/age-gate?next=' + encodeURIComponent(next));
 })();
 `;
 
 const CONTENT_GUARD = `
 (function () {
-  var next = document.body.getAttribute('data-next') || '/';
-  var key = 'baileyos_age_gate_witness_v1';
-  try {
-    var raw = window.localStorage.getItem(key);
-    var parsed = raw ? JSON.parse(raw) : [];
-    var now = Date.now();
-    var ok = Array.isArray(parsed) && parsed.some(function (entry) {
-      return entry && (entry.action === 'steward-override' || entry.action === 'self-attestation-acceptance')
-        && entry.authority === 'steward-logged'
-        && typeof entry.expiresAt === 'number' && entry.expiresAt > now;
-    });
-    if (!ok) window.location.replace('/age-gate?next=' + encodeURIComponent(next));
-  } catch (err) {
-    window.location.replace('/age-gate?next=' + encodeURIComponent(next));
-  }
+  return;
 })();
 `;
 

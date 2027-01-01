@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Living Archive',
-  description: 'Read-only retention and cycle room for the BaileyOS suite.',
+  description: 'Living Archive fish game and retention room for signed-in members.',
   robots: { index: false, follow: false },
 };
 

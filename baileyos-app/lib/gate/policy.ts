@@ -10,7 +10,7 @@ import { isRestoredPage } from '../restored-pages/catalog';
 
 export const SUITE_COOKIE = 'baileyos_suite';
 export const OASIS_COOKIE = 'baileyos_oasis';
-export { AGE_GATE_COOKIE, AGE_GATE_OPEN } from '../restored-pages/agePass';
+export { AGE_GATE_COOKIE } from '../restored-pages/agePass';
 export const GATE_NEXT_KEY = 'baileyos_gate_next';
 export const LAUNCH_PATH = '/launch';
 
@@ -32,6 +32,8 @@ const OPEN_EXACT = new Set([
   '/api/retention',
   '/api/suite',
   '/api/gate/session',
+  '/api/gate/event',
+  '/api/age-gate/override',
   '/api/nest/search',
 ]);
 
@@ -55,7 +57,7 @@ const SESSION_PREFIXES = [
   '/api/gate/seat',
 ];
 
-const OASIS_PREFIXES = ['/mission-control', '/living-archive'];
+const OASIS_PREFIXES = ['/mission-control', '/living-archive', '/api/living-archive'];
 
 export const LAUNCH_ROOMS = [
   { href: '/data-nest', title: 'Data Nest', detail: 'Live weather, road and safety alerts.' },
@@ -66,7 +68,7 @@ export const LAUNCH_ROOMS = [
   { href: '/steward', title: 'Steward report', detail: 'The consensus report. Access still comes from the existing grant.' },
   { href: '/signal-ark', title: 'Signal Ark', detail: 'Signals inside the suite.' },
   { href: '/mission-control', title: 'Mission Control', detail: 'Command room for the active corridor. Opens after the 18+ step.' },
-  { href: '/living-archive', title: 'Living Archive', detail: '28-day retention and closed-cycle records. Opens after the 18+ step.' },
+  { href: '/living-archive', title: 'Living Archive', detail: 'Fish game, 28-day retention, and closed-cycle records. Opens after the 18+ step.' },
   { href: '/members', title: 'Members', detail: 'Member cards and LinkedIn profile links. Hidden until you choose to be visible.' },
   { href: '/messages', title: 'Messages', detail: 'Private messages with another visible member. Kept for 28 days.' },
 ] as const;
@@ -189,6 +191,7 @@ export function pageForGatedApi(pathname: string): string | null {
   if (startsWithPath(path, '/api/steward')) return '/steward';
   if (startsWithPath(path, '/api/data-nest')) return '/data-nest';
   if (startsWithPath(path, '/api/gate/oasis')) return '/oasis';
+  if (startsWithPath(path, '/api/living-archive')) return '/living-archive';
   if (startsWithPath(path, '/api/gate/seat')) return '/launch';
   if (startsWithPath(path, '/api/members')) return '/members';
   if (startsWithPath(path, '/api/messages')) return '/messages';
