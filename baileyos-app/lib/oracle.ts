@@ -1,4 +1,11 @@
 import { allow as memoryAllow } from './rateLimit';
+import {
+  applyCanonGrounding,
+  clientPassagesRejected,
+  selectOraclePassages,
+  wantsSignalArkGround,
+  type PassageSelection,
+} from './signal-ark/passages';
 
 /**
  * POST /api/oracle
@@ -11,12 +18,15 @@ import { allow as memoryAllow } from './rateLimit';
  *     "provider": "grok" | "gemini" | "github",
  *     "model"?: string,          // optional; must be on that provider's whitelist
  *     "system"?: string,         // optional system prompt
+ *     "ground"?: "signal-ark",   // optional; Signal Ark asks the server to ground on Canon texts
  *     "messages": [{ "role": "user" | "assistant", "content": string }]
  *   }
  * The last message must be role "user". Do not put a system role inside messages.
+ * Client-supplied passages are rejected. Signal Ark passages are chosen on the server.
  *
  * Success 200:
- *   { "reply": string, "provider": "grok" | "gemini" | "github", "model": string }
+ *   { "reply": string, "provider": "grok" | "gemini" | "github", "model": string,
+ *     "passages"?: [...], "noMatch"?: boolean, "note"?: string }
  *
  * Failure JSON always includes "error" and "code":
  *   400 bad_request     body failed validation
@@ -103,6 +113,7 @@ export type OracleReady = {
   model: string;
   system: string;
   messages: OracleMessage[];
+  ground: boolean;
 };
 
 export type OracleReject = { ok: false; status: number; code: string; error: string };
@@ -112,6 +123,7 @@ export type OracleDeps = {
   allowImpl?: (key: string, limit: number, windowMs: number) => boolean;
   env?: Record<string, string | undefined>;
   sleepImpl?: (ms: number) => Promise<void>;
+  selectPassages?: (query: string) => PassageSelection;
 };
 
 export function isAllowedOrigin(origin: string | null, requestOrigin?: string | null): boolean {
@@ -143,6 +155,9 @@ export function prepareOracle(body: unknown): OracleReady | OracleReject {
     return { ok: false, status: 400, code: 'bad_request', error: 'Request body must be a JSON object.' };
   }
   const record = body as Record<string, unknown>;
+  if (clientPassagesRejected(record)) {
+    return { ok: false, status: 400, code: 'bad_request', error: 'Passages are chosen on the server from the Canon texts on hand.' };
+  }
   if (!isProvider(record.provider)) {
     return { ok: false, status: 400, code: 'bad_request', error: 'provider must be grok, gemini, or github.' };
   }
@@ -195,7 +210,7 @@ export function prepareOracle(body: unknown): OracleReady | OracleReject {
   if (messages[messages.length - 1].role !== 'user') {
     return { ok: false, status: 400, code: 'bad_request', error: 'The last message must be from the user.' };
   }
-  return { ok: true, provider, model, system, messages };
+  return { ok: true, provider, model, system, messages, ground: wantsSignalArkGround(record, system) };
 }
 
 export function buildUpstream(args: {
@@ -434,6 +449,14 @@ export async function handleOracle(req: Request, deps: OracleDeps = {}): Promise
   const prepared = prepareOracle(payload);
   if (!prepared.ok) return reply(prepared.status, { error: prepared.error, code: prepared.code });
 
+  let selection: PassageSelection | null = null;
+  if (prepared.ground) {
+    const question = prepared.messages[prepared.messages.length - 1].content;
+    const pick = deps.selectPassages || selectOraclePassages;
+    selection = pick(question);
+    prepared.system = applyCanonGrounding(prepared.system, selection);
+  }
+
   if (prepared.provider === 'github') {
     return reply(503, { error: retiredGithubMessage(), code: 'retired' });
   }
@@ -494,6 +517,12 @@ export async function handleOracle(req: Request, deps: OracleDeps = {}): Promise
           provider: prepared.provider,
           model,
           fallback: model !== prepared.model,
+          ...(selection ? {
+            passages: selection.passages,
+            noMatch: selection.noMatch,
+            missingBooks: selection.missingBooks,
+            note: selection.note,
+          } : {}),
         });
       }
       lastStatus = parsed.status;

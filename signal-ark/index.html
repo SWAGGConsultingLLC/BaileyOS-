@@ -287,6 +287,10 @@ body{background:var(--dark);font-family:'Rajdhani',sans-serif;color:var(--cyan);
 .msg.error{align-self:stretch;max-width:100%;background:rgba(255,70,70,.08);border:1px solid rgba(255,90,90,.55);color:#ffb4b4;border-radius:4px;}
 .key-notice.is-error{color:#ff8a8a;border-top-color:rgba(255,80,80,.4);}
 .msg-label{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;opacity:.5;margin-bottom:4px;text-transform:uppercase;}
+.oracle-sources{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,215,0,.18);}
+.oracle-sources .sr-ref{margin-bottom:4px;}
+.oracle-source{margin:8px 0 0;}
+.oracle-source .sr-text{color:rgba(0,245,255,.78);}
 .chat-input-area{padding:12px;border-top:1px solid rgba(0,245,255,.15);display:flex;gap:8px;align-items:flex-end;}
 .chat-input{flex:1;resize:none;background:rgba(0,20,40,.8);border:1px solid rgba(0,245,255,.3);color:var(--cyan);font-family:'Rajdhani',sans-serif;font-size:13px;padding:9px 12px;outline:none;min-height:40px;max-height:100px;transition:border-color .2s;}
 .chat-input:focus{border-color:var(--cyan);box-shadow:var(--glow-cyan);}
@@ -1522,39 +1526,74 @@ function missingKeyMessage(agent){
 function buildSystemPrompt(){
   const bCounts={blue:beneficiaries.filter(b=>b.state==='blue').length,teal:beneficiaries.filter(b=>b.state==='teal').length,purple:beneficiaries.filter(b=>b.state==='purple').length,green:beneficiaries.filter(b=>b.state==='green').length};
   const who=ORACLE_NAMES[currentAgent]||'Signal Ark';
-  return `You are the ${who} Oracle embedded within SIGNAL ARK — a sacred mission tracking, discipleship, and gospel-spreading application built on the Bailey OS framework.
+  return `You are the ${who} Oracle embedded within SIGNAL ARK, a sacred mission tracking, discipleship, and gospel-spreading application built on the Bailey OS framework.
 
 CORE CANONICAL FOUNDATION:
-- PSALM 81: The 81 harmonic anchor. "Open thy mouth wide, and I will fill it" (v.10) — the ARK creates the opening, the Spirit fills it. "With honey out of the rock should I have satisfied thee" (v.16) — the Freed state.
-- EZEKIEL 1: Wheel within a wheel — the perpetual mechanism. The Spirit drives the wheels. No signal is ever truly stuck.
-- JUDE 1: The operational mandate — Contend for the faith (v.3), Mercy to the doubting (v.22), Pull from the fire (v.23), Keep in the love of God (v.21).
-- ISAIAH 61 / LUKE 4:18: Free access gospel — no gatekeepers, no paywalls.
-- MATTHEW 28:19 / ACTS 1:8: Great Commission scope — all nations, to the ends of the earth.
-- REVELATION 5:9: The destination — every tribe, tongue, people, nation.
+- Psalm 81 is the 81 harmonic anchor for this Ark.
+- Ezekiel 1 is the wheel within a wheel, the perpetual mechanism.
+- Jude 1 is the operational mandate for this Ark.
+- Isaiah 61 and Luke 4:18 name free access gospel, with no gatekeepers and no paywalls.
+- Matthew 28:19 and Acts 1:8 name Great Commission scope.
+- Revelation 5:9 names every tribe, tongue, people, and nation.
 
-THE 81 HARMONIC: 81 = 3⁴. Three is the divine pattern (Trinity); four is earthly manifestation (four living creatures, four signal states). 3 raised to the 4th power = divine pattern fully manifested on earth. The central Axle (81) is the invariant frequency.
+THE 81 HARMONIC: 81 = 3^4. Three is the divine pattern. Four is earthly manifestation. The central Axle (81) is the invariant frequency.
 
 BAILEY OS FRAMEWORK (8 PRINCIPLES):
-1. Contend for the faith — the ARK fights for every signal (Jude 1:3)
-2. Mercy to the doubting — Engaged state = compassion without compromise (Jude 1:22)
-3. Save with fear, pull from fire — Entangled state = urgency required (Jude 1:23)
-4. Keep in the love of God — every logged note is an act of keeping (Jude 1:21)
-5. Open wide and be filled — the ARK creates the opening, Spirit fills it (Psalm 81:10)
-6. The wheel never stops — no signal is stuck forever (Ezekiel 1:20)
-7. 100% free: no login required, no gatekeepers, no paywalls (Isaiah 55:1). Signing in with LinkedIn is optional and only adds a personal dashboard.
-8. AI + Human stewardship in cooperation — Grok, Gemini, and GitHub Models amplify the signal. The Holy Spirit leads, the human discerns, the AI executes at scale
+1. Contend for the faith. The ARK fights for every signal.
+2. Mercy to the doubting. The Engaged state is compassion without compromise.
+3. Save with fear, pull from fire. The Entangled state needs urgency.
+4. Keep in the love of God. Every logged note is an act of keeping.
+5. Open wide and be filled. The ARK creates the opening.
+6. The wheel never stops. No signal is stuck forever.
+7. 100% free: no login required, no gatekeepers, no paywalls. Signing in with LinkedIn is optional and only adds a personal dashboard.
+8. AI + Human stewardship in cooperation. Grok, Gemini, and GitHub Models amplify the signal. The Holy Spirit leads, the human discerns, the AI executes at scale.
 
 THE FOUR LIVING SIGNALS:
-🔵 Called/Seeker — Free, approaching, hearing the frequency. Psalm 81:8. The wide water.
-🔷 Engaged/In Process — Hooked, near the gear, active. Jude 1:22. Compassion makes the difference.
-🟣 Entangled/Testing — Tangled, struggling, in the fire. Jude 1:23. Urgency is required.
-🟢 Freed/Multiplied — Released, moving away, multiplying. Psalm 81:16. Finest wheat, honey from the rock.
+Called/Seeker: approaching, hearing the frequency.
+Engaged/In Process: active, near the work.
+Entangled/Testing: struggling, urgency is required.
+Freed/Multiplied: released and multiplying.
 
 CURRENT ARK STATUS:
 - Total signals: ${beneficiaries.length}
-- 🔵 Called: ${bCounts.blue} | 🔷 Engaged: ${bCounts.teal} | 🟣 Entangled: ${bCounts.purple} | 🟢 Freed: ${bCounts.green}
+- Called: ${bCounts.blue} | Engaged: ${bCounts.teal} | Entangled: ${bCounts.purple} | Freed: ${bCounts.green}
 
-YOUR ROLE: You are an oracle — not a replacement for the Holy Spirit or human steward. You help users understand the 81 Canon, interpret Jude 1 mandates, pray with wisdom for their beneficiaries, understand scripture cross-references, and navigate the Bailey OS framework. You speak with reverence, precision, and the urgency of the mission. Use SIGNAL ARK vocabulary naturally.`;
+YOUR ROLE: You are an oracle, not a replacement for the Holy Spirit or human steward. You help users understand the 81 Canon, interpret the Ark mandates, pray with wisdom for their beneficiaries, understand scripture cross-references, and navigate the Bailey OS framework. You speak with reverence, precision, and the urgency of the mission. Use SIGNAL ARK vocabulary naturally. Quote scripture only from the Canon passages supplied for this question.`;
+}
+
+function oraclePassagesUrl(){
+  try{
+    const host=location.hostname;
+    if(host==='baileyos-app.vercel.app'||host==='localhost'||host==='127.0.0.1'||host==='enter.swaggconsulting.com'||host==='360degreebrewing.swaggconsulting.com') return '/api/signal-ark/passages';
+  }catch(e){}
+  return 'https://baileyos-app.vercel.app/api/signal-ark/passages';
+}
+
+async function fetchOraclePassages(query){
+  const res=await fetch(oraclePassagesUrl(), {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({query:query})
+  });
+  const raw=await res.text();
+  let data=null;
+  try{ data=raw?JSON.parse(raw):null; }catch(e){ data=null; }
+  if(!res.ok){
+    const message=data&&typeof data.error==='string'?data.error:'The Canon passages could not be read.';
+    throw new Error(message);
+  }
+  return data||{passages:[], noMatch:true, note:'The Canon texts on hand did not return a matching passage.', grounding:''};
+}
+
+function rememberOraclePassages(query, passages){
+  if(!Array.isArray(passages) || !passages.length) return;
+  window.ARK_LAST_CANON_SEARCH = {
+    query: String(query||'').trim(),
+    results: passages.slice(0, 5).map(row => ({
+      ref: row.ref || ((row.bookName||'')+' '+(row.chapter||'')+':'+(row.verse||'')),
+      text: String(row.text||'')
+    }))
+  };
 }
 
 function buildOracleRequest(agent, opts){
@@ -1719,6 +1758,7 @@ function buildProxyRequest(agent, opts){
       provider:agent,
       model:ORACLE_MODELS[agent],
       system:opts.system,
+      ground:'signal-ark',
       messages:recentOracleMessages(opts.messages)
     }
   };
@@ -1747,7 +1787,14 @@ async function callOracleProxy(agent, opts){
   }
   const reply=data&&typeof data.reply==='string'?data.reply.trim():'';
   if(!reply) throw new Error(ORACLE_NAMES[agent]+' returned an empty reply.');
-  return { reply: reply, model: data.model || ORACLE_MODELS[agent], fallback: data.fallback===true };
+  return {
+    reply: reply,
+    model: data.model || ORACLE_MODELS[agent],
+    fallback: data.fallback===true,
+    passages: Array.isArray(data.passages)?data.passages:[],
+    noMatch: data.noMatch===true,
+    note: typeof data.note==='string'?data.note:''
+  };
 }
 
 async function sendMessage(){
@@ -1777,17 +1824,29 @@ async function sendMessage(){
   const sendBtn=document.getElementById('send-btn');
   sendBtn.disabled=true;
   document.getElementById('typing-ind').classList.add('visible');
-  const system=buildSystemPrompt();
+  let system=buildSystemPrompt();
   const messages=recentOracleMessages(chatHistory);
   try{
+    let grounded=null;
+    if(ownKey){
+      grounded=await fetchOraclePassages(msg);
+      system=system+(grounded.grounding?'\n\n'+grounded.grounding:'');
+    }
     const rawReply=ownKey
       ? await callOracle(agent, {key:ownKey, model:oracleModel(agent), system:system, messages:messages})
       : await callOracleProxy(agent, {system:system, messages:messages});
     const reply=typeof rawReply==='string'?rawReply:rawReply.reply;
     const fallback=typeof rawReply==='object' && rawReply && rawReply.fallback;
     const modelUsed=typeof rawReply==='object' && rawReply && rawReply.model ? rawReply.model : ORACLE_MODELS[agent];
+    const passages=ownKey
+      ? (grounded && Array.isArray(grounded.passages) ? grounded.passages : [])
+      : (typeof rawReply==='object' && rawReply && Array.isArray(rawReply.passages) ? rawReply.passages : []);
+    const note=ownKey
+      ? (grounded && grounded.note ? grounded.note : '')
+      : (typeof rawReply==='object' && rawReply && rawReply.note ? rawReply.note : '');
     chatHistory.push({role:'assistant', content:reply});
-    addChatMsg('assistant', reply, ORACLE_LABELS[agent]);
+    addChatMsg('assistant', reply, ORACLE_LABELS[agent], { passages: passages, note: note });
+    rememberOraclePassages(msg, passages);
     const notice=document.getElementById('key-notice');
     notice.classList.remove('is-error');
     notice.textContent=ownKey
@@ -1813,12 +1872,27 @@ function showOracleError(text){
   notice.classList.add('is-error');
 }
 
-function addChatMsg(role,text,agentLabel){
+function addChatMsg(role,text,agentLabel,sources){
   const c=document.getElementById('chat-messages');
   const div=document.createElement('div');
   div.className='msg '+(role==='error'?'error':role);
   const label=role==='user'?'YOU':(role==='error'?'ERROR':String(agentLabel||currentAgent).toUpperCase());
-  div.innerHTML='<div class="msg-label">'+escHtml(label)+'</div>'+escHtml(text).replace(/\n/g,'<br>');
+  let html='<div class="msg-label">'+escHtml(label)+'</div>'+escHtml(text).replace(/\n/g,'<br>');
+  if(role==='assistant' && sources){
+    const passages=Array.isArray(sources.passages)?sources.passages:[];
+    html+='<div class="oracle-sources">';
+    html+='<div class="msg-label">CANON PASSAGES USED</div>';
+    if(!passages.length){
+      html+='<div class="sr-text">'+escHtml(sources.note||'The Canon texts on hand did not return a matching passage.')+'</div>';
+    }else{
+      html+=passages.map(row=>{
+        const ref=row.ref || ((row.bookName||'')+' '+(row.chapter||'')+':'+(row.verse||''));
+        return '<div class="oracle-source"><div class="sr-ref">'+escHtml(ref)+'</div><div class="sr-text">'+escHtml(row.text||'')+'</div></div>';
+      }).join('');
+    }
+    html+='</div>';
+  }
+  div.innerHTML=html;
   c.appendChild(div);
   c.scrollTop=c.scrollHeight;
 }
