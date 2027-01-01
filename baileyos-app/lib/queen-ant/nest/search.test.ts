@@ -40,7 +40,7 @@ test('query tokens drop short words', () => {
   assert.deepEqual(queryTokens('Grand Junction quake'), ['grand', 'junction', 'quake']);
 });
 
-test('agreement counts independent sources that mention the same term', async () => {
+test('agreement counts distinct source labels that mention the same term', async () => {
   const tokens = queryTokens('Grand Junction');
   const sources = matchingSources(signals, [], tokens);
   assert.equal(agreementScore(sources), 2);
@@ -62,6 +62,7 @@ test('agreement counts independent sources that mention the same term', async ()
   assert.equal(quake?.agreement, 2);
   assert.equal(quake?.evidence_label, 'evidence weighting');
   assert.match(result.agreement_formula, /evidence weighting/);
+  assert.match(result.agreement_formula, /does not prove independent observations/);
   assert.equal(result.v3, 'WITHHELD pending D18');
 });
 

@@ -21,8 +21,8 @@ test('age-gate and drone user-facing copy has no em dash', () => {
     ['age-gate readout', '../../components/age-gate/AssuranceReadout.tsx'],
     ['drone page', '../../app/drone/page.tsx'],
     ['drone app', '../../components/drone/DroneApp.tsx'],
-    ['nest page', '../../app/nest/page.tsx'],
     ['nest app', '../../components/nest/NestApp.tsx'],
+    ['data nest app', '../../components/data-nest/DataNestApp.tsx'],
     ['nest search', '../../lib/queen-ant/nest/search.ts'],
     ['assurance status', '../../lib/age-gate/assurance.ts'],
   ] as const;

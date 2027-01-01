@@ -53,10 +53,13 @@ export type NestSearchResult = {
   panels: NestPanels;
   signals: ScoredSignal[];
   canon: ScoredCanonHit[];
+  incomplete_sources: string[];
 };
 
 export const AGREEMENT_FORMULA =
-  'agreement = number of independent sources whose matched rows share at least one query token with this result, inside the selected time window. Canon verses count as source canon_81. This is evidence weighting, not a ruling.';
+  'agreement = number of distinct source labels whose matched rows share at least one query token with this result, inside the selected time window. Canon verses count as source canon_81. This counts labels. It does not prove independent observations. This is evidence weighting, not a ruling.';
+
+export const SOURCE_UNAVAILABLE = 'source unavailable in this read';
 
 export const RETAINED_SOURCES = new Set([
   'visit_events',

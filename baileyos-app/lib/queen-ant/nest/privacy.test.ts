@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filterByPrivacy, publicNeverSeesStewardOnly } from './privacy.ts';
+import { failClosedPrivacy, filterByPrivacy, publicNeverSeesStewardOnly } from './privacy.ts';
+import { normalizePrivacy } from './record.ts';
 import { searchNest } from './search.ts';
 import type { NestSignal } from './types.ts';
 
@@ -24,6 +25,16 @@ const rows: NestSignal[] = [
     ref: 'visit_events:9',
   },
 ];
+
+test('privacy fails closed unless the label is exactly public_aggregate', () => {
+  assert.equal(failClosedPrivacy('public_aggregate'), 'public_aggregate');
+  assert.equal(failClosedPrivacy('steward_only'), 'steward_only');
+  assert.equal(failClosedPrivacy('public'), 'steward_only');
+  assert.equal(failClosedPrivacy(''), 'steward_only');
+  assert.equal(failClosedPrivacy(null), 'steward_only');
+  assert.equal(normalizePrivacy('PUBLIC_AGGREGATE'), 'steward_only');
+  assert.equal(normalizePrivacy('public_aggregate'), 'public_aggregate');
+});
 
 test('public callers never receive steward_only rows', () => {
   const visible = filterByPrivacy(rows, false);
@@ -80,4 +91,50 @@ test('public search hides locked canon_reads rows and keeps book totals', async 
   assert.equal(result.signals.some((row) => row.ref === 'canon_reads:12'), false);
   assert.equal(result.signals.some((row) => row.ref === 'canon_reads_book_totals:Genesis'), true);
   assert.equal(result.signals.every((row) => row.privacy_class === 'public_aggregate'), true);
+});
+
+test('a public caller agreement count never includes steward_only sources', async () => {
+  const result = await searchNest({
+    q: 'Grand Junction',
+    steward: false,
+    now: new Date('2027-01-01T12:00:00.000Z'),
+    signals: [
+      {
+        source: 'usgs',
+        kind: 'quake',
+        occurred_at: '2027-01-01T10:00:00.000Z',
+        privacy_class: 'public_aggregate',
+        region_h3: null,
+        summary: 'M 2.1 Grand Junction earthquake',
+        ref: 'usgs:1',
+      },
+      {
+        source: 'visit_events',
+        kind: 'visit',
+        occurred_at: '2027-01-01T10:00:00.000Z',
+        privacy_class: 'steward_only',
+        region_h3: null,
+        summary: 'Visit event Grand Junction blocked',
+        ref: 'visit_events:3',
+      },
+    ],
+    canonVerses: [],
+  });
+  const quake = result.signals.find((row) => row.source === 'usgs');
+  assert.ok(quake);
+  assert.equal(quake?.agreement, 1);
+  assert.equal(result.signals.some((row) => row.source === 'visit_events'), false);
+});
+
+test('incomplete sources are named in the panels and API result', async () => {
+  const result = await searchNest({
+    q: '',
+    steward: false,
+    now: new Date('2027-01-01T12:00:00.000Z'),
+    signals: [],
+    incompleteSources: ['visit_category_totals', 'live_feeds'],
+    canonVerses: [],
+  });
+  assert.deepEqual(result.incomplete_sources, ['visit_category_totals', 'live_feeds']);
+  assert.equal(result.panels.happening.some((line) => line.includes('source unavailable in this read')), true);
 });

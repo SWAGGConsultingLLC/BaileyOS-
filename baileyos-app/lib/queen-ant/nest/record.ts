@@ -2,10 +2,16 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { admin } from '../../supabaseAdmin';
 import { loadLiveNestSignals } from './live';
+import { failClosedPrivacy, withFailClosedPrivacy } from './privacy';
 import { respectRetention } from './retention';
-import type { NestSignal, PrivacyClass } from './types';
+import type { NestSignal } from './types';
 
 type Row = Record<string, unknown>;
+
+export type NestRead = {
+  signals: NestSignal[];
+  incomplete: string[];
+};
 
 function asIso(value: unknown, fallback: string): string {
   if (typeof value === 'string' && Number.isFinite(Date.parse(value))) return new Date(value).toISOString();
@@ -13,40 +19,49 @@ function asIso(value: unknown, fallback: string): string {
 }
 
 function signal(partial: NestSignal): NestSignal {
-  return partial;
+  return withFailClosedPrivacy(partial);
 }
 
-async function safeSelect(table: string, columns: string): Promise<Row[]> {
+function missingTable(message: string | undefined): boolean {
+  if (!message) return false;
+  return /does not exist|schema cache|Could not find the table|relation .* does not exist/i.test(message);
+}
+
+async function safeSelect(table: string, columns: string): Promise<{ rows: Row[]; incomplete: boolean }> {
   try {
     const { data, error } = await admin().from(table).select(columns);
-    if (error || !Array.isArray(data)) return [];
-    return data as unknown as Row[];
+    if (error) return { rows: [], incomplete: true };
+    if (!Array.isArray(data)) return { rows: [], incomplete: true };
+    return { rows: data as unknown as Row[], incomplete: false };
   } catch {
-    return [];
+    return { rows: [], incomplete: true };
   }
 }
 
-async function loadViewRows(): Promise<NestSignal[] | null> {
+async function loadViewRows(): Promise<{ rows: NestSignal[] | null; incomplete: boolean }> {
   try {
     const { data, error } = await admin().from('nest_signals').select('source, kind, occurred_at, privacy_class, region_h3, summary, ref');
-    if (error || !Array.isArray(data)) return null;
-    return (data as unknown as Row[]).map((row) => ({
-      source: String(row.source ?? ''),
-      kind: String(row.kind ?? ''),
-      occurred_at: asIso(row.occurred_at, new Date().toISOString()),
-      privacy_class: row.privacy_class === 'steward_only' ? 'steward_only' : 'public_aggregate',
-      region_h3: typeof row.region_h3 === 'string' ? row.region_h3 : null,
-      summary: String(row.summary ?? ''),
-      ref: String(row.ref ?? ''),
-    }));
+    if (error || !Array.isArray(data)) return { rows: null, incomplete: true };
+    return {
+      rows: (data as unknown as Row[]).map((row) => signal({
+        source: String(row.source ?? ''),
+        kind: String(row.kind ?? ''),
+        occurred_at: asIso(row.occurred_at, new Date().toISOString()),
+        privacy_class: failClosedPrivacy(row.privacy_class),
+        region_h3: typeof row.region_h3 === 'string' ? row.region_h3 : null,
+        summary: String(row.summary ?? ''),
+        ref: String(row.ref ?? ''),
+      })),
+      incomplete: false,
+    };
   } catch {
-    return null;
+    return { rows: null, incomplete: true };
   }
 }
 
-function inquirySignals(nowIso: string): NestSignal[] {
+function inquirySignals(nowIso: string): { rows: NestSignal[]; incomplete: boolean } {
   const file = path.join(process.cwd(), 'data/signal-ark/inquiry-index.json');
-  if (!existsSync(file)) return [];
+  if (!existsSync(file)) return { rows: [], incomplete: true };
   try {
     const stamped = statSync(file).mtime.toISOString();
     const occurred = Number.isFinite(Date.parse(stamped)) ? stamped : nowIso;
@@ -58,25 +73,40 @@ function inquirySignals(nowIso: string): NestSignal[] {
     for (const hit of hits) {
       for (const name of hit.names || []) counts.set(name, (counts.get(name) || 0) + 1);
     }
-    return [...counts.entries()].map(([name, count]) => signal({
-      source: 'signal_ark_inquiry',
-      kind: 'canon_inquiry',
-      occurred_at: occurred,
-      privacy_class: 'public_aggregate',
-      region_h3: null,
-      summary: `Signal Ark inquiry ${name}: ${count} Canon lines in the committed index.`,
-      ref: `inquiry-index:${name}`,
-    }));
+    return {
+      rows: [...counts.entries()].map(([name, count]) => signal({
+        source: 'signal_ark_inquiry',
+        kind: 'canon_inquiry',
+        occurred_at: occurred,
+        privacy_class: 'public_aggregate',
+        region_h3: null,
+        summary: `Signal Ark inquiry ${name}: ${count} Canon lines in the committed index.`,
+        ref: `inquiry-index:${name}`,
+      })),
+      incomplete: false,
+    };
   } catch {
-    return [];
+    return { rows: [], incomplete: true };
   }
 }
 
-async function assembleFromTables(now: Date): Promise<NestSignal[]> {
+async function take(
+  incomplete: string[],
+  source: string,
+  table: string,
+  columns: string,
+): Promise<Row[]> {
+  const result = await safeSelect(table, columns);
+  if (result.incomplete) incomplete.push(source);
+  return result.rows;
+}
+
+async function assembleFromTables(now: Date): Promise<NestRead> {
   const nowIso = now.toISOString();
   const rows: NestSignal[] = [];
+  const incomplete: string[] = [];
 
-  for (const row of await safeSelect('visit_category_totals', 'category, total')) {
+  for (const row of await take(incomplete, 'visit_category_totals', 'visit_category_totals', 'category, total')) {
     rows.push(signal({
       source: 'visit_category_totals',
       kind: 'visit_total',
@@ -88,7 +118,7 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('visit_events', 'id, category, created_at')) {
+  for (const row of await take(incomplete, 'visit_events', 'visit_events', 'id, category, created_at')) {
     rows.push(signal({
       source: 'visit_events',
       kind: 'visit',
@@ -100,7 +130,7 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('placed_count', 'total')) {
+  for (const row of await take(incomplete, 'placed_count', 'placed_count', 'total')) {
     rows.push(signal({
       source: 'placed_count',
       kind: 'placement_total',
@@ -112,7 +142,7 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('checkin_live_tallies', 'people')) {
+  for (const row of await take(incomplete, 'checkin_live_tallies', 'checkin_live_tallies', 'people')) {
     rows.push(signal({
       source: 'checkin_live_tallies',
       kind: 'checkin_total',
@@ -124,7 +154,7 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('placements', 'id, band_km, sector, h3, created_at')) {
+  for (const row of await take(incomplete, 'placements', 'placements', 'id, band_km, sector, h3, created_at')) {
     rows.push(signal({
       source: 'placements',
       kind: 'placement',
@@ -138,7 +168,9 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
 
   try {
     const totals = await admin().rpc('canon_reads_book_totals');
-    if (!totals.error && Array.isArray(totals.data)) {
+    if (totals.error || !Array.isArray(totals.data)) {
+      incomplete.push('canon_reads_book_totals');
+    } else {
       for (const row of totals.data as unknown as Row[]) {
         const book = typeof row.book === 'string' ? row.book : '';
         const count = typeof row.count === 'number' ? row.count : Number(row.count);
@@ -155,10 +187,10 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
       }
     }
   } catch {
-    // Public totals stay absent when the aggregate function is not available.
+    incomplete.push('canon_reads_book_totals');
   }
 
-  for (const row of await safeSelect('canon_reads', 'id, book, chapter, created_at')) {
+  for (const row of await take(incomplete, 'canon_reads', 'canon_reads', 'id, book, chapter, created_at')) {
     rows.push(signal({
       source: 'canon_reads',
       kind: 'canon_read',
@@ -170,7 +202,7 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('consensus_tallies', 'question_id, option, count')) {
+  for (const row of await take(incomplete, 'consensus_tallies', 'consensus_tallies', 'question_id, option, count')) {
     rows.push(signal({
       source: 'consensus_tallies',
       kind: 'question_tally',
@@ -182,19 +214,19 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('signal_ark_layers', 'layer_id, enabled, reveals, updated_at')) {
+  for (const row of await take(incomplete, 'signal_ark_layers', 'signal_ark_layers', 'layer_id, enabled, updated_at')) {
     rows.push(signal({
       source: 'signal_ark_layers',
       kind: 'ark_layer',
       occurred_at: asIso(row.updated_at, nowIso),
       privacy_class: 'public_aggregate',
       region_h3: null,
-      summary: `Signal Ark layer ${row.layer_id} enabled=${row.enabled}. ${row.reveals}`,
+      summary: `Signal Ark layer ${row.layer_id} enabled=${row.enabled}`,
       ref: `signal_ark_layers:${row.layer_id}`,
     }));
   }
 
-  for (const row of await safeSelect('signal_ark_layer_log', 'id, layer_id, enabled, created_at')) {
+  for (const row of await take(incomplete, 'signal_ark_layer_log', 'signal_ark_layer_log', 'id, layer_id, enabled, created_at')) {
     rows.push(signal({
       source: 'signal_ark_layer_log',
       kind: 'ark_layer_change',
@@ -206,7 +238,7 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('ruling_records', 'record_sha256, ruling, created_at')) {
+  for (const row of await take(incomplete, 'ruling_records', 'ruling_records', 'record_sha256, ruling, created_at')) {
     rows.push(signal({
       source: 'ruling_records',
       kind: 'sealed_record',
@@ -218,7 +250,7 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('landing_stone_handovers', 'id, version, title, next_action, created_at, retain_until')) {
+  for (const row of await take(incomplete, 'landing_stone_handovers', 'landing_stone_handovers', 'id, version, title, next_action, created_at, retain_until')) {
     rows.push(signal({
       source: 'landing_stone_handovers',
       kind: 'handover',
@@ -230,7 +262,7 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('age_verifications', 'id, verified, verified_at, created_at')) {
+  for (const row of await take(incomplete, 'age_verifications', 'age_verifications', 'id, verified, verified_at, created_at')) {
     rows.push(signal({
       source: 'age_verifications',
       kind: 'age_yes_no',
@@ -242,7 +274,7 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('checkin_archive_tallies', 'cycle_id, area_key, unique_people')) {
+  for (const row of await take(incomplete, 'checkin_archive_tallies', 'checkin_archive_tallies', 'cycle_id, area_key, unique_people')) {
     rows.push(signal({
       source: 'checkin_archive_tallies',
       kind: 'archive_tally',
@@ -254,7 +286,7 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  for (const row of await safeSelect('feed_snapshots', 'id, source, record_count, available, fetched_at')) {
+  for (const row of await take(incomplete, 'feed_snapshots', 'feed_snapshots', 'id, source, record_count, available, fetched_at')) {
     rows.push(signal({
       source: 'feed_snapshots',
       kind: 'stored_feed',
@@ -266,29 +298,46 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  rows.push(...inquirySignals(nowIso));
-  return rows;
+  const inquiry = inquirySignals(nowIso);
+  if (inquiry.incomplete) incomplete.push('signal_ark_inquiry');
+  rows.push(...inquiry.rows);
+  return { signals: rows, incomplete: [...new Set(incomplete)] };
 }
 
-export async function loadStoredNestSignals(now = new Date()): Promise<NestSignal[]> {
+export async function loadStoredNestSignals(now = new Date()): Promise<NestRead> {
   const view = await loadViewRows();
-  const stored = view ?? await assembleFromTables(now);
-  if (view) stored.push(...inquirySignals(now.toISOString()));
-  return respectRetention(stored, now);
+  if (view.rows) {
+    const inquiry = inquirySignals(now.toISOString());
+    const incomplete = inquiry.incomplete ? ['signal_ark_inquiry'] : [];
+    return {
+      signals: respectRetention([...view.rows, ...inquiry.rows], now),
+      incomplete,
+    };
+  }
+  const assembled = await assembleFromTables(now);
+  return {
+    signals: respectRetention(assembled.signals, now),
+    incomplete: assembled.incomplete,
+  };
 }
 
 export async function loadNestSignals(input: {
   now?: Date;
   fetchImpl?: typeof fetch;
   includeLive?: boolean;
-} = {}): Promise<NestSignal[]> {
+} = {}): Promise<NestRead> {
   const now = input.now ?? new Date();
   const stored = await loadStoredNestSignals(now);
   if (input.includeLive === false) return stored;
   const live = await loadLiveNestSignals(input.fetchImpl ?? fetch, now);
-  return [...stored, ...live];
+  return {
+    signals: [...stored.signals, ...live.signals],
+    incomplete: [...new Set([...stored.incomplete, ...live.incomplete])],
+  };
 }
 
-export function normalizePrivacy(value: unknown): PrivacyClass {
-  return value === 'steward_only' ? 'steward_only' : 'public_aggregate';
+export function normalizePrivacy(value: unknown) {
+  return failClosedPrivacy(value);
 }
+
+export { missingTable };

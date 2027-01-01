@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { SUITE_COOKIE } from '@/lib/gate/policy';
 import { readSuiteSession } from '@/lib/gate/session';
+import { filterByPrivacy } from '@/lib/queen-ant/nest/privacy';
 import { searchNest } from '@/lib/queen-ant/nest/search';
 import { isActiveSteward } from '@/lib/steward/decide';
 import { readStewardGrant } from '@/lib/steward/store';
@@ -36,7 +37,10 @@ export async function GET(req: Request) {
       since: url.searchParams.get('since'),
       steward,
     });
-    return Response.json(result, { headers: PRIVATE });
+    return Response.json({
+      ...result,
+      signals: filterByPrivacy(result.signals, steward),
+    }, { headers: PRIVATE });
   } catch {
     return Response.json({ error: 'Nest search could not be read.' }, { status: 500, headers: PRIVATE });
   }

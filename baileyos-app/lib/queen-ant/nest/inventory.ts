@@ -25,10 +25,10 @@ export const TELEMETRY_INVENTORY: InventoryRow[] = [
   },
   {
     source: 'age gate events',
-    lives: 'No server table for yes/no, gate_shown, or backed_out. Local cache and Witness Log on the device. Cookie baileyos_age_gate.',
-    fields: 'Local outcome, mode, recordedAt, expiresAt. Witness actions only. Birth year is not stored.',
-    privacy: 'On-device. Not copied into nest_signals.',
-    retention: '28 days on the device.',
+    lives: 'PR 107 stores categorical visit counts: gate_shown, gate_yes, gate_no, backed_out. Device cache and Witness Log still stay on the phone.',
+    fields: 'visit_category_totals and visit_events categories only. No IP, cookie, user agent, device, or token.',
+    privacy: 'Totals public_aggregate. Event rows steward_only.',
+    retention: 'Event rows 28 days. Running totals stay.',
   },
   {
     source: 'age_verifications',

@@ -57,5 +57,6 @@ test('nest migration SQL keeps 28-day filters and does not lengthen retention', 
   assert.match(sql, /canon_reads_book_totals/);
   assert.match(sql, /'steward_only'::text/);
   assert.equal(/from public\.canon_reads r\s+group by r\.book/.test(sql), false);
+  assert.equal(sql.includes('l.reveals'), false);
   assert.equal(sql.includes('\u2014'), false);
 });

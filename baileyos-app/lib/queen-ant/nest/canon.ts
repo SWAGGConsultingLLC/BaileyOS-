@@ -98,17 +98,16 @@ export async function loadCanonVersesFromPublic(fetchImpl: typeof fetch = fetch)
   if (!booksRes.ok) return [];
   const booksDoc = (await booksRes.json()) as BooksFile;
   const books = Array.isArray(booksDoc.books) ? booksDoc.books : [];
-  const verses: ParsedVerse[] = [];
-  for (const book of books) {
+  const loaded = await Promise.all(books.map(async (book) => {
     try {
       const res = await fetchImpl(`${PUBLIC_CANON}/texts/${book.n}.json`, { signal: AbortSignal.timeout(12_000) });
-      if (!res.ok) continue;
-      verses.push(...parseCanonTextFile(book.n, book.name, await res.json()));
+      if (!res.ok) return [] as ParsedVerse[];
+      return parseCanonTextFile(book.n, book.name, await res.json());
     } catch {
-      continue;
+      return [] as ParsedVerse[];
     }
-  }
-  return verses;
+  }));
+  return loaded.flat();
 }
 
 let cached: { at: number; verses: ParsedVerse[] } | null = null;

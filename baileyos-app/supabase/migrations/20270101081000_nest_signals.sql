@@ -159,7 +159,7 @@ begin
         l.updated_at,
         'public_aggregate'::text,
         null::text,
-        ('Signal Ark layer ' || l.layer_id || ' enabled=' || l.enabled::text || '. ' || l.reveals),
+        ('Signal Ark layer ' || l.layer_id || ' enabled=' || l.enabled::text),
         ('signal_ark_layers:' || l.layer_id)
       from public.signal_ark_layers l;
   end if;
