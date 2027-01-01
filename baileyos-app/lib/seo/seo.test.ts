@@ -2,9 +2,36 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import robots from '../../app/robots.ts';
-import { AGE_GATE_DESCRIPTION, BREW_MISSION_DESCRIPTION, BREWING_DESCRIPTION, DRONE_DESCRIPTION, HOME_DESCRIPTION } from './copy.ts';
+import {
+  AGE_GATE_DESCRIPTION,
+  AGE_GATE_TITLE,
+  BREW_MISSION_DESCRIPTION,
+  BREW_MISSION_TITLE,
+  BREWING_DESCRIPTION,
+  BREWING_TITLE,
+  DATA_NEST_DESCRIPTION,
+  DATA_NEST_TITLE,
+  DRONE_DESCRIPTION,
+  DRONE_TITLE,
+  FISH_DESCRIPTION,
+  FISH_TITLE,
+  HOME_DESCRIPTION,
+  HOME_JSONLD_DESCRIPTION,
+  HOME_TITLE,
+  QUESTION_001_PAGE_DESCRIPTION,
+  QUESTION_001_PAGE_TITLE,
+  QUESTION_001_VERIFY_DESCRIPTION,
+  QUESTION_001_VERIFY_TITLE,
+  QUESTION_001_VOTE_DESCRIPTION,
+  QUESTION_001_VOTE_TITLE,
+  SIGNAL_ARK_PAGE_DESCRIPTION,
+  SIGNAL_ARK_PAGE_TITLE,
+  SUITE_DESCRIPTION,
+  SUITE_TITLE,
+} from './copy.ts';
 import { baileyosJsonLd, gateJsonLd, jsonLdScript } from './jsonld.ts';
-import { GATE_DESCRIPTION, GATE_TITLE, publicPageMetadata, rootMetadata } from './metadata.ts';
+import { GATE_DESCRIPTION, GATE_OG_TITLE, GATE_TITLE, gatePageMetadata, publicPageMetadata, rootMetadata } from './metadata.ts';
+import { MOON_PAGE_DESCRIPTION, MOON_PAGE_TITLE } from '../moon/copy.ts';
 import { robotsDocument, SEARCH_PREVIEW_BOTS } from './robots.ts';
 import { DEAD_ROBOTS_PATHS, PUBLIC_INDEXABLE_PATHS, ROBOTS_ALLOW, ROBOTS_DISALLOW } from './routes.ts';
 import { sitemapEntries } from './sitemap.ts';
@@ -16,6 +43,11 @@ const PRIVATE_PLACE = /street|avenue|suite \d|phone|\d{3}[-.\s]\d{3}[-.\s]\d{4}/
 function seoBlob(): string {
   return [
     HOME_DESCRIPTION,
+    HOME_JSONLD_DESCRIPTION,
+    FISH_TITLE,
+    FISH_DESCRIPTION,
+    SIGNAL_ARK_PAGE_TITLE,
+    SIGNAL_ARK_PAGE_DESCRIPTION,
     AGE_GATE_DESCRIPTION,
     DRONE_DESCRIPTION,
     BREWING_DESCRIPTION,
@@ -64,6 +96,59 @@ test('homepage copy covers the public products and place', () => {
   assert.match(HOME_DESCRIPTION, /SWAGG Consulting LLC/);
   assert.match(HOME_DESCRIPTION, /Grand Junction, CO/);
   assert.equal(HOME_DESCRIPTION.includes('Question #001'), false);
+  assert.equal(HOME_JSONLD_DESCRIPTION.includes('Signal Fish'), false);
+});
+
+test('each public page has its own search title, description, and matching share tags', () => {
+  const pages = [
+    ['/', HOME_TITLE, HOME_DESCRIPTION],
+    ['/gate', GATE_TITLE, GATE_DESCRIPTION],
+    ['/fish', FISH_TITLE, FISH_DESCRIPTION],
+    ['/signal-ark', SIGNAL_ARK_PAGE_TITLE, SIGNAL_ARK_PAGE_DESCRIPTION],
+    ['/data-nest', DATA_NEST_TITLE, DATA_NEST_DESCRIPTION],
+    ['/moon', MOON_PAGE_TITLE, MOON_PAGE_DESCRIPTION],
+    ['/age-gate', AGE_GATE_TITLE, AGE_GATE_DESCRIPTION],
+    ['/drone', DRONE_TITLE, DRONE_DESCRIPTION],
+    ['/brewing', BREWING_TITLE, BREWING_DESCRIPTION],
+    ['/brew/mission', BREW_MISSION_TITLE, BREW_MISSION_DESCRIPTION],
+    ['/brew/q/001', QUESTION_001_PAGE_TITLE, QUESTION_001_PAGE_DESCRIPTION],
+    ['/brew/q/001/vote', QUESTION_001_VOTE_TITLE, QUESTION_001_VOTE_DESCRIPTION],
+    ['/brew/q/001/verify', QUESTION_001_VERIFY_TITLE, QUESTION_001_VERIFY_DESCRIPTION],
+    ['/suite', SUITE_TITLE, SUITE_DESCRIPTION],
+  ] as const;
+  const titles = new Set<string>();
+  const descriptions = new Set<string>();
+  for (const [path, title, description] of pages) {
+    assert.equal(titles.has(title), false, `${path} title is reused`);
+    assert.equal(descriptions.has(description), false, `${path} description is reused`);
+    titles.add(title);
+    descriptions.add(description);
+    assert.ok(title.length >= 40 && title.length <= 65, `${path} title length ${title.length}`);
+    assert.ok(description.length >= 120 && description.length <= 165, `${path} description length ${description.length}`);
+    assert.equal(/[\u2014\u2013]/.test(title + description), false, path);
+    const meta = path === '/gate'
+      ? gatePageMetadata(DEFAULT_SITE_URL)
+      : publicPageMetadata({ title, description, path, origin: DEFAULT_SITE_URL });
+    const pageUrl = path === '/' ? `${DEFAULT_SITE_URL}/` : `${DEFAULT_SITE_URL}${path}`;
+    assert.equal(meta.title, title, path);
+    assert.equal(meta.description, description, path);
+    assert.equal(meta.alternates?.canonical, pageUrl, path);
+    assert.equal(meta.openGraph && 'title' in meta.openGraph ? meta.openGraph.title : '', title, path);
+    assert.equal(meta.openGraph && 'description' in meta.openGraph ? meta.openGraph.description : '', description, path);
+    assert.equal(meta.twitter && 'title' in meta.twitter ? meta.twitter.title : '', title, path);
+    assert.equal(meta.twitter && 'description' in meta.twitter ? meta.twitter.description : '', description, path);
+  }
+  assert.equal(FISH_TITLE, 'Signal Fish: Free Memory Game | BaileyOS');
+  assert.equal(FISH_DESCRIPTION, 'Play Signal Fish, a free memory game from BaileyOS. Watch the orbiting fish and tap the colors back in order. No login needed to play.');
+  assert.equal(GATE_OG_TITLE, GATE_TITLE);
+  assert.match(SIGNAL_ARK_PAGE_DESCRIPTION, /81 Canon/);
+  assert.match(SIGNAL_ARK_PAGE_DESCRIPTION, /Ethiopian Bible/);
+  assert.match(SIGNAL_ARK_PAGE_DESCRIPTION, /Book of Enoch/);
+  assert.equal(/church/i.test(SIGNAL_ARK_PAGE_TITLE + SIGNAL_ARK_PAGE_DESCRIPTION), false);
+  assert.equal(/prize/i.test(FISH_TITLE + FISH_DESCRIPTION), false);
+  assert.equal(/age check|verify age|verifies age/i.test(FISH_DESCRIPTION), false);
+  const archive = readFileSync(new URL('../../app/living-archive/page.tsx', import.meta.url), 'utf8');
+  assert.match(archive, /index: false/);
 });
 
 test('public page metadata includes canonical, Open Graph, and Twitter tags', () => {

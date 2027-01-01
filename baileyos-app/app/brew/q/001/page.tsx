@@ -4,18 +4,16 @@ import { BrewLogo } from '@/components/BrewLogo';
 import { BrewNav, brewTextLinkClass } from '@/components/brew/BrewNav';
 import { JsonLd } from '@/components/JsonLd';
 import { ResultsBlock } from '@/components/brew/ResultsBlock';
-import { MISSION_PATH, QUESTION_DESCRIPTION, QUESTION_ID, QUESTION_IMAGE, QUESTION_PROMPT, QUESTION_TITLE, type PublicResults } from '@/lib/brew/question001';
+import { MISSION_PATH, QUESTION_DESCRIPTION, QUESTION_ID, QUESTION_PROMPT, QUESTION_TITLE, type PublicResults } from '@/lib/brew/question001';
 import { readPublicResults } from '@/lib/brew/store';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
-import { publicPageMetadata } from '@/lib/seo/metadata';
+import { questionShareMetadata } from '@/lib/seo/share';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = publicPageMetadata({
-  title: QUESTION_TITLE,
-  description: QUESTION_DESCRIPTION,
+export const metadata: Metadata = questionShareMetadata({
+  id: '001',
   path: '/brew/q/001',
-  imageUrl: QUESTION_IMAGE,
 });
 
 export default async function QuestionPreview() {

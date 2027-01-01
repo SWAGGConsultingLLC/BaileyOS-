@@ -50,7 +50,8 @@ test('the share page names the image and the open graph title', () => {
   const page = readFileSync(new URL('../../app/brew/q/001/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /QUESTION_TITLE/);
   assert.match(page, /QUESTION_DESCRIPTION/);
-  assert.match(page, /QUESTION_IMAGE/);
+  assert.match(page, /questionShareMetadata/);
+  assert.match(readFileSync(new URL('../seo/share.ts', import.meta.url), 'utf8'), /QUESTION_IMAGE/);
   assert.equal(QUESTION_IMAGE, 'https://360degreebrewing.swaggconsulting.com/brew/question-001.png?v=2');
   const png = readFileSync(new URL('../../public/brew/question-001.png', import.meta.url));
   assert.equal(png.readUInt32BE(16), 1200);

@@ -1,4 +1,4 @@
-import { HOME_DESCRIPTION, SOFTWARE_DESCRIPTION } from './copy';
+import { HOME_JSONLD_DESCRIPTION, SOFTWARE_DESCRIPTION } from './copy';
 import { ORGANIZATION_NAME, ORGANIZATION_URL, PUBLIC_PLACE, absoluteUrl, siteUrl } from './site';
 
 export type JsonLdNode = Record<string, unknown>;
@@ -25,7 +25,7 @@ export function websiteJsonLd(origin = siteUrl()): JsonLdNode {
     '@id': `${origin}/#website`,
     name: 'BaileyOS',
     url: absoluteUrl('/', origin),
-    description: HOME_DESCRIPTION,
+    description: HOME_JSONLD_DESCRIPTION,
     publisher: { '@id': `${origin}/#organization` },
     inLanguage: 'en-US',
   };

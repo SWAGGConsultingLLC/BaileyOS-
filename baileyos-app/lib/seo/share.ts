@@ -1,4 +1,4 @@
-import { QUESTION_DESCRIPTION, QUESTION_ID, QUESTION_IMAGE, QUESTION_TITLE } from '../brew/question001';
+import { QUESTION_ID, QUESTION_IMAGE } from '../brew/question001';
 import { questionKey } from '../brew/questions';
 import {
   AGE_GATE_DESCRIPTION,
@@ -15,6 +15,12 @@ import {
   DRONE_TITLE,
   HOME_DESCRIPTION,
   HOME_TITLE,
+  QUESTION_001_PAGE_DESCRIPTION,
+  QUESTION_001_PAGE_TITLE,
+  QUESTION_001_VERIFY_DESCRIPTION,
+  QUESTION_001_VERIFY_TITLE,
+  QUESTION_001_VOTE_DESCRIPTION,
+  QUESTION_001_VOTE_TITLE,
   SUITE_DESCRIPTION,
   SUITE_TITLE,
 } from './copy';
@@ -66,17 +72,44 @@ export function questionOgPath(id: string): string {
   return `/brew/q/${id}/opengraph-image`;
 }
 
-export function questionShareTitle(id: string): string {
-  return id === QUESTION_ID ? QUESTION_TITLE : `360° Brewing | Question #${id}`;
+function questionShareKind(path?: string): 'question' | 'vote' | 'verify' {
+  if (path?.endsWith('/vote')) return 'vote';
+  if (path?.endsWith('/verify')) return 'verify';
+  return 'question';
 }
 
-export function questionShareDescription(id: string, prompt?: string | null): string {
-  if (id === QUESTION_ID) return QUESTION_DESCRIPTION;
-  const clean = (prompt ?? '').replace(/\s+/g, ' ').trim();
-  if (clean) {
-    return `360° Brewing Question #${id}. ${clean} One verified vote per person. Results counted in the open.`;
+export function questionShareTitle(id: string, path?: string): string {
+  const kind = questionShareKind(path);
+  if (id === QUESTION_ID) {
+    if (kind === 'vote') return QUESTION_001_VOTE_TITLE;
+    if (kind === 'verify') return QUESTION_001_VERIFY_TITLE;
+    return QUESTION_001_PAGE_TITLE;
   }
-  return `360° Brewing Question #${id}. One verified vote per person. Results counted in the open.`;
+  if (kind === 'vote') return `Vote on 360° Brewing Question ${id} with LinkedIn | BaileyOS`;
+  if (kind === 'verify') return `Verify 360° Brewing Question ${id} Vote Log | BaileyOS`;
+  return `360° Brewing Question ${id} Results and Prompt | BaileyOS`;
+}
+
+export function questionShareDescription(id: string, prompt?: string | null, path?: string): string {
+  const kind = questionShareKind(path);
+  if (id === QUESTION_ID) {
+    if (kind === 'vote') return QUESTION_001_VOTE_DESCRIPTION;
+    if (kind === 'verify') return QUESTION_001_VERIFY_DESCRIPTION;
+    return QUESTION_001_PAGE_DESCRIPTION;
+  }
+  const clean = (prompt ?? '').replace(/\s+/g, ' ').trim();
+  const fallback = kind === 'vote'
+    ? `Cast one verified vote on 360° Brewing Question ${id}. One verified vote per person. Results are counted in the open on BaileyOS.`
+    : kind === 'verify'
+      ? `Check the 360° Brewing Question ${id} vote log. One verified vote per person. Results are counted in the open on BaileyOS.`
+      : `Read 360° Brewing Question ${id} on BaileyOS in Grand Junction, CO. One verified vote per person. Results counted in the open.`;
+  if (!clean) return fallback;
+  const withPrompt = kind === 'vote'
+    ? `Cast one verified vote on 360° Brewing Question ${id}. ${clean} Results counted in the open on BaileyOS.`
+    : kind === 'verify'
+      ? `Check the 360° Brewing Question ${id} vote log. ${clean} One verified vote per person. Results counted in the open.`
+      : `Read 360° Brewing Question ${id} on BaileyOS. ${clean} One verified vote per person. Results counted in the open.`;
+  return withPrompt.length <= 160 ? withPrompt : fallback;
 }
 
 export function questionOgAlt(id: string): string {
@@ -177,8 +210,8 @@ export function questionShareMetadata(input: {
 }): Metadata {
   if (input.id === QUESTION_ID) {
     return publicPageMetadata({
-      title: QUESTION_TITLE,
-      description: QUESTION_DESCRIPTION,
+      title: questionShareTitle(input.id, input.path),
+      description: questionShareDescription(input.id, input.prompt, input.path),
       path: input.path,
       imageUrl: QUESTION_IMAGE,
       imageAlt: '360° Brewing Question #001',
@@ -189,8 +222,8 @@ export function questionShareMetadata(input: {
     return { title: '360° Brewing', robots: { index: false, follow: false } };
   }
   return publicPageMetadata({
-    title: questionShareTitle(input.id),
-    description: questionShareDescription(input.id, input.prompt),
+    title: questionShareTitle(input.id, input.path),
+    description: questionShareDescription(input.id, input.prompt, input.path),
     path: input.path,
     imagePath: questionOgPath(input.id),
     imageAlt: questionOgAlt(input.id),

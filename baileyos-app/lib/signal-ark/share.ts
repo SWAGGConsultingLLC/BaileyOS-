@@ -5,7 +5,8 @@ import path from 'node:path';
 import {
   BAILEYOS_HOME_SHARE_LINE,
   BAILEYOS_HOME_URL,
-  SIGNAL_ARK_DESCRIPTION,
+  SIGNAL_ARK_PAGE_DESCRIPTION,
+  SIGNAL_ARK_PAGE_TITLE,
   SIGNAL_ARK_TITLE,
 } from '../seo/copy';
 import { absoluteUrl, siteUrl } from '../seo/site';
@@ -279,6 +280,30 @@ export function sharedSearchDescription(search: CanonSearchShare): string {
   return `A shared Signal Ark search on ${searchTheme(search.query)}. Cited books: ${cited}. Open the passages, then visit Signal Ark. Free, no login needed.`;
 }
 
+function clipMetaText(value: string, limit: number): string {
+  const clean = value.replace(/\s+/g, ' ').trim();
+  if (clean.length <= limit) return clean;
+  const cut = clean.slice(0, limit);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > 24 ? cut.slice(0, lastSpace) : cut).trim();
+}
+
+/** Head tags for a shared search. The visible page keeps sharedSearchTitle and sharedSearchDescription. */
+export function sharedSearchMetaTitle(search: CanonSearchShare): string {
+  const theme = clipMetaText(searchTheme(search.query), 28);
+  return clipMetaText(`Signal Ark Bible search: ${theme} | BaileyOS`, 60);
+}
+
+export function sharedSearchMetaDescription(search: CanonSearchShare): string {
+  const books = booksCited(search);
+  const cited = books.length ? books.join(', ') : 'the 81 Canon';
+  const theme = clipMetaText(searchTheme(search.query), 36);
+  return clipMetaText(
+    `Shared Signal Ark Bible search on ${theme}. Cited books: ${cited}. Read the 81 Canon passages, then open Signal Ark. Free, no login needed.`,
+    160,
+  );
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -319,8 +344,8 @@ export function shareMetaTags(input: {
 
 export function signalArkShareTags(origin = siteUrl()): string {
   return shareMetaTags({
-    title: SIGNAL_ARK_TITLE,
-    description: SIGNAL_ARK_DESCRIPTION,
+    title: SIGNAL_ARK_PAGE_TITLE,
+    description: SIGNAL_ARK_PAGE_DESCRIPTION,
     url: publicShareUrl(SIGNAL_ARK_SHARE_PATH, origin),
     image: signalArkOgImageUrl(origin),
   });
@@ -400,6 +425,8 @@ export function sharedSearchDocument(token: string, origin = siteUrl(), root = c
   const pageUrl = sharedSearchUrl(token, origin);
   const title = sharedSearchTitle(search);
   const description = sharedSearchDescription(search);
+  const metaTitle = sharedSearchMetaTitle(search);
+  const metaDescription = sharedSearchMetaDescription(search);
   const image = signalArkOgImageUrl(origin);
   const passages = search.results.map(hit => (
     `<article class="hit"><h2>${escapeHtml(hit.ref)}</h2><p>"${escapeHtml(hit.text)}"</p></article>`
@@ -409,7 +436,7 @@ export function sharedSearchDocument(token: string, origin = siteUrl(), root = c
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-${shareMetaTags({ title, description, url: pageUrl, image })}
+${shareMetaTags({ title: metaTitle, description: metaDescription, url: pageUrl, image })}
 <style>
 body{margin:0;background:#050810;color:#00f5ff;font-family:Georgia,serif;line-height:1.55;}
 main{max-width:42rem;margin:0 auto;padding:28px 18px 88px;}

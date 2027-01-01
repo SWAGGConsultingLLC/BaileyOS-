@@ -44,7 +44,7 @@ test('the preview canonical and Open Graph URL stay on the Vercel host', () => {
   assert.equal(custom.twitter?.card, 'summary_large_image');
   const question = readFileSync(new URL('../app/brew/q/001/page.tsx', import.meta.url), 'utf8');
   assert.match(question, /path: '\/brew\/q\/001'/);
-  assert.match(question, /publicPageMetadata/);
+  assert.match(question, /questionShareMetadata/);
   const later = readFileSync(new URL('../app/brew/q/[id]/page.tsx', import.meta.url), 'utf8');
   assert.match(later, /questionShareMetadata/);
   assert.equal(later.includes('question-001.png'), false);

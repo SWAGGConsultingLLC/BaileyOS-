@@ -6,10 +6,10 @@ import { absoluteUrl, googleSiteVerification, siteUrl } from './site';
 export const GATE_IMAGE_PATH = '/gate/opengraph-image';
 export const DEFAULT_SHARE_IMAGE_PATH = GATE_IMAGE_PATH;
 
-export const GATE_TITLE = 'BaileyOS free moon cycle, January 1 to 28, 2027';
-export const GATE_OG_TITLE = 'BaileyOS: Free for one moon cycle';
+export const GATE_TITLE = 'BaileyOS Gate: Free Moon Cycle, January 1 to 28, 2027';
+export const GATE_OG_TITLE = GATE_TITLE;
 export const GATE_DESCRIPTION =
-  'BaileyOS free moon cycle: free for everyone January 1 to 28, 2027. Sign in with LinkedIn to save your seat. The 81 Canon stays free to read.';
+  'BaileyOS free moon cycle: free for everyone January 1 to 28, 2027. Sign in with LinkedIn to save your seat. The 81 Canon Bible stays free to read with no login.';
 
 export function rootMetadata(env: NodeJS.ProcessEnv = process.env): Metadata {
   const origin = siteUrl(env);

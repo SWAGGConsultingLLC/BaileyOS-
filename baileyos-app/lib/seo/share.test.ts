@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { QUESTION_DESCRIPTION, QUESTION_IMAGE } from '../brew/question001.ts';
-import { AGE_GATE_DESCRIPTION, BREW_MISSION_DESCRIPTION, BREWING_DESCRIPTION, DATA_NEST_DESCRIPTION, DRONE_DESCRIPTION, FISH_DESCRIPTION, HOME_DESCRIPTION, SUITE_DESCRIPTION } from './copy.ts';
+import { QUESTION_IMAGE } from '../brew/question001.ts';
+import { AGE_GATE_DESCRIPTION, BREW_MISSION_DESCRIPTION, BREWING_DESCRIPTION, DATA_NEST_DESCRIPTION, DRONE_DESCRIPTION, FISH_DESCRIPTION, HOME_DESCRIPTION, QUESTION_001_PAGE_DESCRIPTION, QUESTION_001_VERIFY_DESCRIPTION, QUESTION_001_VOTE_DESCRIPTION, SUITE_DESCRIPTION } from './copy.ts';
 import { gatePageMetadata } from './metadata.ts';
 import { DEFAULT_SITE_URL } from './site.ts';
 import {
@@ -36,6 +36,7 @@ import {
   questionOgPath,
   questionShareDescription,
   questionShareMetadata,
+  questionShareTitle,
 } from './share.ts';
 
 const FORBIDDEN = /\bSAFE\b|proof|tamper-proof/i;
@@ -82,8 +83,11 @@ test('each public share helper names its own image and keeps the Vercel canonica
 
 test('later brewing questions get a matching description and image, including vote and verify', () => {
   const description = questionShareDescription('002', QUESTION_002_PROMPT);
-  assert.match(description, /Question #002/);
-  assert.match(description, /AI agent acts on a real business or hiring decision/);
+  assert.match(description, /Question 002/);
+  assert.match(description, /One verified vote per person/);
+  assert.equal(description.includes('what must One verified'), false);
+  assert.equal(/business or\./.test(description), false);
+  assert.ok(description.length >= 120 && description.length <= 160);
   assert.equal(description.includes('Question #001'), false);
   assert.equal(FORBIDDEN.test(description), false);
   assert.equal(EM_DASH.test(description), false);
@@ -91,6 +95,7 @@ test('later brewing questions get a matching description and image, including vo
   for (const path of ['/brew/q/002', '/brew/q/002/vote', '/brew/q/002/verify', '/brew/q/017']) {
     const id = path.split('/')[3] ?? '';
     const meta = questionShareMetadata({ id, path, prompt: id === '002' ? QUESTION_002_PROMPT : null });
+    assert.equal(meta.title, questionShareTitle(id, path));
     assert.equal(meta.alternates?.canonical, `${DEFAULT_SITE_URL}${path}`);
     assert.equal(imageUrl(meta), `${DEFAULT_SITE_URL}${questionOgPath(id)}`);
     assert.equal(imageHeight(meta), 630);
@@ -100,9 +105,15 @@ test('later brewing questions get a matching description and image, including vo
 });
 
 test('question 001 vote and verify reuse the existing question preview', () => {
-  for (const path of ['/brew/q/001/vote', '/brew/q/001/verify']) {
-    const meta = questionShareMetadata({ id: '001', path });
-    assert.equal(meta.description, QUESTION_DESCRIPTION);
+  const vote = questionShareMetadata({ id: '001', path: '/brew/q/001/vote' });
+  const verify = questionShareMetadata({ id: '001', path: '/brew/q/001/verify' });
+  const page = questionShareMetadata({ id: '001', path: '/brew/q/001' });
+  assert.equal(page.description, QUESTION_001_PAGE_DESCRIPTION);
+  assert.equal(vote.description, QUESTION_001_VOTE_DESCRIPTION);
+  assert.equal(verify.description, QUESTION_001_VERIFY_DESCRIPTION);
+  assert.notEqual(vote.title, page.title);
+  assert.notEqual(verify.title, page.title);
+  for (const [path, meta] of [['/brew/q/001', page], ['/brew/q/001/vote', vote], ['/brew/q/001/verify', verify]] as const) {
     assert.equal(meta.alternates?.canonical, `${DEFAULT_SITE_URL}${path}`);
     assert.equal(imageUrl(meta), QUESTION_IMAGE);
     assert.equal(imageHeight(meta), 627);
@@ -170,12 +181,18 @@ function ogFields(meta: { openGraph?: unknown; twitter?: unknown; alternates?: {
   const images = og && Array.isArray(og.images) ? og.images : [];
   const image = images[0];
   const imageUrl = image && typeof image === 'object' && 'url' in image ? String(image.url) : '';
-  const twitter = meta.twitter && typeof meta.twitter === 'object' ? meta.twitter as { card?: unknown } : null;
+  const twitter = meta.twitter && typeof meta.twitter === 'object' ? meta.twitter as {
+    card?: unknown;
+    title?: unknown;
+    description?: unknown;
+  } : null;
   return {
     title: og?.title ? String(og.title) : '',
     description: og?.description ? String(og.description) : '',
     image: imageUrl,
     twitter: twitter?.card ? String(twitter.card) : '',
+    twitterTitle: twitter?.title ? String(twitter.title) : '',
+    twitterDescription: twitter?.description ? String(twitter.description) : '',
     canonical: meta.alternates?.canonical ? String(meta.alternates.canonical) : '',
   };
 }
@@ -205,6 +222,8 @@ test('every public route metadata helper includes og title, description, and ima
     assert.ok(fields.description, `${path} missing og:description`);
     assert.ok(fields.image, `${path} missing og:image`);
     assert.equal(fields.twitter, 'summary_large_image', path);
+    assert.equal(fields.twitterTitle, fields.title, path);
+    assert.equal(fields.twitterDescription, fields.description, path);
     assert.ok(fields.canonical.startsWith(DEFAULT_SITE_URL), path);
   }
 

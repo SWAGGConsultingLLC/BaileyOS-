@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { SIGNAL_ARK_DESCRIPTION, SIGNAL_ARK_TITLE } from '../seo/copy.ts';
+import { SIGNAL_ARK_DESCRIPTION, SIGNAL_ARK_PAGE_DESCRIPTION, SIGNAL_ARK_PAGE_TITLE, SIGNAL_ARK_TITLE } from '../seo/copy.ts';
 import { DEFAULT_SITE_URL } from '../seo/site.ts';
 import { signalArkDocument } from './pageHtml.ts';
 import {
@@ -21,6 +21,8 @@ import {
   sanitizeCanonSearch,
   sharedSearchDescription,
   sharedSearchDocument,
+  sharedSearchMetaDescription,
+  sharedSearchMetaTitle,
   sharedSearchTitle,
   shareTargets,
   shouldUseNativeShare,
@@ -93,7 +95,10 @@ test('search share rejects steward, account, and empty payloads', () => {
   assert.deepEqual(booksCited(SAMPLE), ['Psalms', 'Jude']);
   assert.match(sharedSearchTitle(SAMPLE), /open wide/);
   assert.match(sharedSearchDescription(SAMPLE), /Psalms, Jude/);
-  assert.equal(EM_DASH.test(sharedSearchDescription(SAMPLE) + SIGNAL_ARK_DESCRIPTION), false);
+  assert.match(sharedSearchMetaTitle(SAMPLE), /open wide/);
+  assert.match(sharedSearchMetaDescription(SAMPLE), /Psalms, Jude/);
+  assert.notEqual(sharedSearchMetaTitle(SAMPLE), sharedSearchMetaTitle({ ...SAMPLE, query: 'keep watch' }));
+  assert.equal(EM_DASH.test(sharedSearchDescription(SAMPLE) + sharedSearchMetaTitle(SAMPLE) + sharedSearchMetaDescription(SAMPLE) + SIGNAL_ARK_DESCRIPTION + SIGNAL_ARK_PAGE_TITLE + SIGNAL_ARK_PAGE_DESCRIPTION), false);
 });
 
 test('share destinations use public share URLs and phones can use the native sheet', () => {
@@ -112,10 +117,12 @@ test('share destinations use public share URLs and phones can use the native she
 test('Signal Ark HTML carries strong Open Graph and Twitter tags', () => {
   const html = signalArkDocument();
   const tags = signalArkShareTags();
-  assert.match(html, /<title>Signal Ark · BaileyOS<\/title>/);
-  assert.match(html, /Ask a question, see Canon passages, and read live earth signals/);
-  assert.match(html, /No login needed/);
-  assert.match(html, /property="og:title" content="Signal Ark · BaileyOS"/);
+  assert.match(html, new RegExp(`<title>${SIGNAL_ARK_PAGE_TITLE}</title>`));
+  assert.match(html, /Search the 81 Canon Bible on Signal Ark/);
+  assert.match(html, /No login/);
+  assert.match(html, new RegExp(`property="og:title" content="${SIGNAL_ARK_PAGE_TITLE}"`));
+  assert.match(html, new RegExp(`name="twitter:title" content="${SIGNAL_ARK_PAGE_TITLE}"`));
+  assert.match(html, new RegExp(`name="description" content="${SIGNAL_ARK_PAGE_DESCRIPTION}"`));
   assert.match(html, /property="og:image" content="https:\/\/baileyos-app\.vercel\.app\/signal-ark\/og"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.match(html, /rel="canonical" href="https:\/\/baileyos-app\.vercel\.app\/signal-ark"/);
@@ -123,7 +130,7 @@ test('Signal Ark HTML carries strong Open Graph and Twitter tags', () => {
   assert.match(html, /Explore BaileyOS/);
   assert.match(html, /id="ark-share-btn"|Share the Ark/);
   assert.equal(html.includes('/signal-ark/steward?'), false);
-  assert.equal(EM_DASH.test(tags + SIGNAL_ARK_TITLE + SIGNAL_ARK_DESCRIPTION), false);
+  assert.equal(EM_DASH.test(tags + SIGNAL_ARK_TITLE + SIGNAL_ARK_DESCRIPTION + SIGNAL_ARK_PAGE_TITLE + SIGNAL_ARK_PAGE_DESCRIPTION), false);
   const rewritten = applySignalArkShareTags('<html><head><meta name="viewport" content="width=device-width"><title>Old</title></head><body></body></html>');
   assert.match(rewritten, /twitter:card/);
 });
@@ -135,6 +142,10 @@ test('a shared search page preview names the theme and cited books', () => {
   assert.ok(html);
   assert.match(html!, /Signal Ark search: open wide/);
   assert.match(html!, /Cited books: Psalms, Jude/);
+  assert.match(html!, /<title>Signal Ark Bible search: open wide \| BaileyOS<\/title>/);
+  assert.match(html!, /property="og:title" content="Signal Ark Bible search: open wide \| BaileyOS"/);
+  assert.match(html!, /name="twitter:title" content="Signal Ark Bible search: open wide \| BaileyOS"/);
+  assert.match(html!, /rel="canonical" href="https:\/\/baileyos-app\.vercel\.app\/signal-ark\/s\//);
   assert.match(html!, /open thy mouth wide/);
   assert.match(html!, /Explore BaileyOS/);
   assert.match(html!, /https:\/\/os\.swaggconsulting\.com/);
