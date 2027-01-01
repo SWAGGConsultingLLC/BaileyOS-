@@ -105,7 +105,7 @@ export function FishSharePanel({
           </label>
           <textarea
             id={`${panelId}-preview`}
-            className="mt-2 min-h-36 w-full rounded border border-[#C9943A]/40 bg-black px-3 py-2 text-sm text-[#f2e2c4]"
+            className="mt-2 min-h-52 w-full rounded border border-[#C9943A]/40 bg-black px-3 py-2 text-sm text-[#f2e2c4]"
             value={edited ?? defaultFishShareText({ bestRound, score, badges }, url)}
             onChange={event => setEdited(event.target.value)}
           />
