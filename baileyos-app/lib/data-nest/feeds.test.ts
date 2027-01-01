@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isAmber, isSilver, roadKind, schemaStatus } from './liveFeeds.ts';
+import { isAmber, isSilver, missingWaterValue, roadKind, schemaStatus } from './liveFeeds.ts';
 
 test('AMBER is only the NWS child-abduction event', () => {
   assert.equal(isAmber('Child Abduction Emergency'), true);
@@ -25,4 +25,17 @@ test('road text is classified without inventing an event', () => {
   assert.equal(roadKind('Full closure'), 'closure');
   assert.equal(roadKind('Crash on I-70'), 'crash');
   assert.equal(roadKind('Scheduled work'), 'other');
+});
+
+test('EONET, WFIGS, and SWPC shapes are checked without inventing records', () => {
+  assert.equal(schemaStatus('eonet', { features: [] }), 'ok');
+  assert.equal(schemaStatus('wfigs', { features: [] }), 'ok');
+  assert.equal(schemaStatus('swpc', { '0': { R: { Scale: '0' } } }), 'ok');
+  assert.equal(schemaStatus('swpc', { scales: [] }), 'degraded');
+});
+
+test('USGS water -999999 is treated as missing', () => {
+  assert.equal(missingWaterValue(-999999), true);
+  assert.equal(missingWaterValue('-999999'), true);
+  assert.equal(missingWaterValue(12.4), false);
 });
