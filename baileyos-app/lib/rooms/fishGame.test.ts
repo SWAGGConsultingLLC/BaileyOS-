@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { gateKind, gateOutcome } from '../gate/policy.ts';
 import {
   FISH_HOW_TO_PLAY,
+  FISH_INTELLIGENCE_BADGES,
   FISH_ROUND_MAX,
   FISH_SCORE_MAX,
   FISH_SIGN_IN_NOTE,
@@ -17,7 +18,6 @@ import {
   orbitSpeed,
   playableFish,
   pointsForRound,
-  readLocalFishProgress,
   tapCounterLabel,
   visualUnlocks,
 } from './fishGame.ts';
@@ -36,10 +36,11 @@ test('the fish game scores rounds and awards fixed non-cash badges', () => {
   assert.deepEqual(playableFish([]), [0, 1, 3]);
   assert.deepEqual(playableFish(['orbit_keeper']), [0, 1, 3, 2]);
   assert.deepEqual(nextSequenceStep([0, 1], [], () => 0), [0, 1, 0]);
-  assert.equal(PRIZE_NOTE, 'Real prizes may come later.');
+  assert.equal(PRIZE_NOTE, 'Badges are recognition. No cash, no prizes.');
+  assert.equal(FISH_INTELLIGENCE_BADGES.length, 5);
 });
 
-test('progress stores only score, best round, and earned badges', () => {
+test('progress stores score, best round, progress badges, and intelligence badges', () => {
   assert.equal(cleanFishProgress({ score: 30, bestRound: 3, badges: ['first_sync'] })?.bestRound, 3);
   assert.equal(cleanFishProgress({ score: 30, bestRound: 3, badges: ['gold_gear'] }), null);
   assert.equal(cleanFishProgress({ score: -1, bestRound: 1, badges: [] }), null);
@@ -48,29 +49,35 @@ test('progress stores only score, best round, and earned badges', () => {
   assert.equal(cleanFishProgress({ score: 10, bestRound: 0, badges: [] }), null);
   assert.equal(cleanFishProgress({ score: 10, bestRound: 5, badges: [] }), null);
   assert.equal(cleanFishProgress({ score: 50, bestRound: 5, badges: ['first_sync', 'orbit_keeper'] })?.bestRound, 5);
+  assert.deepEqual(
+    cleanFishProgress({ score: 80, bestRound: 6, badges: ['first_sync', 'orbit_keeper', 'steady_hands'] })?.badges,
+    ['first_sync', 'orbit_keeper', 'steady_hands'],
+  );
   const merged = mergeFishProgress(
     { score: 10, bestRound: 1, badges: [], updatedAt: null },
-    { score: 40, bestRound: 4, badges: ['first_sync'], updatedAt: null },
+    { score: 40, bestRound: 4, badges: ['first_sync', 'swift_recall'], updatedAt: null },
   );
   assert.equal(merged.score, 40);
   assert.equal(merged.bestRound, 4);
-  assert.deepEqual(merged.badges, ['first_sync']);
+  assert.deepEqual(merged.badges, ['first_sync', 'swift_recall']);
 });
 
 test('the living archive game never grants age-gate access or a prize payout', () => {
   const room = readFileSync(new URL('components/rooms/LivingArchiveRoom.tsx', ROOT), 'utf8');
   const game = readFileSync(new URL('components/rooms/LivingArchiveFishGame.tsx', ROOT), 'utf8');
   const api = readFileSync(new URL('app/api/living-archive/progress/route.ts', ROOT), 'utf8');
+  const member = readFileSync(new URL('lib/rooms/fishMember.ts', ROOT), 'utf8');
+  const handlers = readFileSync(new URL('lib/rooms/fishProgressApi.ts', ROOT), 'utf8');
   assert.match(room, /PRIZE_NOTE/);
-  assert.match(readFileSync(new URL('lib/rooms/fishGame.ts', ROOT), 'utf8'), /Real prizes may come later/);
+  assert.match(readFileSync(new URL('lib/rooms/fishGame.ts', ROOT), 'utf8'), /Badges are recognition. No cash, no prizes/);
   assert.match(room, /never opens the Age Gate/);
   assert.equal(room.includes('living-archive.html'), false);
   assert.equal(game.includes('baileyos_age_gate'), false);
   assert.equal(api.includes('baileyos_age_gate'), false);
-  assert.match(api, /SUITE_COOKIE/);
-  assert.match(api, /Sign-in required/);
+  assert.match(member, /SUITE_COOKIE/);
+  assert.match(handlers, /Sign-in required/);
   assert.equal(api.includes('OASIS_COOKIE'), false);
-  assert.equal(/\u2014/.test(room + game + api), false);
+  assert.equal(/\u2014/.test(room + game + api + handlers), false);
 });
 
 test('score and round limits reject absurd client posts', () => {
@@ -78,18 +85,23 @@ test('score and round limits reject absurd client posts', () => {
   assert.equal(FISH_ROUND_MAX, 200);
   assert.equal(cleanFishProgress({ score: 9999999, bestRound: 12, badges: [] }), null);
   assert.equal(cleanFishProgress({ score: 120, bestRound: 201, badges: [] }), null);
-  assert.match(readFileSync(new URL('app/api/living-archive/progress/route.ts', ROOT), 'utf8'), /cleanFishProgress/);
+  const handlers = readFileSync(new URL('lib/rooms/fishProgressApi.ts', ROOT), 'utf8');
+  assert.match(handlers, /Scores are saved only after a verified game/);
+  assert.match(handlers, /fake_score/);
+  assert.equal(handlers.includes('cleanFishProgress'), false);
 });
 
-test('signed-out play keeps a local best and does not call the save API', () => {
+test('signed-out play stores nothing and does not call the save API', () => {
   assert.equal(fishProgressSaveAllowed(false), false);
   assert.equal(fishProgressSaveAllowed(true), true);
   const game = readFileSync(new URL('components/rooms/LivingArchiveFishGame.tsx', ROOT), 'utf8');
-  assert.match(game, /fishProgressSaveAllowed\(signedInRef\.current\)/);
-  assert.match(game, /if \(!fishProgressSaveAllowed\(signedInRef\.current\)\) return;/);
-  assert.match(game, /FISH_LOCAL_KEY/);
-  assert.equal(readLocalFishProgress('{"score":30,"bestRound":3,"badges":["first_sync"]}').bestRound, 3);
-  assert.equal(FISH_SIGN_IN_NOTE, 'Sign in with LinkedIn to save your progress. Optional.');
+  assert.equal(game.includes('localStorage.setItem'), false);
+  assert.equal(game.includes('writeLocalFishProgress'), false);
+  assert.match(game, /forgetLocalFishProgress/);
+  assert.match(game, /\/api\/living-archive\/game\/round/);
+  assert.equal(game.includes('bestRound: next.bestRound'), false);
+  assert.equal(FISH_SIGN_IN_NOTE, 'Sign in to save your score and earn badges.');
+  assert.match(game, /FISH_SIGN_IN_NOTE/);
 });
 
 test('the public fish page stays open and the Living Archive stays gated', () => {
@@ -124,5 +136,6 @@ test('play stays readable: bigger fish, moving orbit, how to play, and tap count
   assert.match(game, /colorName/);
   assert.match(game, /bestDist/);
   assert.match(game, /glowUntil/);
+  assert.match(game, /FishSharePanel/);
   assert.equal(/\u2014/.test(game), false);
 });

@@ -4,25 +4,24 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FishSharePanel } from '@/components/rooms/FishSharePanel';
 import {
   EMPTY_FISH_PROGRESS,
-  FISH_BADGES,
   FISH_COLORS,
   FISH_DRAW_SCALE,
+  FISH_FLASH_MS,
   FISH_GLOW_SCALE,
   FISH_HOW_TO_PLAY,
-  FISH_LOCAL_KEY,
+  FISH_INTELLIGENCE_BADGES,
+  FISH_PROGRESS_BADGES,
   FISH_SIGN_IN_NOTE,
   PRIZE_NOTE,
   badgesForRound,
   fishHitRadius,
-  fishProgressSaveAllowed,
-  mergeFishProgress,
+  forgetLocalFishProgress,
   nextSequenceStep,
   orbitSpeed,
+  playableFishForRound,
   pointsForRound,
-  readLocalFishProgress,
   tapCounterLabel,
   visualUnlocks,
-  writeLocalFishProgress,
   type FishProgress,
 } from '@/lib/rooms/fishGame';
 
@@ -69,6 +68,8 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
   const [progress, setProgress] = useState<FishProgress>(EMPTY_FISH_PROGRESS);
   const progressRef = useRef<FishProgress>(EMPTY_FISH_PROGRESS);
   const signedInRef = useRef(false);
+  const sessionIdRef = useRef<string | null>(null);
+  const visitBestRef = useRef(0);
   const [signedIn, setSignedIn] = useState(false);
   const [round, setRound] = useState(0);
   const [tapCount, setTapCount] = useState(0);
@@ -81,22 +82,12 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
     progressRef.current = next;
     setProgress(next);
     playRef.current.badges = next.badges;
-    try {
-      localStorage.setItem(FISH_LOCAL_KEY, writeLocalFishProgress(next));
-    } catch {
-      /* local best is optional */
-    }
   }
 
   useEffect(() => {
     let cancelled = false;
-    let local = EMPTY_FISH_PROGRESS;
-    try {
-      local = readLocalFishProgress(localStorage.getItem(FISH_LOCAL_KEY));
-    } catch {
-      local = EMPTY_FISH_PROGRESS;
-    }
-    remember(local);
+    forgetLocalFishProgress();
+    remember({ ...EMPTY_FISH_PROGRESS });
 
     fetch('/api/living-archive/progress', { cache: 'no-store', credentials: 'include' })
       .then(async res => {
@@ -105,7 +96,7 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
         if (cancelled || !body || typeof body.score !== 'number') return;
         signedInRef.current = true;
         setSignedIn(true);
-        remember(mergeFishProgress(progressRef.current, body));
+        remember(body);
       })
       .catch(() => undefined);
     return () => { cancelled = true; };
@@ -272,30 +263,6 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
     };
   }, []);
 
-  async function saveProgress(next: FishProgress) {
-    remember(next);
-    if (!fishProgressSaveAllowed(signedInRef.current)) return;
-    try {
-      const res = await fetch('/api/living-archive/progress', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          score: next.score,
-          bestRound: next.bestRound,
-          badges: next.badges,
-        }),
-      });
-      if (!res.ok) return;
-      const body = await res.json() as FishProgress;
-      if (body && typeof body.score === 'number') {
-        remember(mergeFishProgress(next, body));
-      }
-    } catch {
-      remember(next);
-    }
-  }
-
   function flash(id: number) {
     const fish = fishRef.current.find(item => item.id === id);
     if (!fish) return;
@@ -312,7 +279,7 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
     setStatus('Watch the fish light up in order.');
     for (const id of sequence) {
       flash(id);
-      await new Promise(resolve => window.setTimeout(resolve, 620));
+      await new Promise(resolve => window.setTimeout(resolve, FISH_FLASH_MS));
     }
     playRef.current.showing = false;
     playRef.current.accepting = true;
@@ -325,7 +292,33 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
   async function startGame() {
     if (busy) return;
     setBusy(true);
-    const sequence = nextSequenceStep([], progressRef.current.badges);
+    sessionIdRef.current = null;
+    let sequence: number[];
+    if (signedInRef.current) {
+      try {
+        const res = await fetch('/api/living-archive/game', {
+          method: 'POST',
+          credentials: 'include',
+        });
+        const body = await res.json() as { sessionId?: string; sequence?: number[] };
+        if (!res.ok || !body.sessionId || !Array.isArray(body.sequence) || body.sequence.length < 1) {
+          setStatus('The verified game could not start. Try again.');
+          setBusy(false);
+          return;
+        }
+        sessionIdRef.current = body.sessionId;
+        sequence = body.sequence;
+      } catch {
+        setStatus('The verified game could not start. Try again.');
+        setBusy(false);
+        return;
+      }
+    } else {
+      const pool = playableFishForRound(visitBestRef.current, progressRef.current.badges).includes(2)
+        ? ['orbit_keeper']
+        : [];
+      sequence = nextSequenceStep([], pool);
+    }
     playRef.current.sequence = sequence;
     setRound(1);
     await playSequence(sequence);
@@ -343,8 +336,18 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
     if (nextInput[index] !== expected[index]) {
       playRef.current.accepting = false;
       setAccepting(false);
-      setStatus('Sequence broken. Start again to keep your best round.');
+      setStatus(signedInRef.current
+        ? 'Sequence broken. Start again to keep your saved best round.'
+        : 'Sequence broken. Start again to play another round.');
       setRound(0);
+      if (signedInRef.current && sessionIdRef.current) {
+        void fetch('/api/living-archive/game/miss', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ sessionId: sessionIdRef.current }),
+        }).catch(() => undefined);
+      }
       return;
     }
     if (nextInput.length !== expected.length) return;
@@ -352,19 +355,59 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
     setAccepting(false);
     const cleared = expected.length;
     const gained = pointsForRound(cleared);
+    if (signedInRef.current) {
+      setStatus(`Round ${cleared} clear. Checking this round.`);
+      try {
+        const res = await fetch('/api/living-archive/game/round', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: sessionIdRef.current,
+            round: cleared,
+            taps: nextInput,
+          }),
+        });
+        const body = await res.json() as {
+          progress?: FishProgress;
+          sequence?: number[] | null;
+          gained?: number;
+        };
+        if (!res.ok || !body.progress || typeof body.progress.score !== 'number') {
+          setStatus('This round could not be verified.');
+          setRound(0);
+          return;
+        }
+        remember(body.progress);
+        setStatus(`Round ${cleared} clear. ${body.gained ?? gained} points.`);
+        if (!body.sequence || body.sequence.length < 1) {
+          setRound(0);
+          return;
+        }
+        playRef.current.sequence = body.sequence;
+        setRound(body.sequence.length);
+        setBusy(true);
+        await playSequence(body.sequence);
+        setBusy(false);
+      } catch {
+        setStatus('This round could not be verified.');
+        setRound(0);
+      }
+      return;
+    }
     const current = progressRef.current;
     const bestRound = Math.max(current.bestRound, cleared);
+    visitBestRef.current = Math.max(visitBestRef.current, cleared);
     const badges = badgesForRound(bestRound);
-    const nextProgress: FishProgress = {
+    remember({
       score: current.score + gained,
       bestRound,
       badges,
-      updatedAt: new Date().toISOString(),
-    };
-    remember(nextProgress);
+      updatedAt: null,
+    });
     setStatus(`Round ${cleared} clear. ${gained} points.`);
-    await saveProgress(nextProgress);
-    const grown = nextSequenceStep(expected, badges);
+    const pool = playableFishForRound(bestRound, badges).includes(2) ? ['orbit_keeper'] : badges;
+    const grown = nextSequenceStep(expected, pool);
     playRef.current.sequence = grown;
     setRound(grown.length);
     setBusy(true);
@@ -384,7 +427,7 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
     let bestId: number | null = null;
     let bestDist = hit;
     for (const fish of fishRef.current) {
-      if (fish.id === 2 && !visualUnlocks(progress.badges).purpleFish) continue;
+      if (fish.id === 2 && !visualUnlocks(playRef.current.badges).purpleFish) continue;
       const dist = Math.hypot(x - fish.px, y - fish.py);
       if (dist < bestDist) {
         bestDist = dist;
@@ -413,7 +456,7 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
           <a className="font-semibold text-[#f2e2c4] underline" href={`/gate?next=${encodeURIComponent(signInNext)}`}>Sign in with LinkedIn</a>
         </p>
       ) : (
-        <p className="mt-2 text-sm text-gray-300">Signed in. Your best round saves to your BaileyOS account.</p>
+        <p className="mt-2 text-sm text-gray-300">Signed in. Verified rounds save to your BaileyOS account.</p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
@@ -426,7 +469,12 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
         {counter ? (
           <p className="font-mono text-lg text-white" role="status">{counter}</p>
         ) : null}
-        <FishSharePanel bestRound={progress.bestRound} score={progress.score} badges={progress.badges} />
+        <FishSharePanel
+          bestRound={signedIn ? progress.bestRound : Math.max(visitBestRef.current, round)}
+          score={signedIn ? progress.score : 0}
+          badges={signedIn ? progress.badges : []}
+          member={signedIn}
+        />
       </div>
       <div className="mt-4 overflow-hidden rounded-2xl border border-[#C9943A]/40 bg-black">
         <canvas
@@ -441,13 +489,30 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
       </div>
       <p className="mt-3 font-mono text-sm text-[#f2e2c4]" role="status">{status}</p>
       <p className="mt-2 text-lg text-white">Score {progress.score} · Best round {progress.bestRound}{round ? ` · Current round ${round}` : ''}</p>
-      <FishSharePanel panelId="fish-share-result" bestRound={progress.bestRound} score={progress.score} badges={progress.badges} />
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-        {FISH_BADGES.map(badge => (
+      <FishSharePanel
+        panelId="fish-share-result"
+        bestRound={signedIn ? progress.bestRound : Math.max(visitBestRef.current, round)}
+        score={signedIn ? progress.score : 0}
+        badges={signedIn ? progress.badges : []}
+        member={signedIn}
+      />
+      <h3 className="mt-4 text-base font-semibold text-white">Progress badges</h3>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        {FISH_PROGRESS_BADGES.map(badge => (
           <li key={badge.id} className="rounded-xl border border-[#C9943A]/40 px-3 py-2 text-sm text-gray-200">
             <span className="font-semibold text-white">{badge.title}</span>
             {' · '}
-            {progress.badges.includes(badge.id) ? `Unlocked: ${badge.unlock}` : `Reach round ${badge.round}`}
+            {signedIn && progress.badges.includes(badge.id) ? `Unlocked: ${badge.unlock}` : signedIn ? `Reach round ${badge.round}` : 'Members only'}
+          </li>
+        ))}
+      </ul>
+      <h3 className="mt-4 text-base font-semibold text-white">Intelligence badges</h3>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        {FISH_INTELLIGENCE_BADGES.map(badge => (
+          <li key={badge.id} className="rounded-xl border border-[#C9943A]/40 px-3 py-2 text-sm text-gray-200">
+            <span className="font-semibold text-white">{badge.title}</span>
+            {' · '}
+            {signedIn && progress.badges.includes(badge.id) ? `Unlocked: ${badge.unlock}` : signedIn ? badge.unlock : 'Members only'}
           </li>
         ))}
       </ul>
