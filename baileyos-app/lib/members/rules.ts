@@ -88,10 +88,14 @@ export function keepFreshReports(reports: DmReport[], now: number): DmReport[] {
   return reports.filter(report => !isExpiredMessage(report.createdAt, now));
 }
 
-/** LinkedIn name only. Email, ids, and a typed nickname are not used. */
+/** Name from the signed-in Google, X, LinkedIn, or Facebook identity. Email, ids, and a typed nickname are not used. */
 export function linkedInMemberName(identityData: unknown): string {
   const name = linkedInPresentation(identityData).name;
   return name || NAME_FALLBACK;
+}
+
+export function oauthMemberName(identityData: unknown): string {
+  return linkedInMemberName(identityData);
 }
 
 export function cleanProfileUrl(value: unknown): { ok: true; url: string | null } | { ok: false; error: string } {

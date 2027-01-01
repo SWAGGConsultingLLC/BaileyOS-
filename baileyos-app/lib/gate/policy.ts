@@ -1,7 +1,7 @@
 /**
  * One roof for the suite.
  * Open paths stay reachable with no suite session.
- * Session paths require the LinkedIn suite sign-in.
+ * Session paths require a Google, X, LinkedIn, or Facebook suite sign-in.
  * Oasis paths require that sign-in and the 18+ step.
  * The 18+ step is a cookie on this host. It does not write an age row.
  */
@@ -71,7 +71,7 @@ export const LAUNCH_ROOMS = [
   { href: '/signal-ark', title: 'Signal Ark', detail: 'Signals inside the suite.' },
   { href: '/mission-control', title: 'Mission Control', detail: 'Command room for the active corridor. Opens after the 18+ step.' },
   { href: '/living-archive', title: 'Living Archive', detail: 'Fish game, 28-day retention, and closed-cycle records. Opens after the 18+ step.' },
-  { href: '/members', title: 'Members', detail: 'Member cards and LinkedIn profile links. Hidden until you choose to be visible.' },
+  { href: '/members', title: 'Members', detail: 'Member cards and optional profile links. Hidden until you choose to be visible.' },
   { href: '/messages', title: 'Messages', detail: 'Private messages with another visible member. Kept for 28 days.' },
 ] as const;
 

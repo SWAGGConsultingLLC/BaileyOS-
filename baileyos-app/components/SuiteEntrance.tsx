@@ -6,7 +6,8 @@ import { BrewLogo } from '@/components/BrewLogo';
 import { suiteStatusText } from '@/lib/steward/decide';
 import { BREW_RETURN_KEY, MAP_RETURN } from '@/lib/brew/question001';
 import { registerSuiteFlow, rememberTappedSuiteFlow } from '@/lib/suite/flow';
-import { SUITE_LINKEDIN_PROVIDER, SUITE_SCOPES, suiteAuthorizeHref, suiteConfig, suiteEnabled } from '@/lib/suite/verify';
+import { SUITE_PROVIDER_SCOPES, type SuiteOauthProvider } from '@/lib/suite/providers';
+import { suiteAuthorizeHref, suiteConfig, suiteEnabled } from '@/lib/suite/verify';
 
 export type SuiteContinuePhase =
   | { state: 'hidden' }
@@ -36,7 +37,7 @@ export function SuiteContinue({ phase, status = null }: { phase: SuiteContinuePh
       <SuiteBadge status={status} />
       <p className="mt-2 text-sm text-gray-300">{signedIn
         ? 'You are signed in to 360° Brewing on this map.'
-        : 'Continue to 360° Brewing to sign in with LinkedIn. The link leaves this map and returns here. Do not choose Sign up. The email account on this page stays separate.'}</p>
+        : 'Continue to 360° Brewing to sign in. The link leaves this map and returns here. Do not choose Sign up. The email account on this page stays separate.'}</p>
       {phase.state === 'preparing' && <p className="mt-4 text-sm text-gray-200" role="status">Preparing the 360° Brewing sign-in…</p>}
       {phase.state === 'error' && <p className="mt-4 text-sm text-amber-100" role="alert">{phase.message}</p>}
       {phase.state === 'ready' && (
@@ -64,22 +65,27 @@ export function linkedInReturnInProgress(href: string): boolean {
   }
 }
 
-/** One saved sign-in check per return address. A second call reuses it instead of replacing the check. */
-export function beginSuiteHref(redirectTo: string, start: (redirectTo: string) => Promise<PrepareResult>): Promise<PrepareResult> {
+/** One saved sign-in check per provider and return address. A second call reuses it instead of replacing the check. */
+export function beginSuiteHref(
+  redirectTo: string,
+  start: (redirectTo: string) => Promise<PrepareResult>,
+  provider: SuiteOauthProvider | string = 'linkedin_oidc',
+): Promise<PrepareResult> {
   if (typeof window !== 'undefined' && linkedInReturnInProgress(window.location.href)) {
-    return Promise.resolve({ error: 'A LinkedIn sign-in return is already open.' });
+    return Promise.resolve({ error: 'A sign-in return is already open.' });
   }
-  const existing = preparedHrefs.get(redirectTo);
+  const key = `${provider}:${redirectTo}`;
+  const existing = preparedHrefs.get(key);
   if (existing) return existing;
   const promise = start(redirectTo).then(result => {
-    if ('error' in result) preparedHrefs.delete(redirectTo);
+    if ('error' in result) preparedHrefs.delete(key);
     return result;
   });
-  preparedHrefs.set(redirectTo, promise);
+  preparedHrefs.set(key, promise);
   return promise;
 }
 
-async function createSuiteAuthorizeHref(redirectTo: string): Promise<PrepareResult> {
+async function createSuiteAuthorizeHref(redirectTo: string, provider: SuiteOauthProvider): Promise<PrepareResult> {
   const config = suiteConfig();
   if (!config) return { error: '360° Brewing sign-in is not turned on for this map.' };
   try {
@@ -87,12 +93,13 @@ async function createSuiteAuthorizeHref(redirectTo: string): Promise<PrepareResu
     if (!client) return { error: '360° Brewing sign-in is not turned on for this map.' };
     await settleBrowserSessions();
     const startOAuth = client.auth.signInWithOAuth.bind(client.auth) as (credentials: {
-      provider: 'linkedin_oidc';
+      provider: SuiteOauthProvider;
       options?: { redirectTo?: string; scopes?: string; skipBrowserRedirect?: boolean };
     }) => Promise<{ data?: { url?: string | null; flowId?: string | null }; error?: { message?: string } | null }>;
+    const scopes = SUITE_PROVIDER_SCOPES[provider];
     const result = await startOAuth({
-      provider: SUITE_LINKEDIN_PROVIDER,
-      options: { redirectTo, scopes: SUITE_SCOPES, skipBrowserRedirect: true },
+      provider,
+      options: { redirectTo, ...(scopes ? { scopes } : {}), skipBrowserRedirect: true },
     });
     const href = result.data?.url ? suiteAuthorizeHref(result.data.url, config) : null;
     if (result.error || !href) return { error: 'Could not prepare the 360° Brewing sign-in.' };
@@ -104,8 +111,8 @@ async function createSuiteAuthorizeHref(redirectTo: string): Promise<PrepareResu
 }
 
 /** Builds the authorize address and stores the return check before the tap. */
-export function prepareSuiteHref(redirectTo: string): Promise<PrepareResult> {
-  return beginSuiteHref(redirectTo, createSuiteAuthorizeHref);
+export function prepareSuiteHref(redirectTo: string, provider: SuiteOauthProvider = 'linkedin_oidc'): Promise<PrepareResult> {
+  return beginSuiteHref(redirectTo, target => createSuiteAuthorizeHref(target, provider), provider);
 }
 
 /**
@@ -116,7 +123,7 @@ export function SuiteEntrance({
   prepare = prepareSuiteHref,
   onSignedIn,
 }: {
-  prepare?: (redirectTo: string) => Promise<PrepareResult>;
+  prepare?: (redirectTo: string, provider?: SuiteOauthProvider) => Promise<PrepareResult>;
   onSignedIn?: (signedIn: boolean) => void;
 }) {
   const [phase, setPhase] = useState<SuiteContinuePhase>({ state: 'hidden' });
@@ -149,7 +156,7 @@ export function SuiteEntrance({
     let cancel = false;
     setPhase({ state: 'preparing' });
     const redirectTo = window.location.origin + '/suite';
-    prepare(redirectTo).then(result => {
+    prepare(redirectTo, 'linkedin_oidc').then(result => {
       if (cancel) return;
       if ('href' in result) setPhase({ state: 'ready', href: result.href });
       else setPhase({ state: 'error', message: result.error });

@@ -19,7 +19,7 @@ export function LivingArchiveRoom() {
       <h1 className="mt-2 text-3xl font-bold">Living Archive</h1>
       <p className="mt-4 text-lg text-gray-200">
         Signed-in members who passed the 18+ step can play the orbiting fish game here.
-        Playing never opens the Age Gate, never skips LinkedIn sign-in, and never writes an age row.
+        Playing never opens the Age Gate, never skips sign-in, and never writes an age row.
       </p>
       <p className="mt-3 text-sm text-gray-300">{ARCHIVE_DOCTRINE}</p>
       <p className="mt-3 text-sm text-[#C9943A]">{PRIZE_NOTE}</p>

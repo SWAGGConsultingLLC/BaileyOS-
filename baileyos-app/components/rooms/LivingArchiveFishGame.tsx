@@ -412,7 +412,7 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
       {!signedIn ? (
         <p className="mt-2 text-sm text-gray-300">
           {FISH_SIGN_IN_NOTE}{' '}
-          <a className="font-semibold text-[#f2e2c4] underline" href={`/gate?next=${encodeURIComponent(signInNext)}`}>Sign in with LinkedIn</a>
+          <a className="font-semibold text-[#f2e2c4] underline" href={`/gate?next=${encodeURIComponent(signInNext)}`}>Sign in</a>
         </p>
       ) : (
         <p className="mt-2 text-sm text-gray-300">Signed in. Your best round saves to your BaileyOS account.</p>

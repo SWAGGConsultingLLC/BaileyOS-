@@ -35,8 +35,9 @@ test('a signed marker keeps an earlier LinkedIn session after Google is linked',
   const marker = await signLinkedInMarker(linkedInToken, SUBJECT);
   assert.ok(marker);
   assert.equal(await linkedInMarkerMatches(linkedInToken, marker), true);
-  assert.equal(decideSuiteSubject(linkedInToken, linkedLater).ok, false);
+  assert.equal(decideSuiteSubject(linkedInToken, linkedLater).ok, true);
   assert.equal(decideSuiteSubject(linkedInToken, linkedLater, { linkedInMarker: true }).ok, true);
+  assert.equal(decideSuiteSubject(linkedInToken, linkedLater, { suiteMarker: true }).ok, true);
 });
 
 test('a marker for one session does not open a different session', async () => {

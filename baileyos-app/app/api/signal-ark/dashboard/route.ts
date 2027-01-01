@@ -18,7 +18,7 @@ import {
 import { readStewardGrant } from '@/lib/steward/store';
 import { fetchSuiteUser } from '@/lib/suite/hosted';
 import { readSuiteSession } from '@/lib/gate/session';
-import { suiteConfig } from '@/lib/suite/verify';
+import { suiteConfig, suiteMemberIdentity } from '@/lib/suite/verify';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -37,7 +37,7 @@ async function readDashboardSession(): Promise<DashboardSession | null> {
   const access = dashboardAccess(session.subject, grant);
   const config = suiteConfig();
   const user = config ? await fetchSuiteUser(token, config) : null;
-  const identity = user?.identities?.find(item => item.provider === 'linkedin_oidc');
+  const identity = suiteMemberIdentity(user);
   const name = linkedInPresentation(identity?.identity_data ?? null).name;
   return { subject: session.subject, name, steward: access.kind === 'steward' };
 }

@@ -42,7 +42,7 @@ test('suite sign-in uses the map project and ignores the Data Nest project', () 
 
 test('a LinkedIn identity is accepted and metadata is not a role', () => {
   const decision = decideSuiteSubject(token(good), linkedInUser);
-  assert.deepEqual(decision, { ok: true, subject: SUBJECT, providerSub: 'linkedin-sub-1' });
+  assert.deepEqual(decision, { ok: true, subject: SUBJECT, provider: 'linkedin_oidc', providerSub: 'linkedin-sub-1' });
   assert.equal('email' in decision, false);
 });
 
@@ -80,7 +80,7 @@ test('a LinkedIn session passes even when Google or X is linked on the same acco
   assert.equal(decideSuiteSubject(token(good), xLinked).ok, true);
 });
 
-test('a Google or X session on a LinkedIn account joined by email is refused', () => {
+test('a Google, X, or Facebook session is a member with equal standing', () => {
   const googleSession = {
     ...linkedInUser,
     identities: [
@@ -95,15 +95,23 @@ test('a Google or X session on a LinkedIn account joined by email is refused', (
       { provider: 'x', identity_data: { sub: 'x-sub-1', email: 'person@example.test' }, updated_at: signedAt },
     ],
   };
-  assert.equal(decideSuiteSubject(token(good), googleSession).ok, false);
-  assert.equal(decideSuiteSubject(token(good), xSession).ok, false);
+  assert.deepEqual(decideSuiteSubject(token(good), googleSession), { ok: true, subject: SUBJECT, provider: 'google', providerSub: 'google-sub-1' });
+  assert.deepEqual(decideSuiteSubject(token(good), xSession), { ok: true, subject: SUBJECT, provider: 'x', providerSub: 'x-sub-1' });
   assert.equal(decideSuiteSubject(token(good), {
     id: SUBJECT,
     identities: [{ provider: 'google', identity_data: { sub: 'google-sub-1' }, updated_at: signedAt }],
-  }).ok, false);
+  }).ok, true);
   assert.equal(decideSuiteSubject(token(good), {
     id: SUBJECT,
     identities: [{ provider: 'x', identity_data: { sub: 'x-sub-1' }, updated_at: signedAt }],
+  }).ok, true);
+  assert.equal(decideSuiteSubject(token(good), {
+    id: SUBJECT,
+    identities: [{ provider: 'facebook', identity_data: { sub: 'facebook-sub-1' }, updated_at: signedAt }],
+  }).ok, true);
+  assert.equal(decideSuiteSubject(token(good), {
+    id: SUBJECT,
+    identities: [{ provider: 'github', identity_data: { sub: 'github-sub-1' }, updated_at: signedAt }],
   }).ok, false);
 });
 
@@ -115,7 +123,8 @@ test('a stale last_sign_in_at does not decide the session', () => {
       { provider: 'google', identity_data: { sub: 'google-sub-1' }, updated_at: signedAt, last_sign_in_at: earlier },
     ],
   };
-  assert.equal(decideSuiteSubject(token(good), linked).ok, false);
+  assert.equal(decideSuiteSubject(token(good), linked).ok, true);
+  assert.equal(decideSuiteSubject(token(good), linked).ok && (decideSuiteSubject(token(good), linked) as { provider: string }).provider, 'google');
 });
 
 test('a password or missing session method cannot use a LinkedIn identity', () => {
@@ -196,12 +205,18 @@ test('a code that lands on the map root is sent to /suite', () => {
   assert.equal(suiteReturnTarget('https://baileyos-app.vercel.app/?code=abc#access_token=abc'), null);
 });
 
-test('only a map LinkedIn authorize link that returns to /suite or /data-nest is kept', () => {
+test('only a map authorize link for Google, X, LinkedIn, or Facebook that returns to /suite or /data-nest is kept', () => {
   const config = { url: 'https://rxckxwdvhjszzuqsvxdk.supabase.co', publishableKey: 'publishable' };
   const good = 'https://rxckxwdvhjszzuqsvxdk.supabase.co/auth/v1/authorize?provider=linkedin_oidc&scopes=openid+profile+email&redirect_to=https%3A%2F%2Fbaileyos-app.vercel.app%2Fsuite';
   const nest = 'https://rxckxwdvhjszzuqsvxdk.supabase.co/auth/v1/authorize?provider=linkedin_oidc&redirect_to=https%3A%2F%2Fbaileyos-app.vercel.app%2Fdata-nest';
+  const google = 'https://rxckxwdvhjszzuqsvxdk.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fbaileyos-app.vercel.app%2Fsuite';
+  const x = 'https://rxckxwdvhjszzuqsvxdk.supabase.co/auth/v1/authorize?provider=x&redirect_to=https%3A%2F%2Fbaileyos-app.vercel.app%2Fsuite';
+  const facebook = 'https://rxckxwdvhjszzuqsvxdk.supabase.co/auth/v1/authorize?provider=facebook&redirect_to=https%3A%2F%2Fbaileyos-app.vercel.app%2Fsuite';
   assert.equal(suiteAuthorizeHref(good, config), good);
   assert.equal(suiteAuthorizeHref(nest, config), nest);
+  assert.equal(suiteAuthorizeHref(google, config), google);
+  assert.equal(suiteAuthorizeHref(x, config), x);
+  assert.equal(suiteAuthorizeHref(facebook, config), facebook);
   assert.equal(suiteAuthorizeHref('https://rxckxwdvhjszzuqsvxdk.supabase.co/auth/v1/authorize?provider=custom:app-oidc&redirect_to=https://baileyos-app.vercel.app/suite', config), null);
   assert.equal(suiteAuthorizeHref('https://shedpnosbkwkmwgqkefj.supabase.co/auth/v1/authorize?provider=linkedin_oidc&redirect_to=https://baileyos-app.vercel.app/suite', config), null);
   assert.equal(suiteAuthorizeHref('https://rxckxwdvhjszzuqsvxdk.supabase.co/auth/v1/authorize?provider=github&redirect_to=https://baileyos-app.vercel.app/suite', config), null);
@@ -212,9 +227,9 @@ test('the suite entrance does not render a connected control while config is abs
   const src = readFileSync(new URL('../../components/SuiteEntrance.tsx', import.meta.url), 'utf8');
   assert.match(src, /SuiteContinue/);
   assert.match(src, /<a href=\{phase.href\}/);
-  assert.match(src, /provider: SUITE_LINKEDIN_PROVIDER/);
-  assert.match(src, /scopes: SUITE_SCOPES/);
-  assert.match(readFileSync(new URL('./verify.ts', import.meta.url), 'utf8'), /openid profile email/);
+  assert.match(src, /provider,/);
+  assert.match(src, /SUITE_PROVIDER_SCOPES/);
+  assert.match(readFileSync(new URL('./providers.ts', import.meta.url), 'utf8'), /openid profile email/);
   assert.doesNotMatch(src, /custom:app-oidc/);
   assert.match(src, /signInWithOAuth\.bind\(client\.auth\)/);
   assert.match(src, /skipBrowserRedirect: true/);

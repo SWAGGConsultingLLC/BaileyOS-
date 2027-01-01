@@ -92,6 +92,9 @@ end $$;
 insert into public.verified_suite_subjects (subject_id, provider, provider_sub)
   values ('11111111-1111-4111-8111-111111111111', 'linkedin_oidc', 'linkedin-sub-1');
 
+insert into public.verified_suite_subjects (subject_id, provider, provider_sub)
+  values ('44444444-4444-4444-8444-444444444444', 'google', 'google-sub-1');
+
 do $$
 begin
   insert into public.verified_suite_subjects (subject_id, provider)

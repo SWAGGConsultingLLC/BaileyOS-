@@ -34,8 +34,8 @@ export const MOON_TODAY_LABEL = 'Today';
 export const MOON_DAY_OF = 'Day';
 export const MOON_OF_28 = 'of 28';
 
-export const MOON_SIGNIN_LEAD = 'Sign in with LinkedIn to keep your own days and earn the celebration badge.';
-export const MOON_SIGNIN_LINK = 'Sign in with LinkedIn';
+export const MOON_SIGNIN_LEAD = 'Sign in to keep your own days and earn the celebration badge.';
+export const MOON_SIGNIN_LINK = 'Sign in';
 export const MOON_PROGRESS_TITLE = 'Your days';
 export const MOON_PROGRESS_EMPTY = 'No days marked yet. Open today, then tap I showed up if you want to keep a quiet record.';
 export const MOON_SHOWED_UP = 'I showed up';

@@ -8,7 +8,7 @@ const SUBJECT = '11111111-1111-4111-8111-111111111111';
 
 test('question text is the approved wording', () => {
   assert.equal(QUESTION_TITLE, '360° Brewing | Question #001');
-  assert.equal(QUESTION_DESCRIPTION, 'One verified person, one vote. Results counted in the open. Sign in with LinkedIn and add your voice to Question #001.');
+  assert.equal(QUESTION_DESCRIPTION, 'One verified person, one vote. Results counted in the open. Sign in and add your voice to Question #001.');
   assert.ok(QUESTION_DESCRIPTION.length >= 100);
   assert.equal(MISSION_TITLE, '360° Brewing: Our Mission');
   assert.match(MISSION_BODY, /We're reconnecting people from LinkedIn/);
@@ -81,7 +81,7 @@ test('email and signed-out visitors are sent to LinkedIn before a vote', () => {
   const page = readFileSync(new URL('../../app/brew/q/001/vote/page.tsx', import.meta.url), 'utf8');
   const messageAt = page.indexOf('{LINKEDIN_VOTE}');
   const choicesAt = page.indexOf('VOTE_OPTIONS.map');
-  assert.match(page, /Voting needs a LinkedIn sign-in/);
+  assert.match(page, /Voting needs a sign-in/);
   assert.ok(messageAt > 0 && choicesAt > messageAt);
   assert.match(page, /needsLinkedIn \? \(/);
   assert.match(page, /QUESTION_VOTE_PATH/);

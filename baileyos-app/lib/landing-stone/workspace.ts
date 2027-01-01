@@ -238,7 +238,7 @@ export function workspaceCorridor(log: CorridorLog): { steps: CorridorStep[] } {
   return { steps };
 }
 
-/** LinkedIn sign-in alone never grants the panel. Email is not an input. */
+/** Sign-in alone never grants the panel. Email is not an input. */
 export function stewardPanelVisible(signedIn: boolean, steward: boolean): boolean {
   return signedIn === true && steward === true;
 }

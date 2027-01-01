@@ -38,6 +38,22 @@ test('a signed-in person without an approved seat is not seated', () => {
   assert.equal(held.seated, false);
 });
 
+test('a Google, X, LinkedIn, or Facebook member still needs Steward seat approval for the full suite', () => {
+  for (const provider of ['google', 'x', 'linkedin_oidc', 'facebook'] as const) {
+    const access = seatAccess({ ready: true, subject: SUBJECT, grant: null, seat: null });
+    assert.equal(access.seated, false, provider);
+    assert.equal(access.steward, false, provider);
+  }
+  const approved = seatAccess({
+    ready: true,
+    subject: SUBJECT,
+    grant: null,
+    seat: { subjectId: SUBJECT, status: 'approved', roomPath: '/landing-stone' },
+  });
+  assert.equal(approved.seated, true);
+  assert.equal(approved.steward, false);
+});
+
 test('an approved seat opens rooms and never grants Steward', () => {
   const access = seatAccess({
     ready: true,

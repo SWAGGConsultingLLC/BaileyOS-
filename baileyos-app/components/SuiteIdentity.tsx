@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 import { validateDisplayName } from '@/lib/account';
-import { linkedInPresentation, visibleIdentity, type ProfileVisibility } from '@/lib/identity';
+import { oauthPresentation, visibleIdentity, type ProfileVisibility } from '@/lib/identity';
+import { suiteMemberIdentity } from '@/lib/suite/verify';
 
 type Status = { recorded: boolean; steward: boolean };
 
@@ -35,8 +36,8 @@ export function SuiteIdentity({ onStatus }: { onStatus?: (status: Status | null)
       const user = userResult.data.user;
       if (!user || cancel) return;
       setUserId(user.id);
-      const identity = user.identities?.find(item => item.provider === 'linkedin_oidc');
-      const presentation = linkedInPresentation(identity?.identity_data);
+      const identity = suiteMemberIdentity(user);
+      const presentation = oauthPresentation(identity?.identity_data);
       setLinkedIn(presentation);
       const saved = await client.from('profiles').select('display_name, show_name, show_photo').eq('user_id', user.id).maybeSingle();
       if (cancel || saved.error || !saved.data) {

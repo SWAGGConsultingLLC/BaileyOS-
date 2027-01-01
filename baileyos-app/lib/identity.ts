@@ -6,27 +6,38 @@ export type ProfileVisibility = {
   showPhoto: boolean;
 };
 
-/** Name and picture from a LinkedIn identity. Ids, subjects, and email addresses are dropped. */
-export function linkedInPresentation(data: unknown): { name: string | null; picture: string | null } {
-  if (!data || typeof data !== 'object') return { name: null, picture: null };
-  const record = data as Record<string, unknown>;
-  const rawName = typeof record.name === 'string' ? record.name.trim() : '';
-  const name = rawName
+function cleanName(value: unknown): string | null {
+  const rawName = typeof value === 'string' ? value.trim() : '';
+  return rawName
     && rawName.length <= 80
     && !rawName.includes('@')
     && !UUID.test(rawName)
     ? rawName
     : null;
-  let picture: string | null = null;
-  if (typeof record.picture === 'string') {
-    try {
-      const url = new URL(record.picture.trim());
-      if (url.protocol === 'https:') picture = url.toString();
-    } catch {
-      picture = null;
-    }
+}
+
+function httpsPicture(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
   }
+}
+
+/** Name and picture from a Google, X, LinkedIn, or Facebook identity. Ids, subjects, and email addresses are dropped. */
+export function oauthPresentation(data: unknown): { name: string | null; picture: string | null } {
+  if (!data || typeof data !== 'object') return { name: null, picture: null };
+  const record = data as Record<string, unknown>;
+  const name = cleanName(record.name) || cleanName(record.full_name) || cleanName(record.user_name);
+  const picture = httpsPicture(record.picture) || httpsPicture(record.avatar_url) || httpsPicture(record.picture_url);
   return { name, picture };
+}
+
+/** Name and picture from a LinkedIn identity. Ids, subjects, and email addresses are dropped. */
+export function linkedInPresentation(data: unknown): { name: string | null; picture: string | null } {
+  return oauthPresentation(data);
 }
 
 /** What this person sees above the map. A missing profile uses the LinkedIn name and photo. */

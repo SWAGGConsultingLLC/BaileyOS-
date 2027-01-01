@@ -67,7 +67,7 @@ test('gated restored pages stay out of the sitemap and are disallowed in robots'
 test('the lock shell never includes the restored document body', () => {
   const lock = restoredLockDocument('/README.md', 'BaileyOS README');
   const content = restoredContentDocument('/README.md', 'BaileyOS README', sourceFor('/README.md'), 'markdown');
-  assert.match(lock, /Age Gate and LinkedIn sign-in/);
+  assert.match(lock, /Age Gate and sign-in/);
   assert.equal(lock.includes('operation Red Robin'), false);
   assert.match(content, /operation Red Robin/);
   assert.match(content, /noindex/);

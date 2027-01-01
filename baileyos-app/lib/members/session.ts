@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { SUITE_COOKIE } from '@/lib/gate/policy';
 import { fetchSuiteUser } from '@/lib/suite/hosted';
 import { acceptSuiteSession } from '@/lib/suite/accept';
-import { suiteConfig } from '@/lib/suite/verify';
+import { suiteConfig, suiteMemberIdentity } from '@/lib/suite/verify';
 import { linkedInMemberName } from './rules';
 
 export type SuiteMember = {
@@ -33,7 +33,7 @@ function markerOf(req: Request): string {
   }
 }
 
-/** Same LinkedIn suite check as the rest of the suite. Name comes from LinkedIn, not from the client. */
+/** Same suite check as the rest of the suite. Name comes from the signed-in provider, not from the client. */
 export async function readSuiteMember(req: Request): Promise<SuiteMember | null> {
   const token = bearerOf(req) || cookieToken();
   const config = suiteConfig();
@@ -41,7 +41,7 @@ export async function readSuiteMember(req: Request): Promise<SuiteMember | null>
   const decision = await acceptSuiteSession(token, config, markerOf(req));
   if (!decision.ok) return null;
   const user = await fetchSuiteUser(token, config);
-  const identity = user?.identities?.find(item => item.provider === 'linkedin_oidc');
+  const identity = suiteMemberIdentity(user);
   const identityData = identity?.identity_data ?? null;
   return {
     subject: decision.subject,

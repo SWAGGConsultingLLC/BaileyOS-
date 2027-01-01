@@ -6,7 +6,7 @@ export const MAP_RETURN = '/';
 export const MISSION_PATH = '/brew/mission';
 export const BREW_RETURN_KEY = 'baileyos_brew_return';
 export const QUESTION_TITLE = '360° Brewing | Question #001';
-export const QUESTION_DESCRIPTION = 'One verified person, one vote. Results counted in the open. Sign in with LinkedIn and add your voice to Question #001.';
+export const QUESTION_DESCRIPTION = 'One verified person, one vote. Results counted in the open. Sign in and add your voice to Question #001.';
 export const QUESTION_IMAGE = 'https://360degreebrewing.swaggconsulting.com/brew/question-001.png?v=2';
 export const BREWING_PLACE_LINE = 'This is your place in 360° Brewing. The mission is to show up and keep the record honest.';
 export const MISSION_TITLE = '360° Brewing: Our Mission';

@@ -377,7 +377,7 @@ export default function CockpitPage() {
             )
           ))}
         </div>
-        <p className="mt-2 text-lg">Voting uses the active question from 360° Brewing. LinkedIn sign-in is required to vote. Sign-in is required to look.</p>
+        <p className="mt-2 text-lg">Voting uses the active question from 360° Brewing. Sign-in is required to vote. Sign-in is required to look.</p>
         <ul className="mt-2 space-y-1 text-sm">
           {(ring?.feeds || []).map((feed) => (
             <li key={feed.id}>{feed.name}: {feed.detail}</li>

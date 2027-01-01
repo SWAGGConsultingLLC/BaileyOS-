@@ -5,11 +5,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccountPanel } from '@/components/AccountPanel';
 import { BrewLockup } from '@/components/BrewLockup';
 import { BrewLogo } from '@/components/BrewLogo';
-import { LinkedInButton } from '@/components/LinkedInButton';
+import { SuiteSignInButtons } from '@/components/SuiteSignInButtons';
 import { browserSupabase, suiteSupabase } from '@/lib/supabaseBrowser';
 import { decideSessionExposure } from '@/lib/account';
-import { linkedInProviderState, suiteConfig } from '@/lib/suite/verify';
-import { prepareSuiteHref } from '@/components/SuiteEntrance';
+import { suiteConfig } from '@/lib/suite/verify';
 import { exchangeTappedSuiteCode } from '@/lib/suite/flow';
 import { TuneStep } from '@/components/data-nest/TuneStep';
 import { NestApp } from '@/components/nest/NestApp';
@@ -64,8 +63,6 @@ const LAYERS = ['quakes', 'nws', 'roads', 'amber', 'silver', 'observation', 'eon
 export function DataNestApp() {
   const sb = useMemo(() => browserSupabase(), []);
   const [token, setToken] = useState<string | null>(null);
-  const [linkedInHref, setLinkedInHref] = useState<string | null>(null);
-  const [linkedInSoon, setLinkedInSoon] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [profile, setProfile] = useState<NestProfile | null>(null);
@@ -123,7 +120,7 @@ export function DataNestApp() {
         const query = params.toString();
         window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
         const session = exchanged.data.session;
-        const linked = session?.user?.identities?.some(item => item.provider === 'linkedin_oidc') === true;
+        const linked = session?.user?.identities?.some(item => item.provider === 'linkedin_oidc' || item.provider === 'google' || item.provider === 'x' || item.provider === 'twitter' || item.provider === 'facebook') === true;
         if (!stop && session?.access_token && linked) {
           setToken(session.access_token);
         }
@@ -137,22 +134,6 @@ export function DataNestApp() {
     const { data: sub } = sb.auth.onAuthStateChange((event, session) => apply(event, session));
     return () => { stop = true; sub.subscription.unsubscribe(); };
   }, [sb]);
-
-  useEffect(() => {
-    if (token) return;
-    const config = suiteConfig();
-    if (!config) { setLinkedInSoon(true); return; }
-    let cancel = false;
-    linkedInProviderState(config).then(async state => {
-      if (cancel) return;
-      if (state === 'soon') { setLinkedInSoon(true); return; }
-      const result = await prepareSuiteHref(window.location.origin + '/data-nest');
-      if (cancel) return;
-      if ('href' in result) setLinkedInHref(result.href);
-      else setLinkedInSoon(true);
-    }).catch(() => { if (!cancel) setLinkedInSoon(true); });
-    return () => { cancel = true; };
-  }, [token]);
 
   useEffect(() => {
     if (!token) {
@@ -416,13 +397,10 @@ export function DataNestApp() {
         <p className="mt-3 text-xl leading-8">Live weather, road and safety alerts for where you are.</p>
         <div className="mt-6">
           <BrewLockup line="Show up and keep the record honest.">
-            {linkedInHref ? (
-              <LinkedInButton href={linkedInHref} label="Check in with LinkedIn" />
-            ) : linkedInSoon ? (
-              <p className="text-base text-white" role="status">LinkedIn sign-in is not available right now. Use email instead.</p>
-            ) : (
-              <p className="text-base text-slate-200" role="status">Preparing LinkedIn sign-in…</p>
-            )}
+            <SuiteSignInButtons
+              redirectTo={typeof window === 'undefined' ? 'https://baileyos-app.vercel.app/data-nest' : window.location.origin + '/data-nest'}
+              kind="check-in"
+            />
           </BrewLockup>
         </div>
         <p className="mt-4 text-sm leading-6 text-slate-300">Your exact location stays on your phone. You can delete your history anytime.</p>

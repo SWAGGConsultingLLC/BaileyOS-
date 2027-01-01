@@ -1,8 +1,9 @@
-import { SUITE_LINKEDIN_PROVIDER, sessionIdOf, unverifiedClaims } from './verify';
+import { isSuiteMemberProvider, isSuiteOauthProvider } from './providers';
+import { sessionIdOf, unverifiedClaims } from './verify';
 
 export const SUITE_SIGNIN_COOKIE = 'baileyos_suite_signin';
 
-const MARKER = /^v1\.([0-9a-f-]{36})\.([0-9a-f-]{36})\.linkedin_oidc\.([0-9a-f]{64})$/i;
+const MARKER = /^v1\.([0-9a-f-]{36})\.([0-9a-f-]{36})\.(linkedin_oidc|google|x|facebook|twitter)\.([0-9a-f]{64})$/i;
 
 function secret(): string | null {
   const value = process.env.PLACEMENT_SECRET ?? '';
@@ -41,17 +42,27 @@ export function markerFromCookieHeader(header: string | null): string {
   return '';
 }
 
+function markerProvider(provider: string | null | undefined): string {
+  if (provider && (isSuiteOauthProvider(provider) || provider === 'twitter')) return provider;
+  return 'linkedin_oidc';
+}
+
 /** Server-signed marker for one Auth session. The browser cannot mint this value. */
-export async function signLinkedInMarker(token: string, subject: string): Promise<string | null> {
+export async function signSuiteMarker(token: string, subject: string, provider?: string | null): Promise<string | null> {
   const key = secret();
   const claims = unverifiedClaims(token);
   const sessionId = claims ? sessionIdOf(claims) : null;
   if (!key || !sessionId || !subject) return null;
-  const body = `v1.${sessionId}.${subject}.${SUITE_LINKEDIN_PROVIDER}`;
+  const body = `v1.${sessionId}.${subject}.${markerProvider(provider)}`;
   return `${body}.${await hmacHex(body, key)}`;
 }
 
-export async function linkedInMarkerMatches(token: string, marker: string | null | undefined): Promise<boolean> {
+/** Kept so older LinkedIn sessions still receive the same cookie shape. */
+export async function signLinkedInMarker(token: string, subject: string): Promise<string | null> {
+  return signSuiteMarker(token, subject, 'linkedin_oidc');
+}
+
+export async function suiteMarkerMatches(token: string, marker: string | null | undefined): Promise<boolean> {
   const key = secret();
   const claims = unverifiedClaims(token);
   const sessionId = claims ? sessionIdOf(claims) : null;
@@ -60,7 +71,12 @@ export async function linkedInMarkerMatches(token: string, marker: string | null
   const parsed = MARKER.exec(marker);
   if (!parsed) return false;
   if (parsed[1] !== sessionId || parsed[2] !== subject) return false;
-  const body = `v1.${sessionId}.${subject}.${SUITE_LINKEDIN_PROVIDER}`;
+  if (!isSuiteMemberProvider(parsed[3])) return false;
+  const body = `v1.${sessionId}.${subject}.${parsed[3]}`;
   const expected = await hmacHex(body, key);
-  return sameHex(expected, parsed[3].toLowerCase());
+  return sameHex(expected, parsed[4].toLowerCase());
+}
+
+export async function linkedInMarkerMatches(token: string, marker: string | null | undefined): Promise<boolean> {
+  return suiteMarkerMatches(token, marker);
 }

@@ -98,7 +98,7 @@ export default function SuiteReturn() {
           {status.steward ? 'Open the Steward Consensus Report' : 'Open 360° Brewing'}
         </a>
       )}
-      {!status && !failed && <p className="mt-3 text-sm text-gray-300">LinkedIn asks you to sign in to 360° Brewing. This page stays here and shows the result.</p>}
+      {!status && !failed && <p className="mt-3 text-sm text-gray-300">Google, X, LinkedIn, or Facebook asks you to sign in to 360° Brewing. This page stays here and shows the result.</p>}
       <a className="mt-6 inline-flex min-h-12 items-center font-semibold text-cyan-300 underline" href="/">Back to the map</a>
     </main>
   );

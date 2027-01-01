@@ -162,9 +162,9 @@ test('the canon sits beside the gate and is not one of the locked rooms', () => 
   }
   assert.match(signIn, /no sign-in/);
   assert.equal(LAUNCH_ROOMS.some(room => room.href === '/canon'), false);
-  assert.match(signIn, /Sign in with LinkedIn|Preparing LinkedIn sign-in/);
-  assert.match(readFileSync(new URL('components/gate/GateSignIn.tsx', app), 'utf8'), /label="Sign in with LinkedIn"/);
-  assert.match(readFileSync(new URL('components/gate/GateSignIn.tsx', app), 'utf8'), /LinkedInButton/);
+  assert.match(signIn, /Checking this browser|Preparing sign-in|Sign in with LinkedIn/);
+  assert.match(readFileSync(new URL('components/gate/GateSignIn.tsx', app), 'utf8'), /SuiteSignInButtons/);
+  assert.match(readFileSync(new URL('components/ProviderButton.tsx', app), 'utf8'), /Sign in with LinkedIn|providerButtonLabel|linkedin_oidc/);
 });
 
 test('the gate reuses the suite check and does not write an age row or grant steward', () => {
@@ -183,7 +183,7 @@ test('the gate reuses the suite check and does not write an age row or grant ste
   const src = files.map(file => readFileSync(new URL(file, app), 'utf8')).join('\n');
   assert.match(src, /acceptSuiteSession/);
   assert.match(readFileSync(new URL('lib/suite/accept.ts', app), 'utf8'), /fetchSuiteUser/);
-  assert.match(src, /prepareSuiteHref/);
+  assert.match(src, /SuiteSignInButtons|prepareSuiteHref/);
   assert.equal(src.includes('age_verifications'), false);
   assert.equal(src.includes('age_assertions'), false);
   assert.doesNotMatch(src, /completeSuiteLogin|rememberSuiteSubject|readStewardGrant|email ===/);
@@ -203,7 +203,7 @@ test('the signed-out gate shows the Steward authority card under the suite line'
   const banner = readFileSync(new URL('components/gate/MoonCycleBanner.tsx', app), 'utf8');
   const files = [page, signIn, layout, css, button, banner].join('\n');
   assert.match(page, /STEWARD AUTHORITY · SAMPLE · PENDING/);
-  assert.match(page, /<GateSignIn nextPath=\{next\} \/>/);
+  assert.match(page, /<GateSignIn nextPath=\{next\} providers=\{enabledAuthProviders\(\)\} \/>/);
   assert.match(page, /Skip to main content/);
   assert.match(page, /href="#main"/);
   assert.match(page, /href="\/signal-ark"/);
@@ -227,9 +227,8 @@ test('the signed-out gate shows the Steward authority card under the suite line'
   assert.match(page, /Nothing moves up a tier or goes public without the Steward&apos;s say\./);
   assert.match(page, /No automatic consensus\./);
   assert.match(page, /Humans hold judgment; the Steward decides\./);
-  assert.match(signIn, /Sign in with LinkedIn/);
-  assert.match(signIn, /LinkedInButton/);
-  assert.match(signIn, /prepareSuiteHref/);
+  assert.match(signIn, /SuiteSignInButtons/);
+  assert.match(signIn, /signinNote/);
   assert.match(layout, /next\/font\/google/);
   assert.match(layout, /Orbitron/);
   assert.match(layout, /Inter/);
@@ -397,8 +396,8 @@ test('the shared access page names the locked room and keeps the welcome lines',
   assert.equal(page.includes('Shared handover briefs between AI reviewers'), false);
   assert.match(page, /BaileyOS Ω gates are proprietary to SWAGG Consulting LLC/);
   assert.match(signIn, /360 Brewing/);
-  assert.match(signIn, /Google and X sign-in are not offered yet/);
-  assert.equal(signIn.includes('Sign in with Google'), false);
+  assert.match(signIn, /signinNote/);
+  assert.equal(signIn.includes('Google and X sign-in are not offered yet'), false);
   assert.match(ask, /Ask the Steward for a seat/);
   assert.match(ask, /Your request is with the Steward./);
   const banner = readFileSync(new URL('components/gate/MoonCycleBanner.tsx', app), 'utf8');
@@ -414,7 +413,7 @@ test('moon visitors see public calendar copy, and signed-in moon returns skip th
   assert.match(page, /moonReturnPath/);
   assert.match(page, /isMoonPath\(next\)/);
   assert.match(page, /The moon calendar is open to everyone\./);
-  assert.match(page, /Sign in with LinkedIn to mark the days you showed up\./);
+  assert.match(page, /Sign in to mark the days you showed up\./);
   assert.match(page, /is locked for now/);
   assert.match(page, /Nothing opens until the Steward says so\./);
   assert.match(page, /redirect\(moonNext \?\? next\)/);

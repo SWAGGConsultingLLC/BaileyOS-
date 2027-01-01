@@ -19,7 +19,7 @@ const oauth = {
   amr: [{ method: 'oauth', timestamp: 1_700_000_000 }],
 };
 
-test('Data Nest member check refuses a confirmed email and a Google or X session', () => {
+test('Data Nest member check refuses a confirmed email and accepts Google, X, LinkedIn, and Facebook', () => {
   const src = readFileSync(new URL('./member.ts', import.meta.url), 'utf8');
   assert.match(src, /acceptSuiteSession/);
   assert.doesNotMatch(src, /email_confirmed_at/);
@@ -40,18 +40,22 @@ test('Data Nest member check refuses a confirmed email and a Google or X session
       { provider: 'linkedin_oidc', identity_data: { sub: 'linkedin-sub-1' }, updated_at: '2023-11-01T00:00:00.000Z' },
       { provider: 'google', identity_data: { sub: 'google-sub-1' }, updated_at: '2023-11-14T22:13:20.000Z' },
     ],
-  }).ok, false);
+  }).ok, true);
   assert.equal(decideSuiteSubject(token(oauth), {
     id: SUBJECT,
     identities: [{ provider: 'linkedin_oidc', identity_data: { sub: 'linkedin-sub-1' } }],
   }).ok, true);
+  assert.equal(decideSuiteSubject(token(oauth), {
+    id: SUBJECT,
+    identities: [{ provider: 'facebook', identity_data: { sub: 'facebook-sub-1' } }],
+  }).ok, true);
 });
 
-test('the suite cookie route still uses the LinkedIn session check', () => {
+test('the suite cookie route still uses the server session check', () => {
   const route = readFileSync(new URL('../../app/api/gate/session/route.ts', import.meta.url), 'utf8');
   const session = readFileSync(new URL('../gate/session.ts', import.meta.url), 'utf8');
-  assert.match(route, /readSuiteSession/);
+  assert.match(route, /acceptSuiteSession/);
   assert.match(route, /baileyos_suite|SUITE_COOKIE/);
   assert.match(session, /acceptSuiteSession/);
-  assert.doesNotMatch(route, /email_confirmed_at|google|provider === 'x'/);
+  assert.doesNotMatch(route, /email_confirmed_at/);
 });

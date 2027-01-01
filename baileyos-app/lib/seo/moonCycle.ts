@@ -6,7 +6,7 @@ export const MOON_CYCLE_END_DATE = '2027-01-28';
 export const MOON_CYCLE_PROMO_END_DATE = '2026-12-31';
 
 export const MOON_CYCLE_HEADLINE =
-  'Free for everyone for one moon cycle: January 1 to 28, 2027. Sign in with LinkedIn to save your seat.';
+  'Free for everyone for one moon cycle: January 1 to 28, 2027. Sign in to save your seat.';
 export const MOON_CYCLE_DURING_HEADLINE =
   'Free now through Jan 28. BaileyOS is free for everyone, fully interactive, during this moon cycle.';
 export const MOON_CYCLE_PAID_NOTE = 'Paid seats come after the cycle.';

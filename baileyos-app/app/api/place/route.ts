@@ -82,13 +82,13 @@ async function profileFromSession(req: NextRequest): Promise<CheckInCard | null>
   if (!decision.ok) return null;
   const verified = await admin()
     .from('verified_suite_subjects')
-    .select('subject_id')
+    .select('subject_id, provider')
     .eq('subject_id', decision.subject)
-    .eq('provider', 'linkedin_oidc')
     .maybeSingle();
   if (verified.error || !verified.data) return null;
   const user = await fetchSuiteUser(token, config);
-  const identity = user?.identities?.find(item => item.provider === 'linkedin_oidc');
+  const identity = user?.identities?.find(item => item.provider === decision.provider || (decision.provider === 'x' && item.provider === 'twitter'))
+    ?? user?.identities?.find(item => item.provider === 'linkedin_oidc' || item.provider === 'google' || item.provider === 'facebook' || item.provider === 'x' || item.provider === 'twitter');
   return checkInCard(identity?.identity_data);
 }
 

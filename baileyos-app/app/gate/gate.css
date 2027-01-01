@@ -120,6 +120,16 @@
   color: var(--paper);
 }
 .gate-root .actions { display: flex; flex-wrap: wrap; gap: 14px; }
+.gate-root .gate-providers { display: grid; gap: 12px; width: min(100%, 22rem); }
+.gate-root a.btn-provider { width: 100%; }
+.gate-root a.btn-google { background: #fff; color: #1f1f1f; }
+.gate-root a.btn-x { background: #111; color: #fff; border-color: #fff; }
+.gate-root a.btn-linkedin_oidc { background: #0A66C2; color: #fff; }
+.gate-root a.btn-facebook { background: #1877F2; color: #fff; }
+.gate-root a.btn-google:hover { background: #f3f3f3; }
+.gate-root a.btn-x:hover { background: #000; }
+.gate-root a.btn-linkedin_oidc:hover { background: #0958a8; }
+.gate-root a.btn-facebook:hover { background: #166fe0; }
 .gate-root .btn {
   display: inline-flex;
   align-items: center;
