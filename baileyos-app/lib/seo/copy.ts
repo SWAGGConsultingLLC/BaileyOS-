@@ -32,6 +32,10 @@ export const BREW_MISSION_TITLE = '360° Brewing mission · BaileyOS';
 export const BREW_MISSION_DESCRIPTION =
   `The 360° Brewing mission from ${ORGANIZATION_NAME} in ${PUBLIC_PLACE}: show up, keep the record honest, and decide together.`;
 
+export const FISH_TITLE = 'Signal Fish · BaileyOS';
+export const FISH_DESCRIPTION =
+  `Signal Fish is a free BaileyOS memory game from ${ORGANIZATION_NAME} in ${PUBLIC_PLACE}. Watch the orbiting fish, then tap the colors back in order. No login needed.`;
+
 export const SIGNAL_ARK_TITLE = 'Signal Ark · BaileyOS';
 export const SIGNAL_ARK_DESCRIPTION =
   `Signal Ark is a free BaileyOS page from ${ORGANIZATION_NAME} in ${PUBLIC_PLACE}. Ask a question, see Canon passages, and read live earth signals. No login needed.`;

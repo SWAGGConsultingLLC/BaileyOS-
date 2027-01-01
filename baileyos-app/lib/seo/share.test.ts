@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { QUESTION_DESCRIPTION, QUESTION_IMAGE } from '../brew/question001.ts';
-import { AGE_GATE_DESCRIPTION, BREW_MISSION_DESCRIPTION, BREWING_DESCRIPTION, DATA_NEST_DESCRIPTION, DRONE_DESCRIPTION, HOME_DESCRIPTION, SUITE_DESCRIPTION } from './copy.ts';
+import { AGE_GATE_DESCRIPTION, BREW_MISSION_DESCRIPTION, BREWING_DESCRIPTION, DATA_NEST_DESCRIPTION, DRONE_DESCRIPTION, FISH_DESCRIPTION, HOME_DESCRIPTION, SUITE_DESCRIPTION } from './copy.ts';
 import { gatePageMetadata } from './metadata.ts';
 import { DEFAULT_SITE_URL } from './site.ts';
 import {
@@ -17,6 +17,7 @@ import {
   BREW_MISSION_OG_LINE,
   BREW_MISSION_OG_TITLE,
   DATA_NEST_IMAGE_PATH,
+  FISH_IMAGE_PATH,
   DRONE_IMAGE_PATH,
   DRONE_OG_HEADLINE,
   DRONE_OG_LINE,
@@ -28,6 +29,7 @@ import {
   brewMissionShareMetadata,
   brewingShareMetadata,
   dataNestShareMetadata,
+  fishShareMetadata,
   droneShareMetadata,
   homeShareMetadata,
   suiteShareMetadata,
@@ -62,6 +64,7 @@ test('each public share helper names its own image and keeps the Vercel canonica
     [brewingShareMetadata(), '/brewing', BREWING_IMAGE_PATH, BREWING_DESCRIPTION],
     [brewMissionShareMetadata(), '/brew/mission', BREW_MISSION_IMAGE_PATH, BREW_MISSION_DESCRIPTION],
     [dataNestShareMetadata(), '/data-nest', DATA_NEST_IMAGE_PATH, DATA_NEST_DESCRIPTION],
+    [fishShareMetadata(), '/fish', FISH_IMAGE_PATH, FISH_DESCRIPTION],
     [suiteShareMetadata(DEFAULT_SITE_URL), '/suite', SUITE_IMAGE_PATH, SUITE_DESCRIPTION],
   ] as const;
   for (const [meta, path, imagePath, description] of pages) {
@@ -127,6 +130,8 @@ test('share copy and image source stay free of forbidden words and em dashes', (
     readFileSync(new URL('../../app/drone/opengraph-image.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brewing/opengraph-image.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brew/mission/opengraph-image.tsx', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../app/fish/opengraph-image.tsx', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../app/fish/page.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brew/q/[id]/opengraph-image.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brew/q/[id]/twitter-image.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brew/q/[id]/page.tsx', import.meta.url), 'utf8'),
@@ -190,6 +195,7 @@ test('every public route metadata helper includes og title, description, and ima
     ['/brew/q/002/vote', questionShareMetadata({ id: '002', path: '/brew/q/002/vote', prompt: QUESTION_002_PROMPT })],
     ['/brew/q/002/verify', questionShareMetadata({ id: '002', path: '/brew/q/002/verify', prompt: QUESTION_002_PROMPT })],
     ['/data-nest', dataNestShareMetadata()],
+    ['/fish', fishShareMetadata()],
     ['/suite', suiteShareMetadata(DEFAULT_SITE_URL)],
   ] as const;
 

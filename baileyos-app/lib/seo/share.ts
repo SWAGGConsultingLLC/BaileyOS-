@@ -9,6 +9,8 @@ import {
   BREWING_TITLE,
   DATA_NEST_DESCRIPTION,
   DATA_NEST_TITLE,
+  FISH_DESCRIPTION,
+  FISH_TITLE,
   DRONE_DESCRIPTION,
   DRONE_TITLE,
   HOME_DESCRIPTION,
@@ -25,6 +27,7 @@ export const DRONE_IMAGE_PATH = '/drone/opengraph-image';
 export const BREWING_IMAGE_PATH = '/brewing/opengraph-image';
 export const BREW_MISSION_IMAGE_PATH = '/brew/mission/opengraph-image';
 export const DATA_NEST_IMAGE_PATH = '/data-nest/opengraph-image';
+export const FISH_IMAGE_PATH = '/fish/opengraph-image';
 export const SUITE_IMAGE_PATH = '/og/suite';
 
 export const HOME_OG_HEADLINE = 'Neighborhood map';
@@ -50,6 +53,10 @@ export const BREW_MISSION_OG_ALT = '360° Brewing mission share card';
 export const DATA_NEST_OG_HEADLINE = 'Data Nest';
 export const DATA_NEST_OG_LINE = 'Live weather, road and safety alerts';
 export const DATA_NEST_OG_ALT = 'Data Nest share card for BaileyOS in Grand Junction, CO';
+
+export const FISH_OG_HEADLINE = 'Signal Fish';
+export const FISH_OG_LINE = 'Watch the orbiting fish, then tap the colors back';
+export const FISH_OG_ALT = 'Signal Fish share card for BaileyOS in Grand Junction, CO';
 
 export const SUITE_OG_HEADLINE = 'Sign-in return';
 export const SUITE_OG_LINE = 'Finish LinkedIn sign-in and return to BaileyOS';
@@ -129,6 +136,16 @@ export function dataNestShareMetadata(): Metadata {
     path: '/data-nest',
     imagePath: DATA_NEST_IMAGE_PATH,
     imageAlt: DATA_NEST_OG_ALT,
+  });
+}
+
+export function fishShareMetadata(): Metadata {
+  return publicPageMetadata({
+    title: FISH_TITLE,
+    description: FISH_DESCRIPTION,
+    path: '/fish',
+    imagePath: FISH_IMAGE_PATH,
+    imageAlt: FISH_OG_ALT,
   });
 }
 

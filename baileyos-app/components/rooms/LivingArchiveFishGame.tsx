@@ -1,15 +1,28 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { FishSharePanel } from '@/components/rooms/FishSharePanel';
 import {
   EMPTY_FISH_PROGRESS,
   FISH_BADGES,
   FISH_COLORS,
+  FISH_DRAW_SCALE,
+  FISH_GLOW_SCALE,
+  FISH_HOW_TO_PLAY,
+  FISH_LOCAL_KEY,
+  FISH_SIGN_IN_NOTE,
   PRIZE_NOTE,
   badgesForRound,
+  fishHitRadius,
+  fishProgressSaveAllowed,
+  mergeFishProgress,
   nextSequenceStep,
+  orbitSpeed,
   pointsForRound,
+  readLocalFishProgress,
+  tapCounterLabel,
   visualUnlocks,
+  writeLocalFishProgress,
   type FishProgress,
 } from '@/lib/rooms/fishGame';
 
@@ -35,7 +48,14 @@ function makeFish(): Fish[] {
   ];
 }
 
-export function LivingArchiveFishGame() {
+function colorName(id: number): string {
+  if (id === 0) return 'Blue';
+  if (id === 1) return 'Gold';
+  if (id === 2) return 'Purple';
+  return 'Green';
+}
+
+export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: string }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fishRef = useRef<Fish[]>(makeFish());
   const playRef = useRef({
@@ -47,21 +67,44 @@ export function LivingArchiveFishGame() {
   });
   const [progress, setProgress] = useState<FishProgress>(EMPTY_FISH_PROGRESS);
   const progressRef = useRef<FishProgress>(EMPTY_FISH_PROGRESS);
+  const signedInRef = useRef(false);
+  const [signedIn, setSignedIn] = useState(false);
   const [round, setRound] = useState(0);
-  const [status, setStatus] = useState('Watch the fish, then repeat the growing sequence.');
+  const [tapCount, setTapCount] = useState(0);
+  const [sequenceLength, setSequenceLength] = useState(0);
+  const [accepting, setAccepting] = useState(false);
+  const [status, setStatus] = useState('Tap Start, watch the fish, then repeat the growing sequence.');
   const [busy, setBusy] = useState(false);
+
+  function remember(next: FishProgress) {
+    progressRef.current = next;
+    setProgress(next);
+    playRef.current.badges = next.badges;
+    try {
+      localStorage.setItem(FISH_LOCAL_KEY, writeLocalFishProgress(next));
+    } catch {
+      /* local best is optional */
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
+    let local = EMPTY_FISH_PROGRESS;
+    try {
+      local = readLocalFishProgress(localStorage.getItem(FISH_LOCAL_KEY));
+    } catch {
+      local = EMPTY_FISH_PROGRESS;
+    }
+    remember(local);
+
     fetch('/api/living-archive/progress', { cache: 'no-store', credentials: 'include' })
       .then(async res => {
         if (!res.ok) return;
         const body = await res.json() as FishProgress;
-        if (!cancelled && body && typeof body.score === 'number') {
-          progressRef.current = body;
-          setProgress(body);
-          playRef.current.badges = body.badges || [];
-        }
+        if (cancelled || !body || typeof body.score !== 'number') return;
+        signedInRef.current = true;
+        setSignedIn(true);
+        remember(mergeFishProgress(progressRef.current, body));
       })
       .catch(() => undefined);
     return () => { cancelled = true; };
@@ -76,7 +119,6 @@ export function LivingArchiveFishGame() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    let frame = 0;
     let gearAngle = 0;
     let raf = 0;
 
@@ -89,23 +131,23 @@ export function LivingArchiveFishGame() {
     window.addEventListener('resize', resize);
 
     const drawFish = (col: readonly [number, number, number], size: number, hooked: boolean, glowing: boolean) => {
-      const boost = glowing ? 2 : 0;
+      const boost = glowing ? 3 : 0;
       ctx.lineJoin = 'round';
-      for (let g = 2; g >= 0; g -= 1) {
-        ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${(14 + g * 24 + boost * 20) / 255})`;
-        ctx.lineWidth = 1 + g * 1.4 + boost;
+      for (let g = 3; g >= 0; g -= 1) {
+        ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${(18 + g * 28 + boost * 22) / 255})`;
+        ctx.lineWidth = 1.4 + g * 1.6 + boost;
         fishShape(size);
       }
-      ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${glowing ? 1 : 0.75})`;
-      ctx.lineWidth = 1.5 + boost * 0.5;
+      ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${glowing ? 1 : 0.85})`;
+      ctx.lineWidth = 2 + boost * 0.6;
       fishShape(size);
-      ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},0.9)`;
+      ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},0.95)`;
       ctx.beginPath();
-      ctx.arc(size * 0.3, -size * 0.08, glowing ? 2.4 : 1.6, 0, Math.PI * 2);
+      ctx.arc(size * 0.3, -size * 0.08, glowing ? 3.4 : 2.2, 0, Math.PI * 2);
       ctx.fill();
       if (hooked) {
         ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},0.6)`;
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(size * 0.1, -size * 0.15);
         ctx.lineTo(size * 0.22, -size * 0.32);
@@ -149,10 +191,10 @@ export function LivingArchiveFishGame() {
     };
 
     const tick = () => {
-      frame += 1;
       const W = canvas.width;
       const R = W * 0.34;
       const unlocks = visualUnlocks(playRef.current.badges);
+      const speed = orbitSpeed(playRef.current.accepting);
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
       ctx.fillRect(0, 0, W, W);
       ctx.save();
@@ -179,7 +221,7 @@ export function LivingArchiveFishGame() {
 
       for (const fish of fishRef.current) {
         if (fish.id === 2 && !unlocks.purpleFish) continue;
-        fish.orbitAngle += 0.013 * fish.dir;
+        fish.orbitAngle += speed * fish.dir;
         const fx = Math.cos(fish.orbitAngle) * R;
         const fy = Math.sin(fish.orbitAngle) * R;
         fish.trail.push({ x: fx, y: fy });
@@ -196,12 +238,16 @@ export function LivingArchiveFishGame() {
         ctx.save();
         ctx.translate(fx, fy);
         ctx.rotate(fish.orbitAngle + (fish.dir > 0 ? 0 : Math.PI));
-        drawFish(fish.color, W * 0.055, fish.hooked, fish.glowing);
-        if (fish.glowing) {
-          ctx.fillStyle = `rgba(${fish.color[0]},${fish.color[1]},${fish.color[2]},0.85)`;
-          ctx.font = `${Math.round(W * 0.02)}px "Space Mono", monospace`;
-          ctx.fillText(fish.label, 0, -W * 0.075);
-        }
+        const size = W * (fish.glowing ? FISH_GLOW_SCALE : FISH_DRAW_SCALE);
+        drawFish(fish.color, size, fish.hooked, fish.glowing);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.fillStyle = `rgba(${fish.color[0]},${fish.color[1]},${fish.color[2]},${fish.glowing ? 1 : 0.9})`;
+        ctx.font = `700 ${Math.round(W * (fish.glowing ? 0.038 : 0.03))}px "Space Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(colorName(fish.id), 0, -W * (fish.glowing ? 0.11 : 0.09));
         ctx.restore();
         fish.px = fx;
         fish.py = fy;
@@ -217,6 +263,8 @@ export function LivingArchiveFishGame() {
   }, []);
 
   async function saveProgress(next: FishProgress) {
+    remember(next);
+    if (!fishProgressSaveAllowed(signedInRef.current)) return;
     try {
       const res = await fetch('/api/living-archive/progress', {
         method: 'POST',
@@ -231,12 +279,10 @@ export function LivingArchiveFishGame() {
       if (!res.ok) return;
       const body = await res.json() as FishProgress;
       if (body && typeof body.score === 'number') {
-        progressRef.current = body;
-        setProgress(body);
+        remember(mergeFishProgress(next, body));
       }
     } catch {
-      progressRef.current = next;
-      setProgress(next);
+      remember(next);
     }
   }
 
@@ -250,7 +296,10 @@ export function LivingArchiveFishGame() {
   async function playSequence(sequence: number[]) {
     playRef.current.showing = true;
     playRef.current.accepting = false;
-    setStatus('Watch the sequence.');
+    setAccepting(false);
+    setTapCount(0);
+    setSequenceLength(sequence.length);
+    setStatus('Watch the fish light up in order.');
     for (const id of sequence) {
       flash(id);
       await new Promise(resolve => window.setTimeout(resolve, 620));
@@ -258,7 +307,9 @@ export function LivingArchiveFishGame() {
     playRef.current.showing = false;
     playRef.current.accepting = true;
     playRef.current.input = [];
-    setStatus('Your turn. Repeat the sequence.');
+    setAccepting(true);
+    setTapCount(0);
+    setStatus('Your turn. Tap the fish in the same order.');
   }
 
   async function startGame() {
@@ -276,16 +327,19 @@ export function LivingArchiveFishGame() {
     flash(id);
     const nextInput = [...playRef.current.input, id];
     playRef.current.input = nextInput;
+    setTapCount(nextInput.length);
     const expected = playRef.current.sequence;
     const index = nextInput.length - 1;
     if (nextInput[index] !== expected[index]) {
       playRef.current.accepting = false;
+      setAccepting(false);
       setStatus('Sequence broken. Start again to keep your best round.');
       setRound(0);
       return;
     }
     if (nextInput.length !== expected.length) return;
     playRef.current.accepting = false;
+    setAccepting(false);
     const cleared = expected.length;
     const gained = pointsForRound(cleared);
     const current = progressRef.current;
@@ -297,9 +351,7 @@ export function LivingArchiveFishGame() {
       badges,
       updatedAt: new Date().toISOString(),
     };
-    progressRef.current = nextProgress;
-    setProgress(nextProgress);
-    playRef.current.badges = badges;
+    remember(nextProgress);
     setStatus(`Round ${cleared} clear. ${gained} points.`);
     await saveProgress(nextProgress);
     const grown = nextSequenceStep(expected, badges);
@@ -310,13 +362,15 @@ export function LivingArchiveFishGame() {
     setBusy(false);
   }
 
-  function onCanvasClick(event: React.MouseEvent<HTMLCanvasElement>) {
+  function hitFish(clientX: number, clientY: number) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left - canvas.width / 2;
-    const y = event.clientY - rect.top - canvas.height / 2;
-    const hit = canvas.width * 0.08;
+    const scaleX = canvas.width / Math.max(rect.width, 1);
+    const scaleY = canvas.height / Math.max(rect.height, 1);
+    const x = (clientX - rect.left) * scaleX - canvas.width / 2;
+    const y = (clientY - rect.top) * scaleY - canvas.height / 2;
+    const hit = fishHitRadius(canvas.width, rect.width);
     for (const fish of fishRef.current) {
       if (fish.id === 2 && !visualUnlocks(progress.badges).purpleFish) continue;
       const dx = x - fish.px;
@@ -328,23 +382,55 @@ export function LivingArchiveFishGame() {
     }
   }
 
+  const counter = tapCounterLabel({ accepting, tapped: tapCount, length: sequenceLength });
+  const shareRound = Math.max(progress.bestRound, round);
+
   return (
     <section className="mt-8" aria-labelledby="fish-game-title">
-      <h2 id="fish-game-title" className="text-xl font-semibold text-white">Living Archive fish game</h2>
-      <p className="mt-2 text-lg text-gray-200">
-        Four fish orbit a gold gear. Repeat the growing color sequence. Original sync order is blue, gold, then green.
-      </p>
-      <p className="mt-2 text-sm text-[#C9943A]">{PRIZE_NOTE}</p>
+      <h2 id="fish-game-title" className="text-xl font-semibold text-white">Signal Fish game</h2>
+      <div className="mt-4 rounded-2xl border border-[#C9943A]/50 bg-[#120e08] px-4 py-3">
+        <h3 className="text-lg font-semibold text-white">How to play</h3>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-base text-gray-200">
+          {FISH_HOW_TO_PLAY.map(step => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </div>
+      <p className="mt-3 text-sm text-[#C9943A]">{PRIZE_NOTE}</p>
+      {!signedIn ? (
+        <p className="mt-2 text-sm text-gray-300">
+          {FISH_SIGN_IN_NOTE}{' '}
+          <a className="font-semibold text-[#f2e2c4] underline" href={`/gate?next=${encodeURIComponent(signInNext)}`}>Sign in with LinkedIn</a>
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-gray-300">Signed in. Your best round saves to your BaileyOS account.</p>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="inline-flex min-h-12 items-center rounded border border-[#C9943A] px-4 font-semibold text-[#C9943A]"
+          onClick={() => void startGame()}
+        >
+          {round ? 'Restart' : 'Start'}
+        </button>
+        {counter ? (
+          <p className="font-mono text-lg text-white" role="status">{counter}</p>
+        ) : null}
+      </div>
       <div className="mt-4 overflow-hidden rounded-2xl border border-[#C9943A]/40 bg-black">
         <canvas
           ref={canvasRef}
-          className="mx-auto block max-w-full cursor-pointer"
-          onClick={onCanvasClick}
-          aria-label="Orbiting fish around a gold gear"
+          className="mx-auto block max-w-full cursor-pointer touch-manipulation"
+          onPointerDown={event => {
+            event.preventDefault();
+            hitFish(event.clientX, event.clientY);
+          }}
+          aria-label="Orbiting fish around a gold gear. Each fish shows its color name."
         />
       </div>
       <p className="mt-3 font-mono text-sm text-[#f2e2c4]" role="status">{status}</p>
       <p className="mt-2 text-lg text-white">Score {progress.score} · Best round {progress.bestRound}{round ? ` · Current round ${round}` : ''}</p>
+      <FishSharePanel round={shareRound} />
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {FISH_BADGES.map(badge => (
           <li key={badge.id} className="rounded-xl border border-[#C9943A]/40 px-3 py-2 text-sm text-gray-200">
@@ -354,13 +440,6 @@ export function LivingArchiveFishGame() {
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        className="mt-4 inline-flex min-h-12 items-center rounded border border-[#C9943A] px-4 font-semibold text-[#C9943A]"
-        onClick={() => void startGame()}
-      >
-        {round ? 'Restart sequence' : 'Start game'}
-      </button>
     </section>
   );
 }
