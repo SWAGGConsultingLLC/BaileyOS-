@@ -508,17 +508,17 @@ a.home:hover{background:rgba(0,245,255,.12);}
         <div class="agent-card">
           <span class="agent-icon" aria-hidden="true">🔒</span>
           <div class="agent-info"><h4>opened</h4></div>
-          <a class="api-set-btn" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Sign in to view</a>
+          <a class="api-set-btn" href="/gate?next=/signal-ark">Sign in to view</a>
         </div>
         <div class="agent-card">
           <span class="agent-icon" aria-hidden="true">🔒</span>
           <div class="agent-info"><h4>canon</h4></div>
-          <a class="api-set-btn" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Sign in to view</a>
+          <a class="api-set-btn" href="/gate?next=/signal-ark">Sign in to view</a>
         </div>
         <div class="agent-card">
           <span class="agent-icon" aria-hidden="true">🔒</span>
           <div class="agent-info"><h4>tied</h4></div>
-          <a class="api-set-btn" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Sign in to view</a>
+          <a class="api-set-btn" href="/gate?next=/signal-ark">Sign in to view</a>
         </div>
       </section>
     </div>
@@ -531,7 +531,7 @@ a.home:hover{background:rgba(0,245,255,.12);}
       <div class="profile-panel open auth-panel" id="auth-panel">
         <div class="modal-title" id="auth-title">◈ STEWARD SIGN-IN</div>
         <form id="auth-form" autocomplete="off">
-          <a class="form-submit" id="auth-linkedin" href="https://baileyos-app.vercel.app/gate?next=/signal-ark">Continue with LinkedIn</a>
+          <a class="form-submit" id="auth-linkedin" href="/gate?next=/signal-ark">Continue with LinkedIn</a>
         </form>
         <div class="auth-msg" id="auth-msg" role="status" aria-live="polite">Beneficiary records are private. Sign in as an owner or steward to view them.</div>
       </div>
@@ -1153,7 +1153,7 @@ document.getElementById('bible-search').addEventListener('keydown', e => { if(e.
 // BENEFICIARIES
 // ═══════════════════════════════════════════════════════
 // The suite gate is the only sign-in. This page does not collect a password or grant a role.
-const GATE_STEWARD='https://baileyos-app.vercel.app/gate?next=/signal-ark/steward';
+const GATE_STEWARD='/gate?next=/signal-ark/steward';
 const DASH_API='/api/signal-ark/dashboard';
 const BENE_TABLE='ark_beneficiaries';
 const VALID_STATES=['blue','teal','purple','green'];
