@@ -18,11 +18,13 @@ export function FishSharePanel({
   bestRound,
   score,
   badges,
+  member = false,
   panelId = 'fish-share',
 }: {
   bestRound: number;
   score: number;
   badges: readonly string[];
+  member?: boolean;
   panelId?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -39,7 +41,7 @@ export function FishSharePanel({
   }, []);
 
   const url = fishShareUrl(origin);
-  const message = buildFishShareMessage({ bestRound, score, badges, url, edited });
+  const message = buildFishShareMessage({ bestRound, score, badges, member, url, edited });
   const targets = useMemo(() => fishShareTargets(url, FISH_SHARE_TITLE, message), [url, message]);
   const native = shouldUseNativeFishShare({ phone, canShare });
 
@@ -98,7 +100,9 @@ export function FishSharePanel({
         >
           <h3 id={`${panelId}-title`} className="text-lg font-semibold text-white">Share Signal Fish</h3>
           <p className="mt-2 text-sm text-gray-300">
-            The default text names your best round, score, and latest badge. Links sit at the bottom. Your name is included only if you type it.
+            {member
+              ? 'The default text names your verified round, score, and latest badge. Links sit at the bottom. Your name is included only if you type it.'
+              : 'The default text names the round from this game. Links sit at the bottom. Your name is included only if you type it.'}
           </p>
           <label className="mt-3 block text-sm text-[#f2e2c4]" htmlFor={`${panelId}-preview`}>
             {FISH_SHARE_PREVIEW_LABEL}
@@ -106,7 +110,7 @@ export function FishSharePanel({
           <textarea
             id={`${panelId}-preview`}
             className="mt-2 min-h-52 w-full rounded border border-[#C9943A]/40 bg-black px-3 py-2 text-sm text-[#f2e2c4]"
-            value={edited ?? defaultFishShareText({ bestRound, score, badges }, url)}
+            value={edited ?? defaultFishShareText({ bestRound, score, badges, member }, url)}
             onChange={event => setEdited(event.target.value)}
           />
           <p className="mt-2 text-sm text-gray-300">

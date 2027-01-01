@@ -1,6 +1,6 @@
 /** Public Signal Fish share helpers. No identity in the default text or URL. */
 
-import { FISH_BADGES } from './fishGame';
+import { FISH_CANDIDATE_BADGES, FISH_INTELLIGENCE_BADGES, FISH_PROGRESS_BADGES } from './fishGame';
 import { BAILEYOS_HOME_SHARE_LINE, BAILEYOS_HOME_URL } from '../seo/copy';
 import { absoluteUrl, siteUrl } from '../seo/site';
 import { FISH_PUBLIC_PATH } from './fishGame';
@@ -15,14 +15,22 @@ export type FishShareResult = {
   bestRound: number;
   score: number;
   badges?: readonly string[];
+  member?: boolean;
 };
+
+const FISH_SHARE_BADGES = [
+  ...FISH_PROGRESS_BADGES,
+  ...FISH_INTELLIGENCE_BADGES,
+  ...FISH_CANDIDATE_BADGES,
+] as const;
 
 export function fishShareUrl(origin = siteUrl()): string {
   return absoluteUrl(FISH_PUBLIC_PATH, origin);
 }
 
-export function latestFishBadgeTitle(badges: readonly string[] | undefined, bestRound: number): string | null {
-  const earned = FISH_BADGES.filter(badge => bestRound >= badge.round || (badges ?? []).includes(badge.id));
+export function latestFishBadgeTitle(badges: readonly string[] | undefined): string | null {
+  const held = new Set(badges ?? []);
+  const earned = FISH_SHARE_BADGES.filter(badge => held.has(badge.id));
   return earned.length ? earned[earned.length - 1].title : null;
 }
 
@@ -30,15 +38,16 @@ export function defaultFishShareText(result: FishShareResult | number, url = fis
   const bestRound = typeof result === 'number' ? result : result.bestRound;
   const score = typeof result === 'number' ? 0 : result.score;
   const badges = typeof result === 'number' ? [] : result.badges;
+  const member = typeof result === 'number' ? false : result.member === true;
   const safeRound = Number.isInteger(bestRound) && bestRound > 0 ? bestRound : 0;
   const safeScore = Number.isInteger(score) && score > 0 ? score : 0;
-  const badge = latestFishBadgeTitle(badges, safeRound);
+  const badge = member ? latestFishBadgeTitle(badges) : null;
   const lines: string[] = [];
   if (safeRound < 1) {
     lines.push('Play the Signal Fish game on BaileyOS. Free, no login.');
   } else {
     lines.push(`I reached round ${safeRound} in the Signal Fish game on BaileyOS.`);
-    lines.push(`Score ${safeScore}.`);
+    if (member && safeScore > 0) lines.push(`Score ${safeScore}.`);
     if (badge) lines.push(`Badge: ${badge}.`);
     lines.push('Free, no login.');
   }
@@ -50,6 +59,7 @@ export function buildFishShareMessage(input: {
   bestRound: number;
   score?: number;
   badges?: readonly string[];
+  member?: boolean;
   url?: string;
   edited?: string | null;
 }): string {
@@ -58,6 +68,7 @@ export function buildFishShareMessage(input: {
     bestRound: input.bestRound,
     score: input.score ?? 0,
     badges: input.badges,
+    member: input.member === true,
   }, input.url ?? fishShareUrl());
 }
 
