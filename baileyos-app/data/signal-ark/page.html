@@ -291,6 +291,14 @@ body{background:var(--dark);font-family:'Rajdhani',sans-serif;color:var(--cyan);
 .oracle-sources .sr-ref{margin-bottom:4px;}
 .oracle-source{margin:8px 0 0;}
 .oracle-source .sr-text{color:rgba(0,245,255,.78);}
+.oracle-web{margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,245,255,.16);}
+.oracle-web-btn{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;background:transparent;border:1px solid rgba(0,245,255,.4);color:#00f5ff;padding:7px 8px;cursor:pointer;min-height:44px;}
+.oracle-web-btn:hover{background:rgba(0,245,255,.12);}
+.oracle-web-note{font-family:'Share Tech Mono',monospace;font-size:10px;line-height:1.45;color:rgba(0,245,255,.65);margin-top:6px;}
+.oracle-web-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.oracle-web-links[hidden]{display:none !important;}
+.oracle-web-links a{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;background:transparent;border:1px solid rgba(0,245,255,.4);color:#00f5ff;padding:7px 8px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;}
+.oracle-web-links a:hover{background:rgba(0,245,255,.12);}
 .chat-input-area{padding:12px;border-top:1px solid rgba(0,245,255,.15);display:flex;gap:8px;align-items:flex-end;}
 .chat-input{flex:1;resize:none;background:rgba(0,20,40,.8);border:1px solid rgba(0,245,255,.3);color:var(--cyan);font-family:'Rajdhani',sans-serif;font-size:13px;padding:9px 12px;outline:none;min-height:40px;max-height:100px;transition:border-color .2s;}
 .chat-input:focus{border-color:var(--cyan);box-shadow:var(--glow-cyan);}
@@ -1845,7 +1853,7 @@ async function sendMessage(){
       ? (grounded && grounded.note ? grounded.note : '')
       : (typeof rawReply==='object' && rawReply && rawReply.note ? rawReply.note : '');
     chatHistory.push({role:'assistant', content:reply});
-    addChatMsg('assistant', reply, ORACLE_LABELS[agent], { passages: passages, note: note });
+    addChatMsg('assistant', reply, ORACLE_LABELS[agent], { passages: passages, note: note, query: msg });
     rememberOraclePassages(msg, passages);
     const notice=document.getElementById('key-notice');
     notice.classList.remove('is-error');
@@ -1872,6 +1880,41 @@ function showOracleError(text){
   notice.classList.add('is-error');
 }
 
+const ORACLE_WEB_QUERY_LIMIT=200;
+
+function clipOracleWebQuery(query){
+  const clean=String(query==null?'':query).replace(/\s+/g,' ').trim();
+  if(!clean) return '';
+  if(clean.length<=ORACLE_WEB_QUERY_LIMIT) return clean;
+  const cut=clean.slice(0,ORACLE_WEB_QUERY_LIMIT);
+  const last=cut.lastIndexOf(' ');
+  return (last>40?cut.slice(0,last):cut).trim();
+}
+
+function oracleWebSearchHtml(query){
+  const clipped=clipOracleWebQuery(query);
+  if(!clipped) return '';
+  const encoded=encodeURIComponent(clipped);
+  const duck='https://duckduckgo.com/?q='+encoded;
+  const google='https://www.google.com/search?q='+encoded;
+  return '<div class="oracle-web">'
+    +'<button type="button" class="oracle-web-btn" aria-expanded="false" onclick="toggleOracleWebSearch(this)">Search the web</button>'
+    +'<div class="oracle-web-note">Web results are from outside the 81 Canon. Check them against the passages above.</div>'
+    +'<div class="oracle-web-links" hidden>'
+    +'<a href="'+escHtml(duck)+'" target="_blank" rel="noopener noreferrer">DuckDuckGo</a>'
+    +'<a href="'+escHtml(google)+'" target="_blank" rel="noopener noreferrer">Google</a>'
+    +'</div></div>';
+}
+
+function toggleOracleWebSearch(btn){
+  const row=btn&&btn.parentNode?btn.parentNode.querySelector('.oracle-web-links'):null;
+  if(!row) return;
+  const open=row.hasAttribute('hidden');
+  if(open) row.removeAttribute('hidden');
+  else row.setAttribute('hidden','');
+  btn.setAttribute('aria-expanded', open?'true':'false');
+}
+
 function addChatMsg(role,text,agentLabel,sources){
   const c=document.getElementById('chat-messages');
   const div=document.createElement('div');
@@ -1891,6 +1934,7 @@ function addChatMsg(role,text,agentLabel,sources){
       }).join('');
     }
     html+='</div>';
+    html+=oracleWebSearchHtml(sources.query);
   }
   div.innerHTML=html;
   c.appendChild(div);
@@ -1913,7 +1957,9 @@ function initOracles(){
     geminiReplyText:geminiReplyText,
     chatCompletionText:chatCompletionText,
     classifyOracleFailure:classifyOracleFailure,
-    buildSystemPrompt:buildSystemPrompt
+    buildSystemPrompt:buildSystemPrompt,
+    clipOracleWebQuery:clipOracleWebQuery,
+    oracleWebSearchHtml:oracleWebSearchHtml
   };
 }
 
