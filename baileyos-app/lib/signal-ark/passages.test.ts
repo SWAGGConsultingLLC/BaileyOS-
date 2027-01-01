@@ -164,6 +164,7 @@ test('Signal Ark page shows the sources list and still keeps share search', () =
   assert.match(html, /\/api\/signal-ark\/passages/);
   assert.match(html, /ARK_LAST_CANON_SEARCH/);
   assert.match(html, /Share my search too|rememberOraclePassages/);
+  assert.match(html, /Search the web/);
   assert.equal(html.includes('web_search'), false);
   assert.equal(/\bproof\b/.test(html), false);
 });
