@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { OASIS_COOKIE, SUITE_COOKIE } from '@/lib/gate/policy';
+import { SUITE_COOKIE } from '@/lib/gate/policy';
 import { readSuiteSession } from '@/lib/gate/session';
 import {
   EMPTY_FISH_PROGRESS,
@@ -18,10 +18,9 @@ const PRIVATE = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 async function memberOf() {
   const token = cookies().get(SUITE_COOKIE)?.value ?? '';
   const marker = cookies().get('baileyos_suite_signin')?.value ?? '';
-  const oasis = cookies().get(OASIS_COOKIE)?.value ?? '';
   if (!token) return null;
   const session = await readSuiteSession(token, marker);
-  if (!session || oasis !== session.subject) return null;
+  if (!session) return null;
   return session;
 }
 

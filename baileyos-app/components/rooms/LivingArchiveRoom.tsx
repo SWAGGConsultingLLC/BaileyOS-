@@ -24,7 +24,7 @@ export function LivingArchiveRoom() {
       <p className="mt-3 text-sm text-gray-300">{ARCHIVE_DOCTRINE}</p>
       <p className="mt-3 text-sm text-[#C9943A]">{PRIZE_NOTE}</p>
 
-      <LivingArchiveFishGame />
+      <LivingArchiveFishGame signInNext="/living-archive" />
 
       <section className={`mt-8 ${CARD}`} aria-labelledby="retention-cycle">
         <h2 id="retention-cycle" className="text-xl font-semibold text-white">28-day lunar retention cycle</h2>

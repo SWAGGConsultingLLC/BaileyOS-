@@ -40,6 +40,24 @@ export const EMPTY_FISH_PROGRESS: FishProgress = {
 
 export const PRIZE_NOTE = 'Real prizes may come later.';
 
+/** Server and client sanity caps. A Simon round past 200 is not a real session. */
+export const FISH_SCORE_MAX = 1_000_000;
+export const FISH_ROUND_MAX = 200;
+export const FISH_LOCAL_KEY = 'baileyos_fish_best';
+export const FISH_SIGN_IN_NOTE = 'Sign in with LinkedIn to save your progress. Optional.';
+export const FISH_PUBLIC_PATH = '/fish';
+export const FISH_HIT_MIN_CSS_PX = 28;
+export const FISH_DRAW_SCALE = 0.12;
+export const FISH_GLOW_SCALE = 0.17;
+export const FISH_ORBIT_SPEED = 0.013;
+export const FISH_ORBIT_SPEED_TURN = 0.01;
+
+export const FISH_HOW_TO_PLAY = [
+  'Tap Start.',
+  'Watch the fish light up in order.',
+  'Tap them back in the same order. Each round adds one.',
+] as const;
+
 const BADGE_IDS = new Set<string>(FISH_BADGES.map(badge => badge.id));
 
 export function isFishBadgeId(value: unknown): value is FishBadgeId {
@@ -83,8 +101,10 @@ export function cleanFishProgress(input: {
 }): FishProgress | null {
   const score = typeof input.score === 'number' ? input.score : Number(input.score);
   const bestRound = typeof input.bestRound === 'number' ? input.bestRound : Number(input.bestRound);
-  if (!Number.isInteger(score) || score < 0 || score > 1_000_000) return null;
-  if (!Number.isInteger(bestRound) || bestRound < 0 || bestRound > 10_000) return null;
+  if (!Number.isInteger(score) || score < 0 || score > FISH_SCORE_MAX) return null;
+  if (!Number.isInteger(bestRound) || bestRound < 0 || bestRound > FISH_ROUND_MAX) return null;
+  if (bestRound === 0 && score !== 0) return null;
+  if (bestRound > 0 && score < pointsForRound(bestRound)) return null;
   const badges = Array.isArray(input.badges) ? input.badges.filter(isFishBadgeId) : [];
   const earned = badgesForRound(bestRound);
   if (badges.some(badge => !earned.includes(badge))) return null;
@@ -94,6 +114,45 @@ export function cleanFishProgress(input: {
     badges: earned,
     updatedAt: null,
   };
+}
+
+export function fishProgressSaveAllowed(signedIn: boolean): boolean {
+  return signedIn === true;
+}
+
+export function orbitSpeed(playerTurn: boolean): number {
+  return playerTurn ? FISH_ORBIT_SPEED_TURN : FISH_ORBIT_SPEED;
+}
+
+export function fishHitRadius(canvasWidth: number, cssWidth: number): number {
+  const width = Number.isFinite(canvasWidth) && canvasWidth > 0 ? canvasWidth : 1;
+  const css = Number.isFinite(cssWidth) && cssWidth > 0 ? cssWidth : width;
+  const scale = width / css;
+  return Math.max(FISH_HIT_MIN_CSS_PX * scale, width * 0.12);
+}
+
+export function tapCounterLabel(input: { accepting: boolean; tapped: number; length: number }): string | null {
+  if (!input.accepting || input.length < 1) return null;
+  const next = Math.min(input.tapped + 1, input.length);
+  return `Tap ${next} of ${input.length}`;
+}
+
+export function readLocalFishProgress(raw: string | null): FishProgress {
+  if (!raw) return { ...EMPTY_FISH_PROGRESS };
+  try {
+    const parsed = JSON.parse(raw) as { score?: unknown; bestRound?: unknown; badges?: unknown };
+    return cleanFishProgress(parsed) ?? { ...EMPTY_FISH_PROGRESS };
+  } catch {
+    return { ...EMPTY_FISH_PROGRESS };
+  }
+}
+
+export function writeLocalFishProgress(progress: FishProgress): string {
+  return JSON.stringify({
+    score: progress.score,
+    bestRound: progress.bestRound,
+    badges: progress.badges,
+  });
 }
 
 export function mergeFishProgress(current: FishProgress, incoming: FishProgress): FishProgress {

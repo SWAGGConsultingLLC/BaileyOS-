@@ -12,6 +12,7 @@ export const PUBLIC_INDEXABLE_PATHS = [
   '/brew/q/001',
   '/signal-ark',
   '/data-nest',
+  '/fish',
 ] as const;
 
 export const ROBOTS_ALLOW = [
@@ -27,6 +28,8 @@ export const ROBOTS_ALLOW = [
   '/signal-ark',
   '/signal-ark/',
   '/data-nest',
+  '/fish',
+  '/fish/',
 ] as const;
 
 export const ROBOTS_DISALLOW = [

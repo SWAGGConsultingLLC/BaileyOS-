@@ -56,9 +56,10 @@ const SESSION_PREFIXES = [
   '/api/messages',
   '/api/gate/oasis',
   '/api/gate/seat',
+  '/api/living-archive',
 ];
 
-const OASIS_PREFIXES = ['/mission-control', '/living-archive', '/api/living-archive'];
+const OASIS_PREFIXES = ['/mission-control', '/living-archive'];
 
 export const LAUNCH_ROOMS = [
   { href: '/data-nest', title: 'Data Nest', detail: 'Live weather, road and safety alerts.' },
