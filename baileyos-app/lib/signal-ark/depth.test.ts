@@ -119,6 +119,10 @@ test('the public Signal Ark sign-in opens the suite gate and does not keep a pag
   assert.match(html, /Next in the corridor: Landing Stone/);
   assert.equal(html.includes('/api/signal-ark/steward'), false);
   assert.equal(html.includes('/api/signal-ark/reveal'), false);
+  assert.match(html, /\/api\/signal-ark\/dashboard/);
+  assert.match(html, /Signed in as /);
+  assert.match(html, /this account is not a steward/);
+  assert.match(html, /refreshDashboard/);
   assert.match(html, /\/api\/signal-ark\/passages/);
   assert.equal(html.includes('id="auth-email"'), false);
   assert.equal(html.includes('id="auth-pass"'), false);
