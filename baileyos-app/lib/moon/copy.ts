@@ -6,9 +6,9 @@
 
 export const MOON_COPY_STATUS = 'PROPOSED';
 
-export const MOON_PAGE_TITLE = 'BaileyOS free moon cycle';
+export const MOON_PAGE_TITLE = 'BaileyOS Free Moon Cycle Calendar, January 1 to 28, 2027';
 export const MOON_PAGE_DESCRIPTION =
-  'A 28-day moon calendar for January 1 to 28, 2027. One small prompt each day. Open to everyone.';
+  'A 28-day moon calendar for January 1 to 28, 2027 from BaileyOS in Grand Junction, CO. One small prompt each day. Open to everyone, with no login needed to read.';
 
 export const MOON_KICKER = 'Free moon cycle';
 export const MOON_HEADLINE = 'Twenty-eight days, one moon, one small question at a time.';

@@ -44,10 +44,10 @@ export async function generateMetadata({
   const origin = siteUrl();
   const path = name ? `${moonDayPath(day)}?as=${encodeURIComponent(name)}` : moonDayPath(day);
   const image = `${origin}${moonOgImagePath(day, name)}`;
-  const title = `Day ${day} of 28 · ${MOON_SHARE_CYCLE}`;
+  const title = `Day ${day} of 28: BaileyOS Free Moon Cycle in Grand Junction`;
   const description = view
-    ? `${view.phase.name}. ${MOON_SHARE_CYCLE}. ${MOON_PLACE_LINE}.`
-    : MOON_SHARE_CYCLE;
+    ? `Day ${day} of 28, ${formatMoonDate(view.isoDate)}. ${view.phase.name} on the BaileyOS free moon cycle calendar in Grand Junction, CO. One small prompt. Open to everyone to read.`
+    : `Day ${day} of 28 on the BaileyOS free moon cycle calendar in Grand Junction, CO. One small prompt. Open to everyone to read, with no login needed.`;
   const meta = publicPageMetadata({
     title,
     description,
@@ -60,8 +60,15 @@ export async function generateMetadata({
     alternates: { canonical: absoluteUrl(moonDayPath(day), origin) },
     openGraph: {
       ...meta.openGraph,
+      title,
+      description,
       url: absoluteUrl(path, origin),
       images: [{ url: image, width: 1200, height: 630, alt: moonOgAlt(day, view?.phase.name ?? 'Moon', name) }],
+    },
+    twitter: {
+      ...meta.twitter,
+      title,
+      description,
     },
   };
 }
