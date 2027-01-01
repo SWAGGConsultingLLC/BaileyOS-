@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/JsonLd';
 import { MoonCountdown } from '@/components/moon/MoonCountdown';
+import { MoonEnochNote } from '@/components/moon/MoonEnochNote';
 import { MoonGlyph } from '@/components/moon/MoonGlyph';
 import {
   MOON_BADGE_EARNED,
@@ -156,6 +157,8 @@ export default async function MoonPage() {
               );
             })}
           </ol>
+
+          <MoonEnochNote />
         </div>
       </main>
 

@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { test } from 'node:test';
+import { MoonEnochNote } from '../../components/moon/MoonEnochNote.tsx';
 import {
   MOON_COPY_STATUS,
   MOON_GATE_LINK,
   MOON_PROMPTS,
   MOON_SHARE_CYCLE,
 } from './copy.ts';
+import {
+  MOON_ENOCH_CITATIONS,
+  MOON_ENOCH_HEADING,
+  MOON_ENOCH_SOON_LABEL,
+  moonEnochCitationLabel,
+} from './enoch.ts';
 import {
   denverCalendarDate,
   moonCalendar,
@@ -135,8 +144,10 @@ test('proposed copy has 28 prompts and stays plain', () => {
     '../../app/moon/og/route.tsx',
     '../../components/moon/MoonShare.tsx',
     '../../components/moon/MoonCountdown.tsx',
+    '../../components/moon/MoonEnochNote.tsx',
     './share.ts',
     './cycle.ts',
+    './enoch.ts',
   ].map(rel => readFileSync(new URL(rel, import.meta.url), 'utf8')).join('\n');
   assert.equal(FORBIDDEN.test(files), false);
   assert.equal(EM_DASH.test(files), false);
@@ -157,6 +168,32 @@ test('signed progress cookie stays bound to the member and needs no table', asyn
   const source = readFileSync(new URL('./progress.ts', import.meta.url), 'utf8');
   assert.equal(source.includes('create table'), false);
   assert.equal(source.includes('cron'), false);
+});
+
+test('the Enoch explainer renders on the calendar with cited chapter links', () => {
+  const html = renderToStaticMarkup(createElement(MoonEnochNote));
+  const page = readFileSync(new URL('../../app/moon/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /MoonEnochNote/);
+  assert.match(html, new RegExp(MOON_ENOCH_HEADING));
+  assert.match(html, /364 days/);
+  assert.match(html, /354-day moon year/);
+  assert.match(html, /10 days behind the sun/);
+  assert.match(html, /Steward/);
+  assert.match(html, /28-day rule/);
+  assert.match(html, /month length/);
+  assert.equal(html.includes('January 7 at 1:24 PM MST'), true);
+  assert.equal(html.includes('January 22 at 5:17 AM MST'), true);
+  assert.match(html, new RegExp(MOON_ENOCH_SOON_LABEL));
+  assert.match(html, /spring equinox/);
+  assert.equal(MOON_ENOCH_CITATIONS.length, 8);
+  for (const item of MOON_ENOCH_CITATIONS) {
+    assert.equal(html.includes(item.quote), true, item.quote);
+    assert.equal(html.includes(`href="${item.href}"`), true, item.href);
+    assert.equal(html.includes(moonEnochCitationLabel(item)), true, moonEnochCitationLabel(item));
+    assert.equal(item.href, `https://os.swaggconsulting.com/canon/enoch/${item.chapter}/`);
+  }
+  assert.equal(FORBIDDEN.test(html), false);
+  assert.equal(EM_DASH.test(html), false);
 });
 
 test('LinkedIn share uses the offsite URL and keeps the name optional', () => {

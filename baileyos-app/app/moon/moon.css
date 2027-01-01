@@ -111,6 +111,33 @@
 .moon-root .panel p { margin: 0 0 12px; color: var(--muted); }
 .moon-root .panel p:last-child { margin-bottom: 0; }
 
+.moon-root .enoch-note h2 {
+  font-family: var(--font-crimson), "Crimson Pro", Georgia, serif;
+  font-weight: 600;
+  font-size: 1.55rem;
+}
+.moon-root .enoch-quote {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--gold);
+  background: var(--navy-3);
+  border-radius: 0 12px 12px 0;
+}
+.moon-root .enoch-quote p {
+  margin: 0 0 8px;
+  color: var(--paper);
+  font-family: var(--font-crimson), "Crimson Pro", Georgia, serif;
+  font-size: 1.12rem;
+  line-height: 1.55;
+}
+.moon-root .enoch-quote .enoch-cite {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.moon-root .enoch-soon strong { color: var(--gold-2); }
+.moon-root .enoch-source { font-size: 0.95rem; }
+
 .moon-root .moon-count {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
