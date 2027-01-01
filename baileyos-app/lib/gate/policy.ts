@@ -32,6 +32,7 @@ const OPEN_EXACT = new Set([
   '/api/retention',
   '/api/suite',
   '/api/gate/session',
+  '/api/nest/search',
 ]);
 
 const SESSION_PREFIXES = [

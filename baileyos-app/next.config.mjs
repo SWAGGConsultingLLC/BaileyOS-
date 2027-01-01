@@ -11,6 +11,8 @@ export default {
       '/landing-stone': ['./public/landing-stone/index.html'],
       '/signal-ark': ['./data/signal-ark/page.html', './lib/signal-ark/client.js'],
       '/api/signal-ark/reveal': ['./data/signal-ark/inquiry-index.json'],
+      '/api/nest/search': ['./data/signal-ark/inquiry-index.json', '../canon/books.json', '../canon/texts/**/*'],
+      '/data-nest': ['./data/signal-ark/inquiry-index.json', '../canon/books.json', '../canon/texts/**/*'],
       '/api/signal-ark/steward': ['./data/signal-ark/inquiry-index.json'],
       '/api/landing-stone/slots': ['./validation/voter_slots.json'],
       '/README.md': ['./data/restored-pages/**/*'],

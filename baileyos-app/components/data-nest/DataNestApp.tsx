@@ -12,6 +12,7 @@ import { linkedInProviderState, suiteConfig } from '@/lib/suite/verify';
 import { prepareSuiteHref } from '@/components/SuiteEntrance';
 import { exchangeTappedSuiteCode } from '@/lib/suite/flow';
 import { TuneStep } from '@/components/data-nest/TuneStep';
+import { NestApp } from '@/components/nest/NestApp';
 import { aheadCards, buildScene, type SceneFeature } from '@/lib/data-nest/scene';
 import {
   VETERAN_LINKS,
@@ -463,6 +464,7 @@ export function DataNestApp() {
         </div>
       </header>
       <p className="mt-2 text-sm leading-6 text-amber-100">Don&apos;t interact while driving. This is not a substitute for official alerts.</p>
+      <NestApp />
       <div className="mt-3 grid grid-cols-3 gap-2">
         {(['auto', 'traveling', 'stationary'] as const).map((choice) => (
           <button key={choice} type="button" className={`min-h-12 rounded-2xl text-sm font-semibold ${((choice === 'auto' && modeLock === 'auto') || (choice !== 'auto' && modeLock === 'manual' && mode === choice)) ? 'bg-cyan-300 text-black' : 'border border-cyan-400/40 text-cyan-100'}`} onClick={() => {
