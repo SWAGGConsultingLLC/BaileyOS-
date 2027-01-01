@@ -1,0 +1,127 @@
+/**
+ * Living Archive fish game.
+ * Simon-style growing sequence of the original orbit fish.
+ * Original sync tap order is blue, gold, then green.
+ * Badges are non-cash. Real prizes may come later.
+ */
+
+export const FISH_COLORS = {
+  blue: { id: 0, label: 'APPROACHING', rgb: [0, 180, 255] as const },
+  gold: { id: 1, label: 'CAUGHT', rgb: [201, 148, 58] as const },
+  purple: { id: 2, label: 'TANGLED', rgb: [180, 0, 255] as const },
+  green: { id: 3, label: 'RELEASED', rgb: [0, 200, 100] as const },
+} as const;
+
+export const BASE_SEQUENCE_FISH = [0, 1, 3] as const;
+export const UNLOCK_FISH = 2;
+
+export const FISH_BADGES = [
+  { id: 'first_sync', round: 3, title: 'First Sync', unlock: 'Gear glow' },
+  { id: 'orbit_keeper', round: 5, title: 'Orbit Keeper', unlock: 'Purple fish' },
+  { id: 'archive_pulse', round: 8, title: 'Archive Pulse', unlock: 'Brighter trails' },
+  { id: 'gold_gear', round: 12, title: 'Gold Gear', unlock: 'Gold orbit ring' },
+] as const;
+
+export type FishBadgeId = (typeof FISH_BADGES)[number]['id'];
+
+export type FishProgress = {
+  score: number;
+  bestRound: number;
+  badges: FishBadgeId[];
+  updatedAt: string | null;
+};
+
+export const EMPTY_FISH_PROGRESS: FishProgress = {
+  score: 0,
+  bestRound: 0,
+  badges: [],
+  updatedAt: null,
+};
+
+export const PRIZE_NOTE = 'Real prizes may come later.';
+
+const BADGE_IDS = new Set<string>(FISH_BADGES.map(badge => badge.id));
+
+export function isFishBadgeId(value: unknown): value is FishBadgeId {
+  return typeof value === 'string' && BADGE_IDS.has(value);
+}
+
+export function pointsForRound(round: number): number {
+  if (!Number.isInteger(round) || round < 1) return 0;
+  return round * 10;
+}
+
+export function badgesForRound(bestRound: number): FishBadgeId[] {
+  return FISH_BADGES.filter(badge => bestRound >= badge.round).map(badge => badge.id);
+}
+
+export function visualUnlocks(badges: readonly string[]) {
+  return {
+    gearGlow: badges.includes('first_sync'),
+    purpleFish: badges.includes('orbit_keeper'),
+    brightTrails: badges.includes('archive_pulse'),
+    goldRing: badges.includes('gold_gear'),
+  };
+}
+
+export function playableFish(badges: readonly string[]): number[] {
+  const fish: number[] = [...BASE_SEQUENCE_FISH];
+  if (visualUnlocks(badges).purpleFish) fish.push(UNLOCK_FISH);
+  return fish;
+}
+
+export function nextSequenceStep(sequence: readonly number[], badges: readonly string[], random = Math.random): number[] {
+  const pool = playableFish(badges);
+  const pick = pool[Math.floor(random() * pool.length)] ?? pool[0];
+  return [...sequence, pick];
+}
+
+export function cleanFishProgress(input: {
+  score?: unknown;
+  bestRound?: unknown;
+  badges?: unknown;
+}): FishProgress | null {
+  const score = typeof input.score === 'number' ? input.score : Number(input.score);
+  const bestRound = typeof input.bestRound === 'number' ? input.bestRound : Number(input.bestRound);
+  if (!Number.isInteger(score) || score < 0 || score > 1_000_000) return null;
+  if (!Number.isInteger(bestRound) || bestRound < 0 || bestRound > 10_000) return null;
+  const badges = Array.isArray(input.badges) ? input.badges.filter(isFishBadgeId) : [];
+  const earned = badgesForRound(bestRound);
+  if (badges.some(badge => !earned.includes(badge))) return null;
+  return {
+    score,
+    bestRound,
+    badges: earned,
+    updatedAt: null,
+  };
+}
+
+export function mergeFishProgress(current: FishProgress, incoming: FishProgress): FishProgress {
+  const bestRound = Math.max(current.bestRound, incoming.bestRound);
+  const score = Math.max(current.score, incoming.score);
+  return {
+    score,
+    bestRound,
+    badges: badgesForRound(bestRound),
+    updatedAt: incoming.updatedAt ?? current.updatedAt,
+  };
+}
+
+export function progressFromRow(row: {
+  score?: unknown;
+  best_round?: unknown;
+  badges?: unknown;
+  updated_at?: unknown;
+} | null): FishProgress {
+  if (!row) return { ...EMPTY_FISH_PROGRESS };
+  const cleaned = cleanFishProgress({
+    score: row.score,
+    bestRound: row.best_round,
+    badges: row.badges,
+  });
+  if (!cleaned) return { ...EMPTY_FISH_PROGRESS };
+  return {
+    ...cleaned,
+    updatedAt: typeof row.updated_at === 'string' ? row.updated_at : null,
+  };
+}

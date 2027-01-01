@@ -11,7 +11,7 @@ export type CanonHit = {
   book: number;
   bookName: string;
   chapter: number;
-  verse: number;
+  verse: number | string;
   text: string;
   names: InquiryName[];
 };
@@ -19,6 +19,17 @@ export type CanonHit = {
 export type CanonScan = { books: CanonBook[]; hits: CanonHit[] };
 
 const PATTERNS = INQUIRY_NAMES.map(name => ({ name, re: new RegExp(`\\b${name}\\b`) }));
+
+/** String verses use the 1-based index. Charles {n, t} verses keep his label, including lettered ones. */
+export function readVerse(verse: unknown, verseIndex: number): { verse: number | string; text: string } | null {
+  if (typeof verse === 'string') return { verse: verseIndex + 1, text: verse };
+  if (!verse || typeof verse !== 'object' || Array.isArray(verse)) return null;
+  const row = verse as { n?: unknown; t?: unknown };
+  if (typeof row.t !== 'string' || !row.t) return null;
+  const label = row.n == null || row.n === '' ? String(verseIndex + 1) : String(row.n);
+  const numeric = /^[0-9]+$/.test(label) ? Number(label) : label;
+  return { verse: numeric, text: row.t };
+}
 
 type BooksFile = { books: { n: number; name: string; division: string }[]; has: number[] };
 type TextFile = { parts?: { chapters?: unknown[] }[] };
@@ -43,15 +54,16 @@ export function scanCanon(root: string): CanonScan {
       (part.chapters || []).forEach((chapter, chapterIndex) => {
         if (!Array.isArray(chapter)) return;
         chapter.forEach((verse, verseIndex) => {
-          if (typeof verse !== 'string') return;
-          const names = PATTERNS.filter(pattern => pattern.re.test(verse)).map(pattern => pattern.name);
+          const parsed = readVerse(verse, verseIndex);
+          if (!parsed) return;
+          const names = PATTERNS.filter(pattern => pattern.re.test(parsed.text)).map(pattern => pattern.name);
           if (!names.length) return;
           hits.push({
             book: book.n,
             bookName: book.name,
             chapter: chapterIndex + 1,
-            verse: verseIndex + 1,
-            text: verse,
+            verse: parsed.verse,
+            text: parsed.text,
             names,
           });
         });

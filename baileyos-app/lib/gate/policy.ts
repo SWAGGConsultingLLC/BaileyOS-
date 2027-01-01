@@ -10,7 +10,7 @@ import { isRestoredPage } from '../restored-pages/catalog';
 
 export const SUITE_COOKIE = 'baileyos_suite';
 export const OASIS_COOKIE = 'baileyos_oasis';
-export { AGE_GATE_COOKIE, AGE_GATE_OPEN } from '../restored-pages/agePass';
+export { AGE_GATE_COOKIE } from '../restored-pages/agePass';
 export const GATE_NEXT_KEY = 'baileyos_gate_next';
 export const LAUNCH_PATH = '/launch';
 
@@ -32,6 +32,9 @@ const OPEN_EXACT = new Set([
   '/api/retention',
   '/api/suite',
   '/api/gate/session',
+  '/api/gate/event',
+  '/api/age-gate/override',
+  '/api/nest/search',
 ]);
 
 const SESSION_PREFIXES = [
@@ -39,7 +42,7 @@ const SESSION_PREFIXES = [
   '/landing-stone',
   '/ui-view',
   '/steward',
-  '/signal-ark',
+  '/signal-ark/steward',
   '/launch',
   '/oasis',
   '/members',
@@ -47,14 +50,14 @@ const SESSION_PREFIXES = [
   '/api/data-nest',
   '/api/landing-stone',
   '/api/steward',
-  '/api/signal-ark',
+  '/api/signal-ark/steward',
   '/api/members',
   '/api/messages',
   '/api/gate/oasis',
   '/api/gate/seat',
 ];
 
-const OASIS_PREFIXES = ['/mission-control', '/living-archive'];
+const OASIS_PREFIXES = ['/mission-control', '/living-archive', '/api/living-archive'];
 
 export const LAUNCH_ROOMS = [
   { href: '/data-nest', title: 'Data Nest', detail: 'Live weather, road and safety alerts.' },
@@ -65,7 +68,7 @@ export const LAUNCH_ROOMS = [
   { href: '/steward', title: 'Steward report', detail: 'The consensus report. Access still comes from the existing grant.' },
   { href: '/signal-ark', title: 'Signal Ark', detail: 'Signals inside the suite.' },
   { href: '/mission-control', title: 'Mission Control', detail: 'Command room for the active corridor. Opens after the 18+ step.' },
-  { href: '/living-archive', title: 'Living Archive', detail: '28-day retention and closed-cycle records. Opens after the 18+ step.' },
+  { href: '/living-archive', title: 'Living Archive', detail: 'Fish game, 28-day retention, and closed-cycle records. Opens after the 18+ step.' },
   { href: '/members', title: 'Members', detail: 'Member cards and LinkedIn profile links. Hidden until you choose to be visible.' },
   { href: '/messages', title: 'Messages', detail: 'Private messages with another visible member. Kept for 28 days.' },
 ] as const;
@@ -94,6 +97,7 @@ export function gateKind(pathname: string): GateKind {
   if (startsWithPath(path, '/api/brew')) return 'open';
   if (startsWithPath(path, '/api/suite')) return 'open';
   if (startsWithPath(path, '/api/retention')) return 'open';
+  if (startsWithPath(path, '/api/canon')) return 'open';
   if (isRestoredPage(path)) return 'session';
   if (OASIS_PREFIXES.some(prefix => startsWithPath(path, prefix))) return 'oasis';
   if (SESSION_PREFIXES.some(prefix => startsWithPath(path, prefix))) return 'session';
@@ -182,10 +186,12 @@ export function pageForGatedApi(pathname: string): string | null {
   if (gateKind(path) === 'open') return null;
   const landing = landingStonePageForApi(path);
   if (landing) return landing;
+  if (startsWithPath(path, '/api/signal-ark/steward')) return '/signal-ark/steward';
   if (startsWithPath(path, '/api/signal-ark')) return '/signal-ark';
   if (startsWithPath(path, '/api/steward')) return '/steward';
   if (startsWithPath(path, '/api/data-nest')) return '/data-nest';
   if (startsWithPath(path, '/api/gate/oasis')) return '/oasis';
+  if (startsWithPath(path, '/api/living-archive')) return '/living-archive';
   if (startsWithPath(path, '/api/gate/seat')) return '/launch';
   if (startsWithPath(path, '/api/members')) return '/members';
   if (startsWithPath(path, '/api/messages')) return '/messages';
@@ -207,7 +213,13 @@ export function roomLabel(pathname: string): string {
   if (startsWithPath(path, '/launch')) return 'BaileyOS';
   if (startsWithPath(path, '/members')) return 'Members';
   if (startsWithPath(path, '/messages')) return 'Messages';
+  if (startsWithPath(path, '/moon')) return 'Moon calendar';
   return 'this room';
+}
+
+/** True for the public moon calendar and its day pages. */
+export function isMoonPath(pathname: string): boolean {
+  return startsWithPath(normalizePath(pathname), '/moon');
 }
 
 /** Same-origin path only. Query, hash, and scheme are dropped so this cannot be an open redirect. */
@@ -227,4 +239,14 @@ export function humanNextPath(value: unknown): string | null {
   const path = safeNextPath(value);
   if (!path) return null;
   return pageForGatedApi(path) ?? path;
+}
+
+/**
+ * Same-site moon return path only.
+ * Query, hash, scheme, and non-moon destinations are rejected so this cannot be an open redirect.
+ */
+export function moonReturnPath(value: unknown): string | null {
+  const path = humanNextPath(value);
+  if (!path || !isMoonPath(path)) return null;
+  return path;
 }

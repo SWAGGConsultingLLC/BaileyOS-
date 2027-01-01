@@ -5,7 +5,7 @@ import { allow } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const SYSTEM = 'You review a BaileyOS corridor validator report. Reply with JSON only: {"verdict":"agree"|"disagree"|"uncertain","reason":"one or two sentences"}. agree means the report is a faithful result of its checks, even when the overall result is FAIL or WARN. Do not invent road conditions, alerts, or a precise location. If you cannot tell, use uncertain.';
 
@@ -43,12 +43,13 @@ export async function POST(req: Request) {
   const payload = await upstream.json().catch(() => ({})) as { reply?: string; error?: string; code?: string; model?: string };
   const acted_at = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
   if (upstream.status === 502 || upstream.status === 503) {
+    const reason = payload.error || 'Gemini did not answer.';
     return Response.json({
       unavailable: true,
-      message: 'Gemini unavailable, try again',
+      message: reason,
       acted_at,
       report_sha256: reportSha,
-      vote: { unavailable: true, reason: 'Gemini unavailable', reviewed_report_sha256: reportSha, reviewed_input_sha256: inputSha },
+      vote: { unavailable: true, reason, reviewed_report_sha256: reportSha, reviewed_input_sha256: inputSha },
     }, { status: 200 });
   }
   if (!upstream.ok) {

@@ -1,4 +1,4 @@
-import { coarsen } from './geo';
+import { coarsen, haversineKm } from './geo';
 
 export const FEED_UA = 'BaileyOS-DataNest/1.0 (https://baileyos-app.vercel.app)';
 
@@ -12,11 +12,11 @@ export type FeedRow = {
   schema_status?: 'ok' | 'degraded' | 'absent';
 };
 
-export type LiveKind = 'quake' | 'weather' | 'closure' | 'crash' | 'chain' | 'amber' | 'silver' | 'observation' | 'other';
+export type LiveKind = 'quake' | 'weather' | 'closure' | 'crash' | 'chain' | 'amber' | 'silver' | 'observation' | 'eonet' | 'wfigs' | 'other';
 
 export type LiveItem = {
   id: string;
-  layer: 'quakes' | 'nws' | 'roads' | 'amber' | 'silver' | 'observation';
+  layer: 'quakes' | 'nws' | 'roads' | 'amber' | 'silver' | 'observation' | 'eonet' | 'wfigs';
   title: string;
   summary: string;
   lon: number | null;
@@ -57,6 +57,19 @@ export const NEEDS_SETUP: NeedsSetup[] = [
 const CDOT_SOURCE = 'https://maps.codot.gov/server/rest/services/Hosted/CoTrip_Alerts_Points_(Live)_Public_View/FeatureServer/0';
 const NWS_ALERTS = 'https://api.weather.gov/alerts';
 const USGS_SOURCE = 'https://earthquake.usgs.gov/fdsnws/event/1/';
+const EONET_SOURCE = 'https://eonet.gsfc.nasa.gov/api/v3/events/geojson?status=open&limit=50';
+const WFIGS_SOURCE = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0';
+const SWPC_SOURCE = 'https://services.swpc.noaa.gov/products/noaa-scales.json';
+
+export type SpaceWeather = {
+  available: boolean;
+  r: string | null;
+  s: string | null;
+  g: string | null;
+  text: string;
+  sourceUrl: string;
+  error?: string | null;
+};
 
 export function zulu(date = new Date()): string {
   return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -98,9 +111,13 @@ type FetchLike = typeof fetch;
 export function schemaStatus(kind: string, body: unknown): 'ok' | 'degraded' {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return 'degraded';
   const obj = body as Record<string, unknown>;
-  if (kind === 'usgs' || kind === 'nws' || kind === 'nws-stations' || kind === 'cdot') {
-    if (kind === 'cdot' && obj.error) return 'degraded';
+  if (kind === 'usgs' || kind === 'nws' || kind === 'nws-stations' || kind === 'cdot' || kind === 'eonet' || kind === 'wfigs') {
+    if ((kind === 'cdot' || kind === 'wfigs') && obj.error) return 'degraded';
     return Array.isArray(obj.features) ? 'ok' : 'degraded';
+  }
+  if (kind === 'swpc') {
+    const current = obj['0'];
+    return current && typeof current === 'object' ? 'ok' : 'degraded';
   }
   if (kind === 'nws-points') {
     const stations = (obj.properties as { observationStations?: unknown } | undefined)?.observationStations;
@@ -114,9 +131,11 @@ type Got = { ok: true; status: number; json: unknown; schema: 'ok' | 'degraded' 
 
 async function getJson(url: string, fetchImpl: FetchLike, kind: string, headers: Record<string, string> = {}): Promise<Got> {
   try {
-    const res = await fetchImpl(url, { headers: { 'User-Agent': FEED_UA, Accept: 'application/geo+json, application/json', ...headers }, signal: AbortSignal.timeout(12_000) });
+    const res = await fetchImpl(url, { headers: { 'User-Agent': FEED_UA, Accept: 'application/geo+json, application/json, text/plain', ...headers }, signal: AbortSignal.timeout(12_000) });
     if (!res.ok) return { ok: false, status: res.status, error: `HTTP ${res.status}` };
-    const json = await res.json();
+    const raw = await res.text();
+    let json: unknown = null;
+    try { json = raw ? JSON.parse(raw) : null; } catch { return { ok: false, status: res.status, error: 'The feed body was not JSON.' }; }
     return { ok: true, status: res.status, json, schema: schemaStatus(kind, json) };
   } catch {
     return { ok: false, status: null, error: 'fetch failed' };
@@ -135,19 +154,53 @@ function row(partial: Partial<FeedRow> & { available: boolean; record_count: num
   };
 }
 
+function asPoint(coords: unknown): { lon: number; lat: number } | null {
+  if (!Array.isArray(coords) || coords.length < 2 || typeof coords[0] !== 'number' || typeof coords[1] !== 'number') return null;
+  if (!Number.isFinite(coords[0]) || !Number.isFinite(coords[1])) return null;
+  return { lon: coords[0], lat: coords[1] };
+}
+
+function ringCentroid(ring: unknown): { lon: number; lat: number } | null {
+  if (!Array.isArray(ring) || !ring.length) return null;
+  let lon = 0;
+  let lat = 0;
+  let n = 0;
+  for (const item of ring) {
+    const point = asPoint(item);
+    if (!point) continue;
+    lon += point.lon;
+    lat += point.lat;
+    n += 1;
+  }
+  return n ? { lon: lon / n, lat: lat / n } : null;
+}
+
 function featurePoint(feature: unknown): { lon: number | null; lat: number | null } {
   if (!feature || typeof feature !== 'object') return { lon: null, lat: null };
   const geom = (feature as { geometry?: { type?: string; coordinates?: unknown } }).geometry;
-  const coords = geom?.coordinates;
-  if (geom?.type === 'Point' && Array.isArray(coords) && coords.length >= 2 && typeof coords[0] === 'number' && typeof coords[1] === 'number') {
-    return { lon: coords[0], lat: coords[1] };
+  if (!geom) return { lon: null, lat: null };
+  if (geom.type === 'Point') {
+    const point = asPoint(geom.coordinates);
+    return point ? point : { lon: null, lat: null };
+  }
+  if (geom.type === 'Polygon' && Array.isArray(geom.coordinates)) {
+    const point = ringCentroid(geom.coordinates[0]);
+    return point ? point : { lon: null, lat: null };
+  }
+  if (geom.type === 'MultiPolygon' && Array.isArray(geom.coordinates) && Array.isArray(geom.coordinates[0])) {
+    const point = ringCentroid((geom.coordinates[0] as unknown[])[0]);
+    return point ? point : { lon: null, lat: null };
   }
   return { lon: null, lat: null };
 }
 
+export function missingWaterValue(value: unknown): boolean {
+  return value === -999999 || value === '-999999';
+}
+
 export function feedPayloads(items: LiveItem[]): Record<string, LiveItem[]> {
   const groups: Record<string, LiveItem[]> = {
-    usgs: [], nws_alerts: [], nws_observation: [], cdot: [], udot: [], amber: [], silver: [], crime: [],
+    usgs: [], nws_alerts: [], nws_observation: [], cdot: [], udot: [], amber: [], silver: [], crime: [], eonet: [], wfigs: [],
   };
   for (const item of items) {
     if (item.layer === 'quakes') groups.usgs.push(item);
@@ -156,6 +209,8 @@ export function feedPayloads(items: LiveItem[]): Record<string, LiveItem[]> {
     else if (item.layer === 'roads') groups.cdot.push(item);
     else if (item.layer === 'amber') groups.amber.push(item);
     else if (item.layer === 'silver') groups.silver.push(item);
+    else if (item.layer === 'eonet') groups.eonet.push(item);
+    else if (item.layer === 'wfigs') groups.wfigs.push(item);
   }
   return groups;
 }
@@ -167,6 +222,7 @@ export async function loadLive(lat: number, lon: number, radiusKm: number, fetch
   needsSetup: NeedsSetup[];
   fetchedAt: string;
   cell: { lat: number; lon: number };
+  spaceWeather: SpaceWeather;
 }> {
   const cell = coarsen(lat, lon);
   const fetched = zulu();
@@ -384,5 +440,137 @@ export async function loadLive(lat: number, lon: number, radiusKm: number, fetch
   freshness.udot = row({ available: false, record_count: 0, error: 'needs setup: UDOT_511_API_KEY', fetched_at: null, schema_status: 'absent' }, fetched);
   freshness.crime = row({ available: false, record_count: 0, error: 'needs setup: DATA_GOV_API_KEY', fetched_at: null, schema_status: 'absent' }, fetched);
 
-  return { items, freshness, rawPayloads, needsSetup: NEEDS_SETUP, fetchedAt: fetched, cell };
+  const extra = await Promise.all([
+    getJson(EONET_SOURCE, fetchImpl, 'eonet'),
+    getJson(wfigsUrl(cell, radius), fetchImpl, 'wfigs', { Accept: 'application/json' }),
+    getJson(SWPC_SOURCE, fetchImpl, 'swpc'),
+  ]);
+  const eonet = extra[0];
+  const wfigs = extra[1];
+  const swpc = extra[2];
+
+  if (!eonet.ok) {
+    freshness.eonet = row({ available: false, record_count: 0, error: eonet.error, http_status: eonet.status, schema_status: 'absent', fetched_at: fetched }, fetched);
+  } else if (eonet.schema === 'degraded') {
+    rawPayloads.eonet = eonet.json;
+    freshness.eonet = row({ available: true, record_count: 0, http_status: eonet.status, schema_status: 'degraded', fetched_at: fetched }, fetched);
+  } else {
+    rawPayloads.eonet = eonet.json;
+    const features = Array.isArray((eonet.json as { features?: unknown }).features) ? (eonet.json as { features: unknown[] }).features : [];
+    let kept = 0;
+    let newest: string | null = null;
+    for (const feature of features) {
+      const props = (feature as { properties?: Record<string, unknown> }).properties || {};
+      const point = featurePoint(feature);
+      if (point.lat == null || point.lon == null) continue;
+      if (haversineKm(cell.lon, cell.lat, point.lon, point.lat) > radius) continue;
+      const when = toZulu(props.date);
+      if (when && (!newest || when > newest)) newest = when;
+      const category = Array.isArray(props.categories) && props.categories[0] && typeof props.categories[0] === 'object'
+        ? String((props.categories[0] as { title?: unknown }).title || 'Natural event')
+        : 'Natural event';
+      items.push({
+        id: String(props.id || `${point.lon},${point.lat}`),
+        layer: 'eonet',
+        title: String(props.title || category),
+        summary: category,
+        lon: point.lon,
+        lat: point.lat,
+        agency: 'NASA EONET',
+        issuedAt: when,
+        expiresAt: null,
+        sourceUrl: typeof props.link === 'string' ? props.link : EONET_SOURCE,
+        sourceName: 'NASA EONET open events',
+        kind: 'eonet',
+      });
+      kept += 1;
+    }
+    freshness.eonet = row({ available: true, record_count: kept, source_timestamp: newest, http_status: eonet.status, schema_status: 'ok', fetched_at: fetched }, fetched);
+  }
+
+  if (!wfigs.ok) {
+    freshness.wfigs = row({ available: false, record_count: 0, error: wfigs.error, http_status: wfigs.status, schema_status: 'absent', fetched_at: fetched }, fetched);
+  } else if (wfigs.schema === 'degraded') {
+    rawPayloads.wfigs = wfigs.json;
+    freshness.wfigs = row({ available: true, record_count: 0, http_status: wfigs.status, schema_status: 'degraded', fetched_at: fetched }, fetched);
+  } else {
+    rawPayloads.wfigs = wfigs.json;
+    const features = Array.isArray((wfigs.json as { features?: unknown }).features) ? (wfigs.json as { features: unknown[] }).features : [];
+    let newest: string | null = null;
+    for (const feature of features) {
+      const props = (feature as { properties?: Record<string, unknown> }).properties || {};
+      const point = featurePoint(feature);
+      const latNum = point.lat ?? (typeof props.InitialLatitude === 'number' ? props.InitialLatitude : null);
+      const lonNum = point.lon ?? (typeof props.InitialLongitude === 'number' ? props.InitialLongitude : null);
+      const when = toZulu(props.ModifiedOnDateTime_dt);
+      if (when && (!newest || when > newest)) newest = when;
+      items.push({
+        id: String(props.OBJECTID || props.IncidentName || `${lonNum},${latNum}`),
+        layer: 'wfigs',
+        title: String(props.IncidentName || 'Wildfire incident'),
+        summary: [props.IncidentTypeCategory, props.IncidentSize != null ? `${props.IncidentSize} acres` : '', props.POOState].filter(Boolean).join(' · '),
+        lon: lonNum,
+        lat: latNum,
+        agency: 'WFIGS / NIFC',
+        issuedAt: when,
+        expiresAt: null,
+        sourceUrl: WFIGS_SOURCE,
+        sourceName: 'WFIGS current incident locations',
+        kind: 'wfigs',
+      });
+    }
+    freshness.wfigs = row({ available: true, record_count: features.length, source_timestamp: newest, http_status: wfigs.status, schema_status: 'ok', fetched_at: fetched }, fetched);
+  }
+
+  let spaceWeather: SpaceWeather = {
+    available: false,
+    r: null,
+    s: null,
+    g: null,
+    text: 'Space weather status is unavailable.',
+    sourceUrl: SWPC_SOURCE,
+    error: swpc.ok ? null : swpc.error,
+  };
+  if (!swpc.ok) {
+    freshness.swpc = row({ available: false, record_count: 0, error: swpc.error, http_status: swpc.status, schema_status: 'absent', fetched_at: fetched }, fetched);
+  } else if (swpc.schema === 'degraded') {
+    rawPayloads.swpc = swpc.json;
+    freshness.swpc = row({ available: true, record_count: 0, http_status: swpc.status, schema_status: 'degraded', fetched_at: fetched }, fetched);
+    spaceWeather = { ...spaceWeather, available: true, text: 'Space weather feed answered with an unexpected shape.', error: null };
+  } else {
+    rawPayloads.swpc = swpc.json;
+    const current = (swpc.json as Record<string, { R?: { Scale?: unknown; Text?: unknown }; S?: { Scale?: unknown; Text?: unknown }; G?: { Scale?: unknown; Text?: unknown }; DateStamp?: unknown }>)['0'] || {};
+    const r = current.R?.Scale == null ? null : String(current.R.Scale);
+    const s = current.S?.Scale == null ? null : String(current.S.Scale);
+    const g = current.G?.Scale == null ? null : String(current.G.Scale);
+    spaceWeather = {
+      available: true,
+      r,
+      s,
+      g,
+      text: `NOAA scales R${r ?? '?'} S${s ?? '?'} G${g ?? '?'}.`,
+      sourceUrl: SWPC_SOURCE,
+      error: null,
+    };
+    freshness.swpc = row({ available: true, record_count: 1, source_timestamp: typeof current.DateStamp === 'string' ? current.DateStamp : null, http_status: swpc.status, schema_status: 'ok', fetched_at: fetched }, fetched);
+  }
+
+  return { items, freshness, rawPayloads, needsSetup: NEEDS_SETUP, fetchedAt: fetched, cell, spaceWeather };
+}
+
+function wfigsUrl(cell: { lat: number; lon: number }, radius: number): string {
+  const pad = radius / 111;
+  const envelope = `${cell.lon - pad},${cell.lat - pad},${cell.lon + pad},${cell.lat + pad}`;
+  const url = new URL(`${WFIGS_SOURCE}/query`);
+  url.searchParams.set('where', '1=1');
+  url.searchParams.set('outFields', 'OBJECTID,IncidentName,IncidentTypeCategory,IncidentSize,POOState,InitialLatitude,InitialLongitude,ModifiedOnDateTime_dt');
+  url.searchParams.set('geometry', envelope);
+  url.searchParams.set('geometryType', 'esriGeometryEnvelope');
+  url.searchParams.set('inSR', '4326');
+  url.searchParams.set('spatialRel', 'esriSpatialRelIntersects');
+  url.searchParams.set('returnGeometry', 'true');
+  url.searchParams.set('outSR', '4326');
+  url.searchParams.set('f', 'geojson');
+  url.searchParams.set('resultRecordCount', '50');
+  return url.toString();
 }

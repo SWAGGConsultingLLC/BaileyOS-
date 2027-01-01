@@ -12,6 +12,7 @@ import { linkedInProviderState, suiteConfig } from '@/lib/suite/verify';
 import { prepareSuiteHref } from '@/components/SuiteEntrance';
 import { exchangeTappedSuiteCode } from '@/lib/suite/flow';
 import { TuneStep } from '@/components/data-nest/TuneStep';
+import { NestApp } from '@/components/nest/NestApp';
 import { aheadCards, buildScene, type SceneFeature } from '@/lib/data-nest/scene';
 import {
   VETERAN_LINKS,
@@ -30,9 +31,9 @@ import {
 import { coarsen, shouldAcceptFix } from '@/lib/data-nest/geo';
 import { FALLBACK_MEMBER_FRAME, memberFrame, type MemberFrame } from '@/lib/landing-stone/memberFrame';
 import { chatEnabled, nextAutoMode, type NestMode } from '@/lib/data-nest/mode';
-import { type FeedRow, type LiveItem, type NeedsSetup } from '@/lib/data-nest/liveFeeds';
+import { type FeedRow, type LiveItem, type NeedsSetup, type SpaceWeather } from '@/lib/data-nest/liveFeeds';
 import { Swarm } from './Swarm';
-import { Radar } from './Radar';
+import { Radar, RADAR_LAYERS } from './Radar';
 import { CompassCockpit } from '@/components/ui-view/CompassCockpit';
 import { clearLiveReport, writeLiveReport } from '@/lib/ui-view/liveReport';
 
@@ -58,7 +59,7 @@ type Seal = {
 };
 type LogLine = { at: string; hash: string; text: string };
 
-const LAYERS = ['quakes', 'nws', 'roads', 'amber', 'silver', 'observation'] as const;
+const LAYERS = ['quakes', 'nws', 'roads', 'amber', 'silver', 'observation', 'eonet', 'wfigs'] as const;
 
 export function DataNestApp() {
   const sb = useMemo(() => browserSupabase(), []);
@@ -80,6 +81,7 @@ export function DataNestApp() {
   const [layers, setLayers] = useState<Record<string, boolean>>(() => Object.fromEntries(LAYERS.map((id) => [id, true])));
   const [items, setItems] = useState<LiveItem[]>([]);
   const [freshness, setFreshness] = useState<Record<string, FeedRow>>({});
+  const [spaceWeather, setSpaceWeather] = useState<SpaceWeather | null>(null);
   const [needs, setNeeds] = useState<NeedsSetup[]>([]);
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
@@ -260,6 +262,7 @@ export function DataNestApp() {
     setOffline(false);
     setItems(data.items || []);
     setFreshness(data.freshness || {});
+    setSpaceWeather(data.spaceWeather || null);
     setNeeds(data.needsSetup || []);
     setFetchedAt(data.fetchedAt || null);
     setNote(null);
@@ -298,10 +301,11 @@ export function DataNestApp() {
     });
     setBusy(null);
     const at = data.acted_at || new Date().toISOString();
-    if (data.unavailable || data.message === 'Gemini unavailable, try again') {
-      setGemini({ at, hash: seal.report_sha256, text: 'Gemini unavailable, try again' });
-      setGeminiVote(data.vote || { unavailable: true, reason: 'Gemini unavailable' });
-      pushLog('Gemini unavailable', seal.report_sha256);
+    if (data.unavailable || data.message) {
+      const reason = data.message || data.error || 'Gemini did not answer.';
+      setGemini({ at, hash: seal.report_sha256, text: reason });
+      setGeminiVote(data.vote || { unavailable: true, reason });
+      pushLog(reason, seal.report_sha256);
       return;
     }
     if (data.error) { setNote(data.error); return; }
@@ -347,7 +351,7 @@ export function DataNestApp() {
     ].join('\n');
     const { data } = await authed('/api/data-nest/chat', { messages: next, briefing });
     setBusy(null);
-    setChat((lines) => [...lines, { role: 'assistant', content: data.reply || data.error || 'Gemini unavailable, try again' }]);
+    setChat((lines) => [...lines, { role: 'assistant', content: data.reply || data.error || 'Gemini did not answer.' }]);
   }
 
   async function lookupPlace() {
@@ -460,6 +464,7 @@ export function DataNestApp() {
         </div>
       </header>
       <p className="mt-2 text-sm leading-6 text-amber-100">Don&apos;t interact while driving. This is not a substitute for official alerts.</p>
+      <NestApp />
       <div className="mt-3 grid grid-cols-3 gap-2">
         {(['auto', 'traveling', 'stationary'] as const).map((choice) => (
           <button key={choice} type="button" className={`min-h-12 rounded-2xl text-sm font-semibold ${((choice === 'auto' && modeLock === 'auto') || (choice !== 'auto' && modeLock === 'manual' && mode === choice)) ? 'bg-cyan-300 text-black' : 'border border-cyan-400/40 text-cyan-100'}`} onClick={() => {
@@ -525,7 +530,16 @@ export function DataNestApp() {
             ))}
           </div>
           {tab === 'swarm' && <Swarm rows={feedRows(freshness)} />}
-          {tab === 'radar' && <Radar blips={quakeBlips(scene, fix)} />}
+          {tab === 'radar' && (
+            <Radar
+              blips={hazardBlips(items, fix)}
+              zones={zoneAlerts(items)}
+              layers={layers}
+              onToggle={(id) => setLayers((curr) => ({ ...curr, [id]: curr[id] === false }))}
+              spaceWeather={spaceWeather}
+              feedNotes={radarFeedNotes(freshness)}
+            />
+          )}
           {tab === 'corridor' && <Swarm rows={feedRows(freshness)} />}
           {tab === 'log' && <LogPanel lines={log} />}
           {wantsVeterans(interests) && <VeteranLinks />}
@@ -579,16 +593,34 @@ export function DataNestApp() {
   );
 }
 
-function quakeBlips(scene: SceneFeature[], fix: Fix | null) {
+const RADAR_LAYER_IDS = new Set(RADAR_LAYERS.map((layer) => layer.id));
+
+function hazardBlips(items: LiveItem[], fix: Fix | null) {
   if (!fix) return [];
-  return scene.filter((feature) => feature.layer === 'quakes' && feature.geometry.type === 'Point').map((feature) => {
-    const [lon, lat] = feature.geometry.type === 'Point' ? feature.geometry.coordinates : [0, 0];
+  return items.filter((item) => RADAR_LAYER_IDS.has(item.layer) && item.lat != null && item.lon != null).map((item) => {
+    const lat = item.lat as number;
+    const lon = item.lon as number;
     const dy = lat - fix.lat;
     const dx = lon - fix.lon;
     const bearing = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
     const distanceKm = Math.max(1, Math.hypot(dx, dy) * 111);
-    return { id: feature.id, bearing, distanceKm };
+    return { id: item.id, layer: item.layer, bearing, distanceKm };
   });
+}
+
+function zoneAlerts(items: LiveItem[]) {
+  return items.filter((item) => (item.layer === 'nws' || item.layer === 'amber' || item.layer === 'silver') && (item.lat == null || item.lon == null)).map((item) => ({
+    id: item.id,
+    layer: item.layer,
+    title: item.title,
+    summary: item.summary,
+  }));
+}
+
+function radarFeedNotes(freshness: Record<string, FeedRow>) {
+  return Object.entries(freshness)
+    .filter(([id, row]) => (RADAR_LAYER_IDS.has(id) || id === 'nws_alerts' || id === 'cdot' || id === 'usgs') && !row.available)
+    .map(([id, row]) => `${id} feed unavailable. ${row.error || 'The feed did not answer.'} This is not an all-clear.`);
 }
 
 function feedRows(freshness: Record<string, FeedRow>) {

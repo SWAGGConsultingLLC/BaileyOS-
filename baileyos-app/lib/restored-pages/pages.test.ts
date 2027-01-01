@@ -8,8 +8,11 @@ import { sitemapEntries } from '../seo/sitemap.ts';
 import { DEFAULT_SITE_URL } from '../seo/site.ts';
 import { ROBOTS_DISALLOW } from '../seo/routes.ts';
 import { ageGatePassed } from './agePass.ts';
+import { signAgeGateToken } from '../age-gate/token.ts';
 import { RESTORED_PAGE_FILES, RESTORED_PAGE_PATHS, isRestoredPage } from './catalog.ts';
 import { renderRestoredBody, restoredContentDocument, restoredLockDocument } from './render.ts';
+
+process.env.PLACEMENT_SECRET = '0123456789abcdef0123456789abcdef';
 
 const app = new URL('../../', import.meta.url);
 const BANNED = /\bproof\b|tamper-proof|\bSAFE\b/i;
@@ -102,14 +105,19 @@ test('a signed-out browser without the age cookie gets the lock shell, never the
   }
 });
 
-test('after the age cookie, a signed-out browser is sent to /gate and JSON stays 401', async () => {
+test('a hand-set open cookie is refused, and a signed visitor token still needs sign-in', async () => {
   const browserAccept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
+  const visitor = await signAgeGateToken({ kind: 'visitor' });
+  assert.ok(visitor);
   for (const path of RESTORED_PAGE_PATHS) {
-    const browser = await middleware(requestFor(path, { accept: browserAccept, cookie: 'baileyos_age_gate=open' }));
+    const plain = await middleware(requestFor(path, { accept: browserAccept, cookie: 'baileyos_age_gate=open' }));
+    assert.equal(plain.status, 200, path);
+    assert.equal((await plain.text()).includes('operation Red Robin'), false, path);
+    const browser = await middleware(requestFor(path, { accept: browserAccept, cookie: `baileyos_age_gate=${visitor}` }));
     assert.equal(browser.status, 307, path);
     const location = browser.headers.get('location') || '';
     assert.match(location, new RegExp(`/gate\\?next=${encodeURIComponent(path)}$`), path);
-    const json = await middleware(requestFor(path, { accept: 'application/json', cookie: 'baileyos_age_gate=open' }));
+    const json = await middleware(requestFor(path, { accept: 'application/json', cookie: `baileyos_age_gate=${visitor}` }));
     assert.equal(json.status, 401, path);
     assert.deepEqual(await json.json(), { error: 'Sign-in required.' });
     const unsignedJson = await middleware(requestFor(path, { accept: 'application/json' }));
@@ -133,4 +141,6 @@ test('the restored-page lock does not write an age row', () => {
   assert.equal(src.includes('age_verifications'), false);
   assert.equal(src.includes('age_assertions'), false);
   assert.match(readFileSync(new URL('components/age-gate/AgeGateApp.tsx', app), 'utf8'), /appendWitnessEntry/);
+  assert.equal(readFileSync(new URL('lib/restored-pages/render.ts', app), 'utf8').includes("document.cookie = 'baileyos_age_gate=open"), false);
+  assert.match(readFileSync(new URL('components/age-gate/AgeGateApp.tsx', app), 'utf8'), /\/api\/age-gate\/override/);
 });

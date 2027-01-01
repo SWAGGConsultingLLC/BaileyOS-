@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { EXTERNAL_ISSUER_STATUS } from '../age-gate/assurance.ts';
-import { AGE_GATE_DESCRIPTION, AGE_GATE_TITLE, DRONE_DESCRIPTION, DRONE_TITLE } from './copy.ts';
+import { AGE_GATE_DESCRIPTION, AGE_GATE_TITLE, DRONE_DESCRIPTION, DRONE_TITLE, NEST_DESCRIPTION, NEST_TITLE } from './copy.ts';
 
 const EM_DASH = /\u2014|&mdash;|&#8212;|&#x2014;/i;
 
@@ -21,6 +21,9 @@ test('age-gate and drone user-facing copy has no em dash', () => {
     ['age-gate readout', '../../components/age-gate/AssuranceReadout.tsx'],
     ['drone page', '../../app/drone/page.tsx'],
     ['drone app', '../../components/drone/DroneApp.tsx'],
+    ['nest app', '../../components/nest/NestApp.tsx'],
+    ['data nest app', '../../components/data-nest/DataNestApp.tsx'],
+    ['nest search', '../../lib/queen-ant/nest/search.ts'],
     ['assurance status', '../../lib/age-gate/assurance.ts'],
   ] as const;
   for (const [label, rel] of files) assertNoEmDash(label, read(rel));
@@ -28,6 +31,8 @@ test('age-gate and drone user-facing copy has no em dash', () => {
   assertNoEmDash('age-gate description', AGE_GATE_DESCRIPTION);
   assertNoEmDash('drone title', DRONE_TITLE);
   assertNoEmDash('drone description', DRONE_DESCRIPTION);
+  assertNoEmDash('nest title', NEST_TITLE);
+  assertNoEmDash('nest description', NEST_DESCRIPTION);
   assertNoEmDash('issuer status', EXTERNAL_ISSUER_STATUS);
   assert.match(EXTERNAL_ISSUER_STATUS, /not configured: AG-TRUST-001 ratified/);
 });

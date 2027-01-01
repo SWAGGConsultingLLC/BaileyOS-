@@ -3,23 +3,28 @@
 export const PUBLIC_INDEXABLE_PATHS = [
   '/',
   '/gate',
+  '/moon',
   '/canon',
   '/age-gate',
   '/drone',
   '/brewing',
   '/brew/mission',
   '/brew/q/001',
+  '/signal-ark',
 ] as const;
 
 export const ROBOTS_ALLOW = [
   '/',
   '/gate',
+  '/moon',
   '/age-gate',
   '/drone',
   '/brewing',
   '/canon',
   '/brew/mission',
   '/brew/q/',
+  '/signal-ark',
+  '/signal-ark/',
 ] as const;
 
 export const ROBOTS_DISALLOW = [
@@ -30,7 +35,7 @@ export const ROBOTS_DISALLOW = [
   '/landing-stone',
   '/ui-view',
   '/steward',
-  '/signal-ark',
+  '/signal-ark/steward',
   '/mission-control',
   '/living-archive',
   '/members',

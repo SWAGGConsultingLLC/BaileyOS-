@@ -1,0 +1,259 @@
+.moon-root {
+  --navy: #0A1628;
+  --navy-2: #0F1E35;
+  --navy-3: #142844;
+  --teal: #0D7377;
+  --teal-2: #14A8AD;
+  --gold: #C9943A;
+  --gold-2: #E8B84B;
+  --paper: #F4F8FF;
+  --muted: #C3D0E3;
+  --line: rgba(201, 148, 58, 0.45);
+  --radius: 20px;
+  box-sizing: border-box;
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--navy);
+  color: var(--paper);
+  font-family: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+.moon-root *,
+.moon-root *::before,
+.moon-root *::after { box-sizing: border-box; }
+
+.moon-root a { color: var(--gold-2); }
+
+.moon-root :focus-visible {
+  outline: 3px solid var(--gold-2);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.moon-root .skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  background: var(--gold-2);
+  color: var(--navy);
+  padding: 10px 16px;
+  font-weight: 700;
+  border-radius: 8px;
+  z-index: 10;
+  text-decoration: none;
+}
+
+.moon-root .skip:focus { top: 8px; }
+
+.moon-root .wrap { width: min(720px, 100% - 40px); margin-inline: auto; }
+
+.moon-root .topbar { border-bottom: 1px solid rgba(244, 248, 255, 0.08); }
+.moon-root .topbar .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 16px;
+}
+.moon-root .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--paper);
+}
+.moon-root .brand-mark { width: 40px; height: 40px; flex: none; }
+.moon-root .brand-name {
+  font-family: var(--font-orbitron), Orbitron, sans-serif;
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: 0.06em;
+}
+.moon-root .org {
+  margin: 0;
+  color: var(--gold-2);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  text-align: right;
+}
+
+.moon-root main { padding-block: 36px 56px; }
+.moon-root .kicker {
+  margin: 0 0 10px;
+  color: var(--teal-2);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+.moon-root h1 {
+  font-family: var(--font-orbitron), Orbitron, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  line-height: 1.15;
+  margin: 0 0 16px;
+}
+.moon-root .lede { margin: 0 0 16px; color: var(--paper); }
+.moon-root .place { margin: 0 0 28px; color: var(--muted); }
+
+.moon-root .panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--navy-2);
+  padding: 22px 20px;
+  margin: 0 0 24px;
+}
+.moon-root .panel h2 { margin: 0 0 10px; font-size: 1.35rem; }
+.moon-root .panel p { margin: 0 0 12px; color: var(--muted); }
+.moon-root .panel p:last-child { margin-bottom: 0; }
+
+.moon-root .enoch-note h2 {
+  font-family: var(--font-crimson), "Crimson Pro", Georgia, serif;
+  font-weight: 600;
+  font-size: 1.55rem;
+}
+.moon-root .enoch-quote {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--gold);
+  background: var(--navy-3);
+  border-radius: 0 12px 12px 0;
+}
+.moon-root .enoch-quote p {
+  margin: 0 0 8px;
+  color: var(--paper);
+  font-family: var(--font-crimson), "Crimson Pro", Georgia, serif;
+  font-size: 1.12rem;
+  line-height: 1.55;
+}
+.moon-root .enoch-quote .enoch-cite {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.moon-root .enoch-soon strong { color: var(--gold-2); }
+.moon-root .enoch-source { font-size: 0.95rem; }
+
+.moon-root .moon-count {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.moon-root .moon-count-unit {
+  background: var(--navy-3);
+  border-radius: 12px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.moon-root .moon-count-amount {
+  display: block;
+  font-weight: 800;
+  font-size: 1.35rem;
+  color: var(--gold-2);
+}
+.moon-root .moon-count-label {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.moon-root .calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.moon-root .day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 92px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: var(--navy-2);
+  border: 1px solid rgba(244, 248, 255, 0.1);
+  text-decoration: none;
+  color: var(--paper);
+}
+.moon-root .day-cell.locked { opacity: 0.55; }
+.moon-root .day-cell.today { border-color: var(--gold-2); }
+.moon-root .day-cell.marked { box-shadow: inset 0 0 0 1px var(--teal-2); }
+.moon-root .day-num { font-weight: 800; font-size: 0.95rem; }
+.moon-root .day-phase { color: var(--muted); font-size: 0.68rem; text-align: center; line-height: 1.2; }
+.moon-root .moon-glyph { display: block; }
+
+.moon-root .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 12px 22px;
+  border-radius: 14px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.moon-root a.btn-primary,
+.moon-root button.btn-primary { background: var(--gold-2); color: var(--navy); }
+.moon-root a.btn-secondary { background: transparent; color: var(--paper); border-color: var(--teal-2); }
+.moon-root .moon-note { color: var(--muted); }
+.moon-root .moon-attend-done { color: var(--gold-2); font-weight: 700; }
+.moon-root .moon-share { display: grid; gap: 12px; margin-top: 16px; }
+.moon-root .moon-share-choice {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.moon-root .moon-share-hint { display: block; color: var(--muted); font-size: 0.95rem; }
+.moon-root .progress-days { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.moon-root .progress-days li {
+  min-width: 40px;
+  text-align: center;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: var(--navy-3);
+  color: var(--gold-2);
+  font-weight: 700;
+}
+.moon-root .badge {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  color: var(--gold-2);
+  font-weight: 700;
+}
+.moon-root footer {
+  border-top: 1px solid rgba(244, 248, 255, 0.1);
+  padding-block: 28px;
+  text-align: center;
+}
+.moon-root footer p { margin: 0; color: var(--muted); }
+
+@media (min-width: 720px) {
+  .moon-root .wrap { width: min(760px, 100% - 48px); }
+  .moon-root .day-cell { min-height: 108px; }
+  .moon-root .day-phase { font-size: 0.75rem; }
+}
+@media (max-width: 520px) {
+  .moon-root .org { font-size: 0.72rem; letter-spacing: 0.08em; }
+  .moon-root .brand-name { font-size: 1.05rem; }
+  .moon-root .btn { width: 100%; }
+  .moon-root .calendar { gap: 6px; }
+  .moon-root .day-cell { min-height: 86px; padding: 6px 2px; }
+  .moon-root .day-phase { font-size: 0.62rem; }
+}

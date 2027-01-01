@@ -1,11 +1,13 @@
 import React from 'react';
 import { CanonAside } from '@/components/gate/CanonAside';
+import { LivingArchiveFishGame } from '@/components/rooms/LivingArchiveFishGame';
 import {
   ARCHIVE_DOCTRINE,
   ARCHIVE_PANELS,
   ARCHIVE_READ_ONLY_LINKS,
   ARCHIVE_RETENTION_DAYS,
 } from '@/lib/rooms/livingArchive';
+import { PRIZE_NOTE } from '@/lib/rooms/fishGame';
 
 const CARD = 'rounded-2xl border border-[#C9943A]/50 bg-[#120e08] px-4 py-3';
 const TAP = 'inline-flex min-h-12 items-center font-semibold text-[#f2e2c4] underline';
@@ -13,16 +15,16 @@ const TAP = 'inline-flex min-h-12 items-center font-semibold text-[#f2e2c4] unde
 export function LivingArchiveRoom() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <p className="text-sm font-bold tracking-widest text-[#C9943A]">LIVING ARCHIVE · RETENTION ROOM</p>
+      <p className="text-sm font-bold tracking-widest text-[#C9943A]">LIVING ARCHIVE · FISH GAME</p>
       <h1 className="mt-2 text-3xl font-bold">Living Archive</h1>
       <p className="mt-4 text-lg text-gray-200">
-        This is the historical record, retention, and cycle room. It is read-only.
-        A saved age row is not this check, and this page does not write one.
+        Signed-in members who passed the 18+ step can play the orbiting fish game here.
+        Playing never opens the Age Gate, never skips LinkedIn sign-in, and never writes an age row.
       </p>
       <p className="mt-3 text-sm text-gray-300">{ARCHIVE_DOCTRINE}</p>
-      <p className="mt-3 font-mono text-sm text-[#f2e2c4]" role="status">
-        Source STATIC FRAMING. Live archive data is PENDING.
-      </p>
+      <p className="mt-3 text-sm text-[#C9943A]">{PRIZE_NOTE}</p>
+
+      <LivingArchiveFishGame />
 
       <section className={`mt-8 ${CARD}`} aria-labelledby="retention-cycle">
         <h2 id="retention-cycle" className="text-xl font-semibold text-white">28-day lunar retention cycle</h2>

@@ -28,7 +28,7 @@ export async function serveRestoredPage(pathname: string): Promise<Response> {
     return new NextResponse('Not found', { status: 404, headers: PRIVATE });
   }
   const title = RESTORED_PAGE_TITLES[pathname];
-  const ageOpen = ageGateCookieOpen(cookies().get(AGE_GATE_COOKIE)?.value);
+  const ageOpen = await ageGateCookieOpen(cookies().get(AGE_GATE_COOKIE)?.value);
   const token = cookies().get(SUITE_COOKIE)?.value ?? '';
   const marker = cookies().get('baileyos_suite_signin')?.value ?? '';
   const session = token ? await readSuiteSession(token, marker) : null;

@@ -12,7 +12,7 @@ import { AI_CRAWLER_AGENTS, AI_CRAWLER_DENY } from '../seo/aiCrawlers.ts';
 import { GATE_DESCRIPTION, GATE_OG_TITLE, GATE_TITLE, gatePageMetadata } from '../seo/metadata.ts';
 import { LINKEDIN_BOT, robotsDocument } from '../seo/robots.ts';
 import { DEFAULT_SITE_URL } from '../seo/site.ts';
-import { LAUNCH_ROOMS, gateKind, gateOutcome, humanNextPath, landingStonePageForApi, pageForGatedApi, prefersHtmlDocument, redirectUrl, roomLabel, safeNextPath } from './policy.ts';
+import { LAUNCH_ROOMS, gateKind, gateOutcome, humanNextPath, isMoonPath, landingStonePageForApi, moonReturnPath, pageForGatedApi, prefersHtmlDocument, redirectUrl, roomLabel, safeNextPath } from './policy.ts';
 
 const app = new URL('../../', import.meta.url);
 
@@ -21,15 +21,15 @@ function outcome(pathname: string, hasSession: boolean, oasisMatches = false) {
 }
 
 test('signed-out visitors to gated rooms are sent to /gate, and open rooms stay open', () => {
-  for (const path of ['/data-nest', '/data-nest/verify', '/landing-stone', '/landing-stone/', '/landing-stone/workspace', '/landing-stone/cockpit', '/landing-stone/prototype', '/landing-stone/type-check', '/landing-stone/index.html', '/landing-stone/prototype.html', '/ui-view', '/steward', '/signal-ark', '/launch', '/oasis', '/members', '/messages']) {
+  for (const path of ['/data-nest', '/data-nest/verify', '/landing-stone', '/landing-stone/', '/landing-stone/workspace', '/landing-stone/cockpit', '/landing-stone/prototype', '/landing-stone/type-check', '/landing-stone/index.html', '/landing-stone/prototype.html', '/ui-view', '/steward', '/signal-ark/steward', '/launch', '/oasis', '/members', '/messages']) {
     const result = outcome(path, false);
     assert.equal(result.action, 'redirect', path);
     if (result.action === 'redirect') assert.match(result.location, /^\/gate\?next=/);
   }
-  for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/landing-stone/workspace', '/api/steward/report', '/api/signal-ark/reveal', '/api/signal-ark/steward', '/api/members', '/api/messages']) {
+  for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/landing-stone/workspace', '/api/steward/report', '/api/signal-ark/steward', '/api/members', '/api/messages']) {
     assert.deepEqual(outcome(path, false), { action: 'unauthorized', noindex: true });
   }
-  for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/place', '/api/placements', '/api/oracle', '/ark', '/mission-control/ark-dashboard', '/age-gate', '/drone']) {
+  for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/gate/event', '/api/age-gate/override', '/api/place', '/api/placements', '/api/oracle', '/api/canon/visit', '/api/canon/total', '/ark', '/mission-control/ark-dashboard', '/age-gate', '/drone', '/api/nest/search', '/moon', '/moon/day/1', '/moon/og', '/signal-ark', '/signal-ark/og', '/signal-ark/s/abc', '/api/signal-ark/reveal', '/api/signal-ark/share']) {
     const result = outcome(path, false);
     assert.equal(result.action, 'allow', path);
     if (result.action === 'allow') assert.equal(result.noindex, path === '/gate');
@@ -50,6 +50,9 @@ test('living archive and mission control wait for the 18+ step after sign-in', (
   if (archive.action === 'redirect') assert.equal(archive.location, '/oasis?next=%2Fliving-archive');
   if (mission.action === 'redirect') assert.equal(mission.location, '/oasis?next=%2Fmission-control');
   assert.equal(outcome('/living-archive', true, true).action, 'allow');
+  assert.equal(outcome('/api/living-archive/progress', false).action, 'unauthorized');
+  assert.equal(outcome('/api/living-archive/progress', true, false).action, 'unauthorized');
+  assert.equal(outcome('/api/living-archive/progress', true, true).action, 'allow');
   assert.equal(outcome('/data-nest', true, false).action, 'allow');
   assert.equal(outcome('/signal-ark', true, false).action, 'allow');
   assert.equal(outcome('/api/data-nest/continuity', true, false).action, 'allow');
@@ -74,7 +77,8 @@ test('a locked Landing Stone API maps to the matching page after sign-in', () =>
   assert.equal(landingStonePageForApi('/api/landing-stone/slots'), '/landing-stone');
   assert.equal(landingStonePageForApi('/api/data-nest/continuity'), null);
   assert.equal(pageForGatedApi('/api/data-nest/continuity'), '/data-nest');
-  assert.equal(pageForGatedApi('/api/signal-ark/reveal'), '/signal-ark');
+  assert.equal(pageForGatedApi('/api/signal-ark/reveal'), null);
+  assert.equal(pageForGatedApi('/api/signal-ark/steward'), '/signal-ark/steward');
   assert.equal(pageForGatedApi('/api/steward/report'), '/steward');
   assert.equal(pageForGatedApi('/api/members'), '/members');
   assert.equal(pageForGatedApi('/api/messages'), '/messages');
@@ -117,6 +121,29 @@ test('the next path cannot leave this host', () => {
   assert.equal(safeNextPath('/data-nest/%2e%2e/etc'), null);
   assert.equal(safeNextPath('/gate'), null);
   assert.equal(safeNextPath(''), null);
+});
+
+test('a signed-in moon visitor can return only to a same-site moon path', () => {
+  assert.equal(isMoonPath('/moon'), true);
+  assert.equal(isMoonPath('/moon/'), true);
+  assert.equal(isMoonPath('/moon/day/1'), true);
+  assert.equal(isMoonPath('/moon/day/28'), true);
+  assert.equal(isMoonPath('/moon-calendar'), false);
+  assert.equal(isMoonPath('/launch'), false);
+  assert.equal(roomLabel('/moon'), 'Moon calendar');
+  assert.equal(roomLabel('/moon/day/4'), 'Moon calendar');
+  assert.equal(moonReturnPath('/moon'), '/moon');
+  assert.equal(moonReturnPath('/moon/day/1'), '/moon/day/1');
+  assert.equal(moonReturnPath('/moon/day/28'), '/moon/day/28');
+  assert.equal(moonReturnPath('/launch'), null);
+  assert.equal(moonReturnPath('/landing-stone'), null);
+  assert.equal(moonReturnPath('https://evil.example/moon'), null);
+  assert.equal(moonReturnPath('//evil.example/moon'), null);
+  assert.equal(moonReturnPath('/\\evil'), null);
+  assert.equal(moonReturnPath('/moon/../../launch'), null);
+  assert.equal(moonReturnPath('/moon/%2e%2e/launch'), null);
+  assert.equal(moonReturnPath('/moon/day/1?as=Ada'), '/moon/day/1');
+  assert.equal(moonReturnPath('/moon/day/1?next=https://evil.example'), null);
 });
 
 test('the canon sits beside the gate and is not one of the locked rooms', () => {
@@ -177,6 +204,7 @@ test('the signed-out gate shows the Steward authority card under the suite line'
   assert.match(page, /Skip to main content/);
   assert.match(page, /href="#main"/);
   assert.match(page, /href="\/signal-ark"/);
+  assert.match(page, /href="\/moon"/);
   assert.match(page, /SIGN-IN REQUIRED/);
   assert.match(page, /800-272-3900/);
   assert.match(page, /1-844-265-2372/);
@@ -252,10 +280,12 @@ test('the signed-out gate is indexable and carries LinkedIn share tags', () => {
   assert.equal(everyoneAllow.includes('/gate'), true);
   assert.deepEqual(linkedinAllow, everyoneAllow);
   assert.deepEqual(linkedinDisallow, everyoneDisallow);
-  for (const path of ['/suite', '/oasis', '/launch', '/data-nest', '/landing-stone', '/ui-view', '/steward', '/signal-ark', '/mission-control', '/living-archive', '/members', '/messages']) {
+  for (const path of ['/suite', '/oasis', '/launch', '/data-nest', '/landing-stone', '/ui-view', '/steward', '/signal-ark/steward', '/mission-control', '/living-archive', '/members', '/messages']) {
     assert.equal(everyoneDisallow.includes(path), true, path);
     assert.equal(everyoneAllow.includes(path), false, path);
   }
+  assert.equal(everyoneDisallow.includes('/signal-ark'), false);
+  assert.equal(everyoneAllow.includes('/signal-ark'), true);
 });
 
 test('the public gate footer shows the proprietary SWAGG Consulting line', () => {
@@ -313,7 +343,7 @@ test('a signed-out browser opening a gated API is sent to the shared access page
     ['/api/landing-stone/corridor', '/landing-stone'],
     ['/api/landing-stone/slots', '/landing-stone'],
     ['/api/data-nest/continuity', '/data-nest'],
-    ['/api/signal-ark/reveal', '/signal-ark'],
+    ['/api/signal-ark/steward', '/signal-ark/steward'],
     ['/api/steward/report', '/steward'],
     ['/api/members', '/members'],
     ['/api/messages', '/messages'],
@@ -338,7 +368,7 @@ test('programmatic signed-out gated API calls still get the JSON lock', async ()
     '/api/landing-stone/cockpit',
     '/api/landing-stone/cockpit/ring',
     '/api/data-nest/continuity',
-    '/api/signal-ark/reveal',
+    '/api/signal-ark/steward',
     '/api/steward/report',
     '/api/members',
     '/api/messages',
@@ -374,6 +404,19 @@ test('the shared access page names the locked room and keeps the welcome lines',
   assert.equal(/\bproof\b/i.test(files), false);
   assert.equal(/tamper-proof/i.test(files), false);
   assert.equal(/\bSAFE\b/.test(files), false);
+});
+
+test('moon visitors see public calendar copy, and signed-in moon returns skip the seat ask', () => {
+  const page = readFileSync(new URL('app/gate/page.tsx', app), 'utf8');
+  assert.match(page, /moonReturnPath/);
+  assert.match(page, /isMoonPath\(next\)/);
+  assert.match(page, /The moon calendar is open to everyone\./);
+  assert.match(page, /Sign in with LinkedIn to mark the days you showed up\./);
+  assert.match(page, /is locked for now/);
+  assert.match(page, /Nothing opens until the Steward says so\./);
+  assert.match(page, /redirect\(moonNext \?\? next\)/);
+  assert.equal(page.includes('The moon calendar is locked for now'), false);
+  assert.equal(/[\u2014\u2013]/.test(page), false);
 });
 
 test('robots lists a full disallow group for each named AI crawler', () => {

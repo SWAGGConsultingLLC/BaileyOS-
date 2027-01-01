@@ -8,7 +8,7 @@ import { stewardDepthAccess } from './access.ts';
 import { cleanLayerInput, mergeLayers, NOT_CONNECTED_NOTE } from './layers.ts';
 import { withDepth } from './pageHtml.ts';
 import { DEFAULT_LAYERS, revealAtDepth } from './reveal.ts';
-import { homeBook, scanCanon, type CanonScan } from './scan.ts';
+import { homeBook, readVerse, scanCanon, type CanonScan } from './scan.ts';
 
 const app = new URL('../../', import.meta.url);
 const canonRoot = new URL('../../../canon/', import.meta.url);
@@ -18,7 +18,8 @@ test('the inquiry index matches a fresh read of the 81 Canon', () => {
   const saved = JSON.parse(readFileSync(new URL('../../data/signal-ark/inquiry-index.json', import.meta.url), 'utf8')) as CanonScan;
   assert.deepEqual(saved, scanned);
   const count = (name: string) => scanned.hits.filter(hit => hit.names.includes(name as 'Enoch')).length;
-  assert.equal(count('Enoch'), 15);
+  assert.equal(scanned.hits.length, 442);
+  assert.equal(count('Enoch'), 50);
   assert.equal(count('Jacob'), 372);
   assert.equal(count('Ezekiel'), 3);
   assert.equal(count('Jonah'), 17);
@@ -26,7 +27,11 @@ test('the inquiry index matches a fresh read of the 81 Canon', () => {
   assert.equal(scanned.books.length, 81);
   const henok = homeBook('Enoch', scanned.books);
   assert.equal(henok?.n, 14);
-  assert.equal(henok?.hasText, false);
+  assert.equal(henok?.hasText, true);
+  assert.deepEqual(readVerse({ n: '14a', t: 'A lettered Charles verse.' }, 0), { verse: '14a', text: 'A lettered Charles verse.' });
+  const enoch = JSON.parse(readFileSync(new URL('../../../canon/texts/14.json', import.meta.url), 'utf8')) as { parts: { chapters: unknown[][] }[] };
+  const labels = enoch.parts[0].chapters.flat().map((verse, index) => readVerse(verse, index)?.verse);
+  assert.equal(labels.includes('14a'), true);
   assert.equal(homeBook('Jacob', scanned.books), null);
   assert.equal(homeBook('Jonah', scanned.books)?.hasText, true);
   assert.equal(homeBook('Ezekiel', scanned.books)?.n, 32);
@@ -42,7 +47,7 @@ test('depth shows more canon evidence as the visitor goes further, and nothing i
     assert.equal(inquiry.lines, undefined);
     assert.equal(inquiry.excerpts, undefined);
   }
-  assert.equal(surface.inquiries.find(item => item.name === 'Enoch')?.home?.hasText, false);
+  assert.equal(surface.inquiries.find(item => item.name === 'Enoch')?.home?.hasText, true);
   assert.equal(surface.inquiries.find(item => item.name === 'Jacob')?.home, null);
 
   const opened = revealAtDepth(scan, 'opened');
@@ -112,7 +117,9 @@ test('the public Signal Ark sign-in opens the suite gate and does not keep a pag
   assert.match(html, /Sign in to view/);
   assert.equal(html.includes('Sign in to light'), false);
   assert.match(html, /Next in the corridor: Landing Stone/);
-  assert.equal(html.includes('/api/signal-ark'), false);
+  assert.equal(html.includes('/api/signal-ark/steward'), false);
+  assert.equal(html.includes('/api/signal-ark/reveal'), false);
+  assert.match(html, /\/api\/signal-ark\/passages/);
   assert.equal(html.includes('id="auth-email"'), false);
   assert.equal(html.includes('id="auth-pass"'), false);
   assert.equal(html.includes('auth-email'), false);
@@ -135,6 +142,7 @@ test('Signal Ark keeps its page and only appends the depth script', () => {
   assert.match(served, /OPEN THE ARK/);
   assert.match(served, /#puzzle-box-screen\{position:fixed/);
   assert.match(served, /host\.id = 'ark-depth'/);
+  assert.match(original, /ARK_LAST_CANON_SEARCH/);
   assert.equal(served.includes('age_verifications'), false);
   assert.equal(served.includes('age_assertions'), false);
   assert.match(client, /\/api\/signal-ark\/reveal\?depth=/);

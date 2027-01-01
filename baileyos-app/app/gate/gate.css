@@ -199,6 +199,8 @@
   color: var(--muted);
   font-size: 0.98rem;
 }
+.gate-root .moon-cycle-note + .moon-cycle-note { margin-top: 10px; }
+.gate-root .moon-cycle-note a { font-weight: 700; }
 .gate-root .room-lock {
   margin: 0 0 24px;
   padding: 18px 18px 8px;
@@ -448,6 +450,12 @@
   margin: 0 0 6px;
 }
 .gate-root .canon p { margin: 0; color: var(--muted); }
+.gate-root .moon-link {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.gate-root .moon-link a { font-weight: 700; }
 
 .gate-root footer {
   border-top: 1px solid rgba(244, 248, 255, 0.1);

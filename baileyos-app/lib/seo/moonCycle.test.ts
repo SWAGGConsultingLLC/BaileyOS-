@@ -59,6 +59,7 @@ test('gate banner source stays free of forbidden words and prices', () => {
   assert.match(page, /MoonCycleBanner/);
   assert.match(page, /gateJsonLd/);
   assert.match(banner, /MOON_CYCLE_DURING_HEADLINE/);
+  assert.match(banner, /href="\/moon"/);
   assert.match(readFileSync(new URL('./moonCycle.ts', import.meta.url), 'utf8'), /Free now through Jan 28/);
   assert.equal(FORBIDDEN.test(files), false);
   assert.equal(EM_DASH.test(files), false);
