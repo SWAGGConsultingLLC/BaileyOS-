@@ -32,3 +32,10 @@ export async function POST(req: Request) {
   if (marker) res.cookies.set(SUITE_SIGNIN_COOKIE, marker, cookieOptions());
   return res;
 }
+
+export async function DELETE() {
+  const res = NextResponse.json({ ok: true }, { headers: PRIVATE });
+  res.cookies.set(SUITE_COOKIE, '', { path: '/', maxAge: 0 });
+  res.cookies.set(SUITE_SIGNIN_COOKIE, '', { path: '/', maxAge: 0 });
+  return res;
+}

@@ -104,9 +104,10 @@ test('Brittany and Artem are not stewards by name', () => {
 
 test('the public Signal Ark sign-in opens the suite gate and does not keep a page password login', () => {
   const html = readFileSync(new URL('../../../signal-ark/index.html', import.meta.url), 'utf8');
-  assert.match(html, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/signal-ark(?!\/)/);
-  assert.match(html, /https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/signal-ark\/steward/);
-  assert.match(html, /id="auth-linkedin" href="https:\/\/baileyos-app\.vercel\.app\/gate\?next=\/signal-ark">Continue with LinkedIn/);
+  assert.match(html, /href="\/gate\?next=\/signal-ark"/);
+  assert.match(html, /\/gate\?next=\/signal-ark\/steward/);
+  assert.match(html, /id="auth-linkedin" href="\/gate\?next=\/signal-ark">Continue with LinkedIn/);
+  assert.equal(html.includes('https://baileyos-app.vercel.app/gate?next=/signal-ark'), false);
   assert.equal(html.includes('SIGN IN TO ARK'), false);
   assert.equal(html.includes('function signIn'), false);
   assert.match(html, /SIGN IN AS OWNER \/ STEWARD/);
@@ -119,6 +120,10 @@ test('the public Signal Ark sign-in opens the suite gate and does not keep a pag
   assert.match(html, /Next in the corridor: Landing Stone/);
   assert.equal(html.includes('/api/signal-ark/steward'), false);
   assert.equal(html.includes('/api/signal-ark/reveal'), false);
+  assert.match(html, /\/api\/signal-ark\/dashboard/);
+  assert.match(html, /Signed in as /);
+  assert.match(html, /this account is not a steward/);
+  assert.match(html, /refreshDashboard/);
   assert.match(html, /\/api\/signal-ark\/passages/);
   assert.equal(html.includes('id="auth-email"'), false);
   assert.equal(html.includes('id="auth-pass"'), false);

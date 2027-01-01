@@ -54,11 +54,16 @@ export default function SuiteReturn() {
         setMessage('360° Brewing did not confirm this sign-in. The map email account is unchanged.');
         return;
       }
-      await fetch('/api/gate/session', {
+      const saved = await fetch('/api/gate/session', {
         method: 'POST',
         headers: { authorization: `Bearer ${token}` },
         cache: 'no-store',
-      }).catch(() => undefined);
+      }).catch(() => null);
+      if (!saved?.ok) {
+        setFailed(true);
+        setMessage('The sign-in finished, but this browser could not keep the suite session. Stay in this browser and try again.');
+        return;
+      }
       const gateNext = safeNextPath(sessionStorage.getItem(GATE_NEXT_KEY));
       if (gateNext) {
         sessionStorage.removeItem(GATE_NEXT_KEY);
