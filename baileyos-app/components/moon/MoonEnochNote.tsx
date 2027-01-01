@@ -24,10 +24,10 @@ function EnochQuote({ item }: { item: MoonEnochCitation }) {
   return (
     <blockquote className="enoch-quote">
       <p>{item.quote}</p>
-      <footer>
+      <p className="enoch-cite">
         <a href={item.href}>{moonEnochCitationLabel(item)}</a>
         <span> R. H. Charles, 1913</span>
-      </footer>
+      </p>
     </blockquote>
   );
 }

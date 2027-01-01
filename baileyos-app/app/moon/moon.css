@@ -130,7 +130,8 @@
   font-size: 1.12rem;
   line-height: 1.55;
 }
-.moon-root .enoch-quote footer {
+.moon-root .enoch-quote .enoch-cite {
+  margin: 0;
   color: var(--muted);
   font-size: 0.88rem;
 }
