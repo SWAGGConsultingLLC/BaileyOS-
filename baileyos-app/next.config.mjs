@@ -23,6 +23,12 @@ export default {
       '/supabase/schema.sql': ['./data/restored-pages/**/*'],
       '/mission-control/README.md': ['./data/restored-pages/**/*'],
       '/api/data-nest/gemini': ['./api/**/*', './vendor/python/**/*'],
+      '/brewing/opengraph-image': ['./public/brew/360-brewing-logo.png'],
+      '/brewing/twitter-image': ['./public/brew/360-brewing-logo.png'],
+      '/brew/mission/opengraph-image': ['./public/brew/360-brewing-logo.png'],
+      '/brew/mission/twitter-image': ['./public/brew/360-brewing-logo.png'],
+      '/brew/q/[id]/opengraph-image': ['./public/brew/360-brewing-logo.png'],
+      '/brew/q/[id]/twitter-image': ['./public/brew/360-brewing-logo.png'],
     },
   },
   async headers() {

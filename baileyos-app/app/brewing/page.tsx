@@ -3,17 +3,12 @@ import { BrewingHomeView } from '@/components/brew/BrewingHome';
 import { JsonLd } from '@/components/JsonLd';
 import { readActiveBrewQuestion } from '@/lib/brew/catalog';
 import { QUESTION_PROMPT } from '@/lib/brew/question001';
-import { BREWING_DESCRIPTION, BREWING_TITLE } from '@/lib/seo/copy';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
-import { publicPageMetadata } from '@/lib/seo/metadata';
+import { brewingShareMetadata } from '@/lib/seo/share';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = publicPageMetadata({
-  title: BREWING_TITLE,
-  description: BREWING_DESCRIPTION,
-  path: '/brewing',
-});
+export const metadata: Metadata = brewingShareMetadata();
 
 export default async function BrewingHome() {
   let id = '001';

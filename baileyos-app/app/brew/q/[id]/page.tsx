@@ -5,19 +5,24 @@ import { QuestionBallot } from '@/components/brew/QuestionBallot';
 import { ballotInitial } from '@/lib/brew/ballot';
 import { readPublicQuestion } from '@/lib/brew/catalog';
 import { questionKey } from '@/lib/brew/questions';
-import { BREWING_DESCRIPTION } from '@/lib/seo/copy';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
-import { GATE_IMAGE_PATH, publicPageMetadata } from '@/lib/seo/metadata';
+import { questionShareMetadata } from '@/lib/seo/share';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   if (!questionKey(params.id)) return { title: '360° Brewing', robots: { index: false, follow: false } };
-  return publicPageMetadata({
-    title: `360° Brewing | Question #${params.id}`,
-    description: BREWING_DESCRIPTION,
+  let prompt: string | null = null;
+  try {
+    const question = await readPublicQuestion(params.id);
+    prompt = question?.prompt ?? null;
+  } catch {
+    prompt = null;
+  }
+  return questionShareMetadata({
+    id: params.id,
     path: `/brew/q/${params.id}`,
-    imagePath: GATE_IMAGE_PATH,
+    prompt,
   });
 }
 
