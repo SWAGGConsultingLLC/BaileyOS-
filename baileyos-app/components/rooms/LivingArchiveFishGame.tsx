@@ -469,7 +469,12 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
         {counter ? (
           <p className="font-mono text-lg text-white" role="status">{counter}</p>
         ) : null}
-        <FishSharePanel bestRound={progress.bestRound} score={progress.score} badges={progress.badges} />
+        <FishSharePanel
+          bestRound={signedIn ? progress.bestRound : Math.max(visitBestRef.current, round)}
+          score={signedIn ? progress.score : 0}
+          badges={signedIn ? progress.badges : []}
+          member={signedIn}
+        />
       </div>
       <div className="mt-4 overflow-hidden rounded-2xl border border-[#C9943A]/40 bg-black">
         <canvas
@@ -484,7 +489,13 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
       </div>
       <p className="mt-3 font-mono text-sm text-[#f2e2c4]" role="status">{status}</p>
       <p className="mt-2 text-lg text-white">Score {progress.score} · Best round {progress.bestRound}{round ? ` · Current round ${round}` : ''}</p>
-      <FishSharePanel panelId="fish-share-result" bestRound={progress.bestRound} score={progress.score} badges={progress.badges} />
+      <FishSharePanel
+        panelId="fish-share-result"
+        bestRound={signedIn ? progress.bestRound : Math.max(visitBestRef.current, round)}
+        score={signedIn ? progress.score : 0}
+        badges={signedIn ? progress.badges : []}
+        member={signedIn}
+      />
       <h3 className="mt-4 text-base font-semibold text-white">Progress badges</h3>
       <ul className="mt-2 grid gap-2 sm:grid-cols-2">
         {FISH_PROGRESS_BADGES.map(badge => (
