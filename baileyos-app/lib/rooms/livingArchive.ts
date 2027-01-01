@@ -21,11 +21,6 @@ export const ARCHIVE_READ_ONLY_LINKS = [
     title: 'Mission Control',
     detail: 'Operational command room for the active corridor. This archive stays read-only.',
   },
-  {
-    href: 'https://os.swaggconsulting.com/mission-control/living-archive.html',
-    title: 'Standalone archive notes',
-    detail: 'Public Living Archive visualizer. This gated room does not copy its counts or invent a substitute feed.',
-  },
 ] as const;
 
 export type ArchivePanel = {
@@ -53,11 +48,5 @@ export const ARCHIVE_PANELS: ArchivePanel[] = [
     title: 'Archived record overview',
     status: 'PENDING',
     detail: 'Live archive data is not wired to this gated room. No record, vote, or timestamp is shown.',
-  },
-  {
-    id: 'standalone-notes',
-    title: 'Standalone archive notes',
-    status: 'STATIC FRAMING',
-    detail: 'The public Living Archive visualizer remains a separate static page. This gated room does not copy its live counts or invent a substitute feed.',
   },
 ];

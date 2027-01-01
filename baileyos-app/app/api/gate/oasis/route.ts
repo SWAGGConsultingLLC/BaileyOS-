@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { LAUNCH_PATH, OASIS_COOKIE, SUITE_COOKIE, redirectUrl, safeNextPath } from '@/lib/gate/policy';
+import { recordGateEventQuietly } from '@/lib/gate/event';
 import { readSuiteSession } from '@/lib/gate/session';
 
 function requestOrigin(req: Request): string {
@@ -23,11 +24,16 @@ export async function POST(req: Request) {
   const session = await readSuiteSession(token, marker);
   const origin = requestOrigin(req);
   if (!session) return NextResponse.redirect(new URL('/gate', origin), 303);
+  if (form?.get('confirm') === 'no') {
+    await recordGateEventQuietly('vercel_oasis', 'backed_out');
+    return NextResponse.redirect(new URL(LAUNCH_PATH, origin), 303);
+  }
   if (form?.get('confirm') !== '18') {
     const again = new URL('/oasis', origin);
     again.searchParams.set('next', next);
     return NextResponse.redirect(again, 303);
   }
+  await recordGateEventQuietly('vercel_oasis', 'yes');
   const res = NextResponse.redirect(new URL(next, origin), 303);
   res.cookies.set(OASIS_COOKIE, session.subject, {
     httpOnly: true,

@@ -32,6 +32,8 @@ function roomCopy(): string {
     readFileSync(new URL('components/rooms/LivingArchiveRoom.tsx', app), 'utf8'),
     readFileSync(new URL('lib/rooms/missionControl.ts', app), 'utf8'),
     readFileSync(new URL('lib/rooms/livingArchive.ts', app), 'utf8'),
+    readFileSync(new URL('lib/rooms/fishGame.ts', app), 'utf8'),
+    readFileSync(new URL('components/rooms/LivingArchiveFishGame.tsx', app), 'utf8'),
   ].join('\n');
 }
 
@@ -69,12 +71,14 @@ test('the two rooms render distinct copy, links, and structure', () => {
   assert.match(mission, /href="\/canon"/);
   for (const name of CORRIDOR_NAMES) assert.match(mission, new RegExp(name));
 
-  assert.match(archive, /LIVING ARCHIVE · RETENTION ROOM/);
+  assert.match(archive, /LIVING ARCHIVE · FISH GAME/);
   assert.match(archive, /28-day lunar retention cycle/);
   assert.match(archive, /Closed cycles/);
   assert.match(archive, /Archived record overview/);
   assert.match(archive, /href="\/canon"/);
-  assert.match(archive, /href="https:\/\/os\.swaggconsulting\.com\/mission-control\/living-archive\.html"/);
+  assert.equal(archive.includes('living-archive.html'), false);
+  assert.match(archive, /Real prizes may come later/);
+  assert.match(archive, /Living Archive fish game/);
   assert.match(archive, /AI prepares, Steward ABSCS81 decides/);
   assert.match(archive, /PENDING/);
   assert.equal(archive.includes('Active corridor path'), false);
@@ -127,5 +131,5 @@ test('room copy follows steward wording and launch details distinguish the rooms
   assert.equal(/\b\d{5}\b/.test(rendered), false);
   assert.equal(COMMAND_ROOMS.some((room) => room.href === '/living-archive'), true);
   assert.match(LAUNCH_ROOMS.find((room) => room.href === '/mission-control')?.detail || '', /Command room/);
-  assert.match(LAUNCH_ROOMS.find((room) => room.href === '/living-archive')?.detail || '', /28-day retention/);
+  assert.match(LAUNCH_ROOMS.find((room) => room.href === '/living-archive')?.detail || '', /Fish game/);
 });

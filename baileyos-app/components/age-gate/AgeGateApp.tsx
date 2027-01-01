@@ -58,6 +58,8 @@ export function AgeGateApp({ nextPath = null }: { nextPath?: string | null }) {
   const [witness, setWitness] = useState<WitnessEntry[]>([]);
   const [liveMode, setLiveMode] = useState<OperatingMode>('online');
   const [note, setNote] = useState('Self-attestation stays in this browser tab. It is never sent.');
+  const [steward, setSteward] = useState(false);
+  const answered = React.useRef(false);
 
   useEffect(() => {
     const nav = navigator as Navigator & {
@@ -66,9 +68,39 @@ export function AgeGateApp({ nextPath = null }: { nextPath?: string | null }) {
     setLiveMode(detectOperatingMode(readConnectionHint(nav)));
     const current = readWitnessLog(storage(), Date.now());
     setWitness(current);
-    if (nextPath && current.some(entry => witnessEntryVerified(entry))) {
-      window.location.replace(nextPath);
-    }
+    void fetch('/api/age-gate/override', { credentials: 'include', cache: 'no-store' })
+      .then(async res => {
+        const body = await res.json().catch(() => null) as { steward?: unknown } | null;
+        setSteward(body?.steward === true);
+      })
+      .catch(() => setSteward(false));
+    const shown = JSON.stringify({ gate: 'age_gate', event: 'shown' });
+    void fetch('/api/gate/event', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: shown,
+      keepalive: true,
+    }).catch(() => undefined);
+    const onLeave = () => {
+      if (answered.current) return;
+      const body = JSON.stringify({ gate: 'age_gate', event: 'backed_out' });
+      try {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/gate/event', new Blob([body], { type: 'application/json' }));
+          return;
+        }
+      } catch {
+        // Fall through.
+      }
+      void fetch('/api/gate/event', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+        keepalive: true,
+      }).catch(() => undefined);
+    };
+    window.addEventListener('pagehide', onLeave);
+    return () => window.removeEventListener('pagehide', onLeave);
   }, [nextPath]);
 
   const evaluationTimeUtc = useMemo(() => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), [check, liveMode, authorized]);
@@ -120,7 +152,11 @@ export function AgeGateApp({ nextPath = null }: { nextPath?: string | null }) {
     return entry;
   }
 
-  function authorizeOverride() {
+  async function authorizeOverride() {
+    if (!steward) {
+      setNote('Only a signed-in Steward can record an override. The gate holds.');
+      return;
+    }
     if (!readout.stewardReachable) {
       setNote('Steward unreachable. Fail-closed. The gate holds. Nothing auto-opens.');
       return;
@@ -141,6 +177,29 @@ export function AgeGateApp({ nextPath = null }: { nextPath?: string | null }) {
       setNote('Override refused. A verified PII-free Witness Log entry is required. The gate holds.');
       return;
     }
+    const res = await fetch('/api/age-gate/override', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ loggedAuthority: true, next: nextPath }),
+    }).catch(() => null);
+    if (!res || res.status === 403) {
+      setAuthorized(false);
+      setNote('Override refused. Only a signed-in Steward can open this gate. No cookie was set.');
+      return;
+    }
+    if (!res.ok) {
+      setAuthorized(false);
+      setNote('Override could not be recorded. The gate holds.');
+      return;
+    }
+    answered.current = true;
+    void fetch('/api/gate/event', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ gate: 'age_gate', event: 'yes' }),
+      keepalive: true,
+    }).catch(() => undefined);
     setAuthorized(true);
     setNote('Recoverable steward override recorded in the local Witness Log. The three-axis readout is unchanged.');
     if (nextPath) window.location.replace(nextPath);
@@ -148,7 +207,14 @@ export function AgeGateApp({ nextPath = null }: { nextPath?: string | null }) {
 
   function holdGate() {
     setAuthorized(false);
+    answered.current = true;
     if (loggedAuthority) writeWitness('hold');
+    void fetch('/api/gate/event', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ gate: 'age_gate', event: 'no' }),
+      keepalive: true,
+    }).catch(() => undefined);
     setNote('Held. A human kept the gate closed.');
   }
 
@@ -218,25 +284,31 @@ export function AgeGateApp({ nextPath = null }: { nextPath?: string | null }) {
         <p className="mt-2 text-lg">{check?.recommendation ?? 'Prepare a self-attestation fallback, or wait for a trusted external issuer credential.'}</p>
         <p className="mt-2 text-lg">Axis 1 Fail, confirmed revocation, a replay hit, missing or invalid UTC time, and a stale bundle are hard vetoes. A steward override cannot open those. Recoverable exceptions, such as Untrusted self-attestation with Axis 1 Pass, need logged authority and a verified PII-free Witness Log entry.</p>
         <p className="mt-2 text-lg">Steward ABSCS81 decides. A prepared check is not a decision. NO ACTIVE VETO is a status label, not an opening.</p>
-        <label className="mt-3 flex min-h-12 items-center gap-3 text-lg">
-          <input
-            type="checkbox"
-            checked={loggedAuthority}
-            onChange={(event) => setLoggedAuthority(event.target.checked)}
-          />
-          Steward acts under logged authority
-        </label>
+        {steward ? (
+          <label className="mt-3 flex min-h-12 items-center gap-3 text-lg">
+            <input
+              type="checkbox"
+              checked={loggedAuthority}
+              onChange={(event) => setLoggedAuthority(event.target.checked)}
+            />
+            Steward acts under logged authority
+          </label>
+        ) : (
+          <p className="mt-3 text-lg">Only a signed-in Steward can record an override. A visitor cannot open this gate.</p>
+        )}
         <p role="status" className="mt-2 text-lg">{note}</p>
         <p className="mt-2 font-mono text-sm tracking-[0.12em] text-[#C9943A]">{gateHoldReadout({ gateHolds, overrideLogged: authorized, hardVeto })}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={authorizeOverride}
-            disabled={!readout.stewardReachable || hardVeto || !recoverable || authorized}
-            className={`${TAP} border-emerald-400/50 text-emerald-200 disabled:opacity-40`}
-          >
-            {authorized ? 'Override already recorded' : overrideButtonLabel({ stewardReachable: readout.stewardReachable, hardVeto, recoverable })}
-          </button>
+          {steward ? (
+            <button
+              type="button"
+              onClick={() => void authorizeOverride()}
+              disabled={!readout.stewardReachable || hardVeto || !recoverable || authorized}
+              className={`${TAP} border-emerald-400/50 text-emerald-200 disabled:opacity-40`}
+            >
+              {authorized ? 'Override already recorded' : overrideButtonLabel({ stewardReachable: readout.stewardReachable, hardVeto, recoverable })}
+            </button>
+          ) : null}
           <button type="button" onClick={holdGate} className={`${TAP} border-rose-400/50 text-rose-200`}>
             Hold
           </button>

@@ -133,4 +133,6 @@ test('the restored-page lock does not write an age row', () => {
   assert.equal(src.includes('age_verifications'), false);
   assert.equal(src.includes('age_assertions'), false);
   assert.match(readFileSync(new URL('components/age-gate/AgeGateApp.tsx', app), 'utf8'), /appendWitnessEntry/);
+  assert.equal(readFileSync(new URL('lib/restored-pages/render.ts', app), 'utf8').includes("document.cookie = 'baileyos_age_gate=open"), false);
+  assert.match(readFileSync(new URL('components/age-gate/AgeGateApp.tsx', app), 'utf8'), /\/api\/age-gate\/override/);
 });

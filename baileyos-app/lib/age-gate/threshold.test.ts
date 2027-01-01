@@ -67,8 +67,10 @@ test('the threshold module and page never send or persist a birth year', () => {
     'components/age-gate/AgeGateApp.tsx',
   ];
   const src = files.map((file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')).join('\n');
-  assert.equal(src.includes('fetch('), false);
+  const app = readFileSync(new URL('../../components/age-gate/AgeGateApp.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /localStorage\.setItem\([^)]*birthYear/);
+  assert.doesNotMatch(app, /JSON\.stringify\([^)]*birthYear/);
+  assert.doesNotMatch(app, /fetch\([^)]*birthYear/);
   assert.match(src, /never sent/i);
-  assert.match(readFileSync(new URL('../../components/age-gate/AgeGateApp.tsx', import.meta.url), 'utf8'), /birthYear/);
+  assert.match(app, /birthYear/);
 });
