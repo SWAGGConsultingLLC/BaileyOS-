@@ -80,6 +80,9 @@ test('the migration and Hostinger snippet keep the privacy rules', () => {
   assert.match(sql, /gate_yes/);
   assert.match(sql, /gate_no/);
   assert.match(sql, /backed_out/);
+  for (const category of ['logged_out_visitor', 'logged_in', 'blocked', 'canon_reader', 'canon_app', 'canon_download']) {
+    assert.match(sql, new RegExp(category));
+  }
   assert.match(sql, /record_gate_event/);
   assert.match(sql, /security definer/i);
   assert.match(sql, /living_archive_progress/);

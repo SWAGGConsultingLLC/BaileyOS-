@@ -69,6 +69,10 @@ class AssemblePagesTest(unittest.TestCase):
             self.assertIn(target, text)
             self.assertIn("Grand Junction, CO", text)
             self.assertNotIn("\u2014", text)
+            if relative == "signal-ark/index.html":
+                self.assertNotIn("Sign-in is required", text)
+                self.assertIn("No login required", text)
+                self.assertIn("Signing in with LinkedIn is optional", text)
 
     def test_moon_urls_redirect_to_the_public_calendar(self) -> None:
         self.assertEqual(MOON_REDIRECTS["moon/index.html"], "https://baileyos-app.vercel.app/moon")

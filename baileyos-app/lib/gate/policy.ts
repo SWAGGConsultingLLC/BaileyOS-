@@ -41,7 +41,7 @@ const SESSION_PREFIXES = [
   '/landing-stone',
   '/ui-view',
   '/steward',
-  '/signal-ark',
+  '/signal-ark/steward',
   '/launch',
   '/oasis',
   '/members',
@@ -49,7 +49,7 @@ const SESSION_PREFIXES = [
   '/api/data-nest',
   '/api/landing-stone',
   '/api/steward',
-  '/api/signal-ark',
+  '/api/signal-ark/steward',
   '/api/members',
   '/api/messages',
   '/api/gate/oasis',
@@ -96,6 +96,7 @@ export function gateKind(pathname: string): GateKind {
   if (startsWithPath(path, '/api/brew')) return 'open';
   if (startsWithPath(path, '/api/suite')) return 'open';
   if (startsWithPath(path, '/api/retention')) return 'open';
+  if (startsWithPath(path, '/api/canon')) return 'open';
   if (isRestoredPage(path)) return 'session';
   if (OASIS_PREFIXES.some(prefix => startsWithPath(path, prefix))) return 'oasis';
   if (SESSION_PREFIXES.some(prefix => startsWithPath(path, prefix))) return 'session';
@@ -184,6 +185,7 @@ export function pageForGatedApi(pathname: string): string | null {
   if (gateKind(path) === 'open') return null;
   const landing = landingStonePageForApi(path);
   if (landing) return landing;
+  if (startsWithPath(path, '/api/signal-ark/steward')) return '/signal-ark/steward';
   if (startsWithPath(path, '/api/signal-ark')) return '/signal-ark';
   if (startsWithPath(path, '/api/steward')) return '/steward';
   if (startsWithPath(path, '/api/data-nest')) return '/data-nest';

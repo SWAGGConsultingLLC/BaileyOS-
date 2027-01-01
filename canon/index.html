@@ -139,6 +139,10 @@ let BOOKS = [], DIVISIONS = [], HAS = new Set();
 const cache = new Map();
 let division = "All", openId = 1, place = { part: 0, chapter: 1, verse: 0 };
 function bookOf(n){ return BOOKS.find(b => b.n === n); }
+function verseParts(line, i){
+  if (line && typeof line === "object") return { n: String(line.n), t: line.t };
+  return { n: String(i + 1), t: line };
+}
 async function load(n){
   if (cache.has(n)) return cache.get(n);
   if (!HAS.has(n)) { cache.set(n, null); return null; }
@@ -221,10 +225,11 @@ async function show(n, next){
   const verses = section.chapters[place.chapter - 1] || [];
   const box = document.createElement("div"); box.className = "verses";
   verses.forEach((line, i) => {
+    const verse = verseParts(line, i);
     const p = document.createElement("p");
-    p.className = "verse" + (place.verse === i + 1 ? " on" : "");
-    const vn = document.createElement("span"); vn.className = "vn"; vn.textContent = String(i + 1);
-    p.append(vn, document.createTextNode(line));
+    p.className = "verse" + (String(place.verse) === verse.n ? " on" : "");
+    const vn = document.createElement("span"); vn.className = "vn"; vn.textContent = verse.n;
+    p.append(vn, document.createTextNode(verse.t));
     box.appendChild(p);
   });
   host.appendChild(box);
@@ -241,7 +246,10 @@ function download(b, data){
     if (data.parts.length > 1) lines.push(part.title, "");
     part.chapters.forEach((chapter, i) => {
       lines.push("Chapter " + (i + 1), "");
-      chapter.forEach((verse, v) => lines.push((v + 1) + " " + verse));
+      chapter.forEach((verse, v) => {
+        const item = verseParts(verse, v);
+        lines.push(item.n + " " + item.t);
+      });
       lines.push("");
     });
   });
@@ -268,9 +276,9 @@ async function search(){
       const section = data.parts[part];
       for (let c = 0; c < section.chapters.length; c++) {
         for (let v = 0; v < section.chapters[c].length; v++) {
-          const line = section.chapters[c][v];
-          if (line.toLowerCase().includes(needle)) {
-            found.push({ n, part, chapter: c + 1, verse: v + 1, text: line });
+          const item = verseParts(section.chapters[c][v], v);
+          if (String(item.t).toLowerCase().includes(needle)) {
+            found.push({ n, part, chapter: c + 1, verse: item.n, text: item.t });
             if (found.length >= 12) break outer;
           }
         }

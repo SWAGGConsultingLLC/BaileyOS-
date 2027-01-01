@@ -192,10 +192,17 @@ def write_redirects(dest: Path) -> None:
         "mission-control/intent-engineering.html": "MISSION CONTROL",
         "mission-control/alignment-compass.html": "MISSION CONTROL",
     }
+    signal_ark_body = (
+        "Signal Ark opens in the BaileyOS app. "
+        "Free to read. No login required. "
+        "Signing in with LinkedIn is optional and only adds your personal dashboard. "
+        "SWAGG Consulting LLC, Grand Junction, CO."
+    )
     for relative, target in REDIRECTS.items():
         path = dest / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(redirect_page(target, titles[relative]), encoding="utf-8")
+        body = signal_ark_body if relative == "signal-ark/index.html" else None
+        path.write_text(redirect_page(target, titles[relative], body=body), encoding="utf-8")
     moon_body = (
         "The 28-day moon calendar opens in the BaileyOS app. "
         "Free to read. No sign-in needed. "
