@@ -85,7 +85,7 @@ export const ORACLE_LIMITS = {
   maxBodyBytes: 48_000,
   rateLimit: 20,
   rateWindowMs: 10 * 60 * 1000,
-  upstreamTimeoutMs: 12_000,
+  upstreamTimeoutMs: 25_000,
   retryBackoffMs: 400,
 };
 
@@ -456,10 +456,12 @@ export async function handleOracle(req: Request, deps: OracleDeps = {}): Promise
   let lastError = 'Could not reach ' + PROVIDER_NAMES[prepared.provider] + '.';
   let lastStatus = 502;
   let lastCode = 'upstream';
+  const deadline = Date.now() + 58_000;
 
   for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
     const model = models[modelIndex];
     for (let attempt = 0; attempt < 2; attempt++) {
+      if ((attempt === 1 || modelIndex > 0) && Date.now() + 3_000 > deadline) break;
       if (attempt === 1 || modelIndex > 0) await wait(ORACLE_LIMITS.retryBackoffMs);
       const upstream = buildUpstream({
         provider: prepared.provider,

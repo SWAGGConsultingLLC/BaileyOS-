@@ -5,7 +5,7 @@ import { allow } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const SYSTEM = 'You review a BaileyOS corridor validator report. Reply with JSON only: {"verdict":"agree"|"disagree"|"uncertain","reason":"one or two sentences"}. agree means the report is a faithful result of its checks, even when the overall result is FAIL or WARN. Do not invent road conditions, alerts, or a precise location. If you cannot tell, use uncertain.';
 

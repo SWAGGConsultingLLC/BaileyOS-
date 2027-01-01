@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { isAmber, isSilver, missingWaterValue, roadKind, schemaStatus } from './liveFeeds.ts';
 
 test('AMBER is only the NWS child-abduction event', () => {
@@ -38,4 +39,11 @@ test('USGS water -999999 is treated as missing', () => {
   assert.equal(missingWaterValue(-999999), true);
   assert.equal(missingWaterValue('-999999'), true);
   assert.equal(missingWaterValue(12.4), false);
+});
+
+test('EONET, WFIGS, and SWPC stay display-only and are not scored', () => {
+  const limits = JSON.parse(readFileSync(new URL('../../validation/freshness_limits.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+  assert.equal('eonet' in limits, false);
+  assert.equal('wfigs' in limits, false);
+  assert.equal('swpc' in limits, false);
 });
