@@ -21,6 +21,17 @@ export type ActDecision =
   | { ok: true; act: CockpitAct }
   | { ok: false; status: 400 | 401 | 403; error: string };
 
+export type CockpitReadDecision =
+  | { ok: true }
+  | { ok: false; status: 401 | 403; error: string };
+
+/** Cockpit GET is Steward only. Signed-out stays 401. A signed-in member without an active grant is 403. */
+export function decideCockpitRead(input: { signedIn: boolean; steward: boolean }): CockpitReadDecision {
+  if (!input.signedIn) return { ok: false, status: 401, error: 'Sign in required.' };
+  if (!input.steward) return { ok: false, status: 403, error: 'Steward only' };
+  return { ok: true };
+}
+
 /** Steward controls only. A missing sign-in and a non-steward both stay out. */
 export function decideCockpitAct(input: {
   signedIn: boolean;
