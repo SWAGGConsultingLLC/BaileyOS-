@@ -140,6 +140,7 @@ test('Signal Ark keeps its page and only appends the depth script', () => {
   assert.match(served, /OPEN THE ARK/);
   assert.match(served, /#puzzle-box-screen\{position:fixed/);
   assert.match(served, /host\.id = 'ark-depth'/);
+  assert.match(original, /ARK_LAST_CANON_SEARCH/);
   assert.equal(served.includes('age_verifications'), false);
   assert.equal(served.includes('age_assertions'), false);
   assert.match(client, /\/api\/signal-ark\/reveal\?depth=/);
