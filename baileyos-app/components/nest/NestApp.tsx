@@ -136,6 +136,7 @@ export function NestApp() {
             <CanonRow key={hit.ref} hit={hit} open={open === hit.ref} onToggle={() => setOpen(open === hit.ref ? null : hit.ref)} />
           ))}
         </ul>
+        {!data?.query ? <p className="mt-3 text-sm text-gray-400">Search a word to read matching 81 Canon verses.</p> : null}
         {data && data.query && data.canon.length === 0 ? <p className="mt-3 text-sm text-gray-400">No Canon verses matched this search.</p> : null}
       </section>
     </main>
@@ -151,7 +152,7 @@ function SignalRow({ row, open, onToggle }: { row: ScoredSignal; open: boolean; 
           <span className="text-gray-400"> · {row.kind}</span>
           <span className="mt-1 block text-sm text-gray-200">{row.summary}</span>
         </span>
-        <span className="shrink-0 text-xs text-gray-400">evidence {row.agreement}</span>
+        <span className="shrink-0 text-xs text-gray-400">evidence weighting {row.agreement}</span>
       </button>
       {open ? (
         <dl className="mt-2 grid gap-1 text-xs text-gray-400">
@@ -174,7 +175,7 @@ function CanonRow({ hit, open, onToggle }: { hit: ScoredCanonHit; open: boolean;
           <span className="text-[#C9943A]">{hit.bookName} {hit.chapter}:{hit.verse}</span>
           <span className="mt-1 block text-sm text-gray-200">{hit.text}</span>
         </span>
-        <span className="shrink-0 text-xs text-gray-400">evidence {hit.agreement}</span>
+        <span className="shrink-0 text-xs text-gray-400">evidence weighting {hit.agreement}</span>
       </button>
       {open ? (
         <p className="mt-2 text-xs text-gray-400">Source {hit.source}. {hit.evidence_label}. Ref {hit.ref}.</p>

@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { admin } from '../../supabaseAdmin';
 import { loadLiveNestSignals } from './live';
@@ -48,6 +48,8 @@ function inquirySignals(nowIso: string): NestSignal[] {
   const file = path.join(process.cwd(), 'data/signal-ark/inquiry-index.json');
   if (!existsSync(file)) return [];
   try {
+    const stamped = statSync(file).mtime.toISOString();
+    const occurred = Number.isFinite(Date.parse(stamped)) ? stamped : nowIso;
     const parsed = JSON.parse(readFileSync(file, 'utf8')) as {
       hits?: { bookName?: string; chapter?: number; verse?: number; names?: string[]; text?: string }[];
     };
@@ -59,7 +61,7 @@ function inquirySignals(nowIso: string): NestSignal[] {
     return [...counts.entries()].map(([name, count]) => signal({
       source: 'signal_ark_inquiry',
       kind: 'canon_inquiry',
-      occurred_at: nowIso,
+      occurred_at: occurred,
       privacy_class: 'public_aggregate',
       region_h3: null,
       summary: `Signal Ark inquiry ${name}: ${count} Canon lines in the committed index.`,
