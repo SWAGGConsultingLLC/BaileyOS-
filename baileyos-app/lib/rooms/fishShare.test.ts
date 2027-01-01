@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DEFAULT_SITE_URL } from '../seo/site.ts';
 import {
+  FISH_SHARE_COPY_NOTE,
   FISH_SHARE_TITLE,
   buildFishShareMessage,
   defaultFishShareText,
@@ -13,21 +14,32 @@ import {
 
 const EM_DASH = /[\u2014\u2013]/;
 
-test('share text and URL stay on the public fish page and omit identity', () => {
+test('share text names the result and puts links at the bottom', () => {
   const url = fishShareUrl(DEFAULT_SITE_URL);
   assert.equal(url, `${DEFAULT_SITE_URL}/fish`);
-  const text = defaultFishShareText(4, url);
-  assert.equal(text, `I reached round 4 in the Signal Fish game on BaileyOS. Free, no login.\n${url}`);
+  const text = defaultFishShareText({ bestRound: 5, score: 150, badges: ['first_sync', 'orbit_keeper'] }, url);
+  assert.equal(text, [
+    'I reached round 5 in the Signal Fish game on BaileyOS.',
+    'Score 150.',
+    'Badge: Orbit Keeper.',
+    'Free, no login.',
+    '',
+    url,
+    '',
+    'BaileyOS home, the free 81 Canon:',
+    'https://os.swaggconsulting.com',
+  ].join('\n'));
   assert.equal(text.includes('LinkedIn'), false);
   assert.equal(/@|subject_id|linkedin\.com\/in\//i.test(text), false);
   assert.equal(EM_DASH.test(text), false);
-  assert.equal(buildFishShareMessage({ round: 4, url, edited: 'Custom line\n' + url }), 'Custom line\n' + url);
+  assert.equal(buildFishShareMessage({ bestRound: 5, score: 150, url, edited: 'Custom line\n' + url }), 'Custom line\n' + url);
   assert.match(defaultFishShareText(0, url), /Free, no login/);
+  assert.equal(defaultFishShareText({ bestRound: 2, score: 30, badges: [] }, url).includes('Badge:'), false);
 });
 
-test('share targets use public destinations and no tracker scripts', () => {
+test('share targets keep working destination URLs and LinkedIn copies the result text', () => {
   const url = fishShareUrl(DEFAULT_SITE_URL);
-  const message = defaultFishShareText(2, url);
+  const message = defaultFishShareText({ bestRound: 2, score: 30, badges: [] }, url);
   const targets = fishShareTargets(url, FISH_SHARE_TITLE, message);
   assert.match(targets.linkedin, /^https:\/\/www\.linkedin\.com\/sharing\/share-offsite\/\?url=/);
   assert.match(targets.x, /^https:\/\/twitter\.com\/intent\/tweet\?/);
@@ -36,10 +48,19 @@ test('share targets use public destinations and no tracker scripts', () => {
   assert.match(targets.email, /^mailto:\?subject=/);
   assert.equal(shouldUseNativeFishShare({ phone: true, canShare: true }), true);
   assert.equal(shouldUseNativeFishShare({ phone: false, canShare: true }), false);
+  assert.equal(FISH_SHARE_COPY_NOTE, 'Text copied, paste it into your post');
   const panel = readFileSync(new URL('../../components/rooms/FishSharePanel.tsx', import.meta.url), 'utf8');
+  const game = readFileSync(new URL('../../components/rooms/LivingArchiveFishGame.tsx', import.meta.url), 'utf8');
   assert.equal(panel.includes('platform.twitter.com'), false);
   assert.equal(panel.includes('connect.facebook.net'), false);
   assert.equal(panel.includes('google-analytics'), false);
   assert.match(panel, /Copy link/);
+  assert.match(panel, /copyResultForLinkedIn/);
+  assert.match(panel, /Opening LinkedIn/);
+  assert.match(panel, /FISH_SHARE_COPY_NOTE/);
+  assert.match(panel, /target="_blank"/);
+  assert.equal(panel.includes('window.open'), false);
   assert.match(panel, /Preview of what will be shared|FISH_SHARE_PREVIEW_LABEL/);
+  assert.match(game, /fish-share-result/);
+  assert.match(game, /bestRound=\{progress\.bestRound\}/);
 });

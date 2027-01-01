@@ -395,8 +395,6 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
   }
 
   const counter = tapCounterLabel({ accepting, tapped: tapCount, length: sequenceLength });
-  const shareRound = Math.max(progress.bestRound, round);
-
   return (
     <section className="mt-8" aria-labelledby="fish-game-title">
       <h2 id="fish-game-title" className="text-xl font-semibold text-white">Signal Fish game</h2>
@@ -428,6 +426,7 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
         {counter ? (
           <p className="font-mono text-lg text-white" role="status">{counter}</p>
         ) : null}
+        <FishSharePanel bestRound={progress.bestRound} score={progress.score} badges={progress.badges} />
       </div>
       <div className="mt-4 overflow-hidden rounded-2xl border border-[#C9943A]/40 bg-black">
         <canvas
@@ -442,7 +441,7 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
       </div>
       <p className="mt-3 font-mono text-sm text-[#f2e2c4]" role="status">{status}</p>
       <p className="mt-2 text-lg text-white">Score {progress.score} · Best round {progress.bestRound}{round ? ` · Current round ${round}` : ''}</p>
-      <FishSharePanel round={shareRound} />
+      <FishSharePanel panelId="fish-share-result" bestRound={progress.bestRound} score={progress.score} badges={progress.badges} />
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {FISH_BADGES.map(badge => (
           <li key={badge.id} className="rounded-xl border border-[#C9943A]/40 px-3 py-2 text-sm text-gray-200">
