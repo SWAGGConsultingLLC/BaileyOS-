@@ -21,15 +21,15 @@ function outcome(pathname: string, hasSession: boolean, oasisMatches = false) {
 }
 
 test('signed-out visitors to gated rooms are sent to /gate, and open rooms stay open', () => {
-  for (const path of ['/data-nest', '/data-nest/verify', '/landing-stone', '/landing-stone/', '/landing-stone/workspace', '/landing-stone/cockpit', '/landing-stone/prototype', '/landing-stone/type-check', '/landing-stone/index.html', '/landing-stone/prototype.html', '/ui-view', '/steward', '/signal-ark', '/launch', '/oasis', '/members', '/messages']) {
+  for (const path of ['/data-nest', '/data-nest/verify', '/landing-stone', '/landing-stone/', '/landing-stone/workspace', '/landing-stone/cockpit', '/landing-stone/prototype', '/landing-stone/type-check', '/landing-stone/index.html', '/landing-stone/prototype.html', '/ui-view', '/steward', '/signal-ark/steward', '/launch', '/oasis', '/members', '/messages']) {
     const result = outcome(path, false);
     assert.equal(result.action, 'redirect', path);
     if (result.action === 'redirect') assert.match(result.location, /^\/gate\?next=/);
   }
-  for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/landing-stone/workspace', '/api/steward/report', '/api/signal-ark/reveal', '/api/signal-ark/steward', '/api/members', '/api/messages']) {
+  for (const path of ['/api/data-nest/continuity', '/api/data-nest/consensus', '/api/landing-stone/slots', '/api/landing-stone/cockpit', '/api/landing-stone/corridor', '/api/landing-stone/workspace', '/api/steward/report', '/api/signal-ark/steward', '/api/members', '/api/messages']) {
     assert.deepEqual(outcome(path, false), { action: 'unauthorized', noindex: true });
   }
-  for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/place', '/api/placements', '/api/oracle', '/ark', '/mission-control/ark-dashboard', '/age-gate', '/drone', '/moon', '/moon/day/1', '/moon/og']) {
+  for (const path of ['/', '/canon', '/canon/', '/suite', '/suite/', '/brewing', '/brew/q/001', '/brew/q/001/vote', '/brew/mission', '/api/brew/q/001/vote', '/api/suite', '/api/gate/session', '/api/place', '/api/placements', '/api/oracle', '/ark', '/mission-control/ark-dashboard', '/age-gate', '/drone', '/moon', '/moon/day/1', '/moon/og', '/signal-ark', '/api/signal-ark/reveal']) {
     const result = outcome(path, false);
     assert.equal(result.action, 'allow', path);
     if (result.action === 'allow') assert.equal(result.noindex, path === '/gate');
@@ -74,7 +74,8 @@ test('a locked Landing Stone API maps to the matching page after sign-in', () =>
   assert.equal(landingStonePageForApi('/api/landing-stone/slots'), '/landing-stone');
   assert.equal(landingStonePageForApi('/api/data-nest/continuity'), null);
   assert.equal(pageForGatedApi('/api/data-nest/continuity'), '/data-nest');
-  assert.equal(pageForGatedApi('/api/signal-ark/reveal'), '/signal-ark');
+  assert.equal(pageForGatedApi('/api/signal-ark/reveal'), null);
+  assert.equal(pageForGatedApi('/api/signal-ark/steward'), '/signal-ark/steward');
   assert.equal(pageForGatedApi('/api/steward/report'), '/steward');
   assert.equal(pageForGatedApi('/api/members'), '/members');
   assert.equal(pageForGatedApi('/api/messages'), '/messages');
@@ -337,7 +338,7 @@ test('a signed-out browser opening a gated API is sent to the shared access page
     ['/api/landing-stone/corridor', '/landing-stone'],
     ['/api/landing-stone/slots', '/landing-stone'],
     ['/api/data-nest/continuity', '/data-nest'],
-    ['/api/signal-ark/reveal', '/signal-ark'],
+    ['/api/signal-ark/steward', '/signal-ark/steward'],
     ['/api/steward/report', '/steward'],
     ['/api/members', '/members'],
     ['/api/messages', '/messages'],
@@ -362,7 +363,7 @@ test('programmatic signed-out gated API calls still get the JSON lock', async ()
     '/api/landing-stone/cockpit',
     '/api/landing-stone/cockpit/ring',
     '/api/data-nest/continuity',
-    '/api/signal-ark/reveal',
+    '/api/signal-ark/steward',
     '/api/steward/report',
     '/api/members',
     '/api/messages',
