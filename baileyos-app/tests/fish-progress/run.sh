@@ -31,5 +31,7 @@ trap cleanup EXIT
 "${PSQL[@]}" -d postgres -c "create database ${DB}"
 "${PSQL[@]}" -d "$DB" -f tests/fish-progress/prelude.sql
 "${PSQL[@]}" -d "$DB" -f supabase/migrations/20270101183000_fish_progress_server_only.sql
+"${PSQL[@]}" -d "$DB" -f supabase/migrations/20270101185445_fish_rejects_append_only.sql
+"${PSQL[@]}" -d "$DB" -f supabase/migrations/20270101185445_fish_rejects_append_only.sql
 "${PSQL[@]}" -d "$DB" -f tests/fish-progress/checks.sql
 echo "Fish progress tests passed on local database ${DB}."

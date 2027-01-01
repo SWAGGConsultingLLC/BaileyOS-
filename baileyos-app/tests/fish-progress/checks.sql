@@ -97,4 +97,26 @@ declare n int;
 begin
   select count(*) into n from public.living_archive_game_rejects where reason = 'fake_score';
   if n <> 1 then raise exception 'reject evidence was not kept'; end if;
+  select count(*) into n from information_schema.role_table_grants
+   where table_schema = 'public' and table_name = 'living_archive_game_rejects'
+     and grantee = 'service_role' and privilege_type in ('UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER');
+  if n <> 0 then raise exception 'service_role still has reject write grants besides insert'; end if;
+  select count(*) into n from information_schema.role_table_grants
+   where table_schema = 'public' and table_name = 'living_archive_game_rejects'
+     and grantee = 'service_role' and privilege_type in ('SELECT', 'INSERT');
+  if n <> 2 then raise exception 'service_role lost reject select or insert'; end if;
+end $$;
+
+do $$
+begin
+  update public.living_archive_game_rejects set reason = 'replay' where reason = 'fake_score';
+  raise exception 'service_role update of reject evidence was allowed';
+exception when insufficient_privilege then null;
+end $$;
+
+do $$
+begin
+  delete from public.living_archive_game_rejects where reason = 'fake_score';
+  raise exception 'service_role delete of reject evidence was allowed';
+exception when insufficient_privilege then null;
 end $$;

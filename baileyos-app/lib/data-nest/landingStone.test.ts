@@ -24,6 +24,17 @@ test('the sequencer migration is new and locks the chain', () => {
   assert.match(epoch, /idempotency key reused/);
 });
 
+test('public ruling records stay read-only for anon and authenticated', () => {
+  const sql = fs.readFileSync(path.join(app, 'supabase/migrations/20270101190427_ruling_records_read_only_public.sql'), 'utf8');
+  assert.match(sql, /Already applied live/);
+  assert.match(sql, /Do not apply this file from the app/);
+  assert.match(sql, /revoke insert, update, delete, truncate, references, trigger on table public.ruling_records from anon, authenticated/);
+  assert.doesNotMatch(sql, /delete from public\.ruling_records/i);
+  assert.doesNotMatch(sql, /update public\.ruling_records/i);
+  assert.doesNotMatch(sql, /truncate public\.ruling_records/i);
+  assert.equal(sql.includes('\u2014'), false);
+});
+
 test('the Landing Stone page starts pending and the two copies match', () => {
   const repo = fs.readFileSync(path.join(root, 'landing-stone/index.html'), 'utf8');
   const served = fs.readFileSync(path.join(app, 'public/landing-stone/index.html'), 'utf8');

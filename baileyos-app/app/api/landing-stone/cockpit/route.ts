@@ -1,7 +1,7 @@
 import { askConfiguredVoters } from '@/lib/data-nest/liveVoters';
 import { CONVENE_CODE, RECORD_CODE, runPythonJson } from '@/lib/data-nest/pythonRun';
 import { appendSequenced, latestRulingHash, listRulingBodies } from '@/lib/data-nest/rulings';
-import { decideCockpitAct, compassRecord } from '@/lib/landing-stone/cockpit';
+import { decideCockpitAct, decideCockpitRead, compassRecord } from '@/lib/landing-stone/cockpit';
 import { dissentBearings, feedMarks, LIGHTS_WIN, placeSeats } from '@/lib/landing-stone/compass';
 import { loadSlotConfig, slotViews } from '@/lib/landing-stone/slots';
 import { allow } from '@/lib/rateLimit';
@@ -57,6 +57,8 @@ async function readActs(): Promise<{ configured: boolean; acts: { act: string; h
 
 export async function GET(req: Request) {
   const who = await stewardOf(req);
+  const access = decideCockpitRead({ signedIn: who.signedIn, steward: who.steward });
+  if (!access.ok) return Response.json({ error: access.error }, { status: access.status, headers: NO_STORE });
   const log = await listRulingBodies();
   const lights = runPythonJson(RECORD_CODE, {
     op: 'lights',

@@ -98,6 +98,21 @@ export default function CockpitPage() {
       headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
     });
     const body = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      setDeck(null);
+      setNote('Sign-in is required to look. Convene, Approve, and Stand down are steward only.');
+      return;
+    }
+    if (res.status === 403) {
+      setDeck(null);
+      setNote('Steward only');
+      return;
+    }
+    if (!res.ok) {
+      setDeck(null);
+      setNote(typeof body.error === 'string' ? body.error : 'The cockpit could not be read.');
+      return;
+    }
     setDeck(body);
     if (body.steward) setNote('You are the steward. Sign-in is required to look.');
     else if (bearer) setNote('You can look and vote. Convene, Approve, and Stand down are steward only.');

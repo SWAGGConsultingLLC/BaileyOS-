@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { compassRecord, decideCockpitAct, lightMeaning } from './cockpit';
+import { compassRecord, decideCockpitAct, decideCockpitRead, lightMeaning } from './cockpit';
 import { acceptRingCenter, DEFAULT_CENTER, dissentBearings, feedMarks, LIGHTS_WIN, placeRelative, placeSeats, pointOnRing, STEWARD_BEARING } from './compass';
 
 const slots = [
@@ -58,6 +58,12 @@ test('the compass point for east is to the right of center', () => {
   assert.equal(east.y, 100);
 });
 
+test('cockpit GET stays closed until an active steward grant is present', () => {
+  assert.deepEqual(decideCockpitRead({ signedIn: false, steward: false }), { ok: false, status: 401, error: 'Sign in required.' });
+  assert.deepEqual(decideCockpitRead({ signedIn: true, steward: false }), { ok: false, status: 403, error: 'Steward only' });
+  assert.deepEqual(decideCockpitRead({ signedIn: true, steward: true }), { ok: true });
+});
+
 test('steward acts stay closed until a steward is signed in', () => {
   assert.equal(decideCockpitAct({ signedIn: false, steward: false, act: 'approve', hasReport: false, head: 'ab'.repeat(32) }).error, 'Steward only');
   assert.equal(decideCockpitAct({ signedIn: true, steward: false, act: 'stand_down', hasReport: false, head: null }).status, 403);
@@ -110,6 +116,8 @@ test('the cockpit page keeps the lights first and the words honest', () => {
   assert.match(page, /href="\/drone"/);
   assert.match(page, /Steward only/);
   assert.match(page, /Sign-in is required to look/);
+  assert.match(page, /res\.status === 403/);
+  assert.match(page, /setDeck\(null\)/);
   assert.equal(page.includes('No account is needed to look'), false);
   assert.match(page, /lightMeaning/);
   assert.match(words, /What this means/);
@@ -125,4 +133,24 @@ test('the cockpit page keeps the lights first and the words honest', () => {
   assert.match(migration, /approve/);
   assert.match(migration, /stand_down/);
   assert.match(migration, /append-only/);
+});
+
+test('cockpit GET uses the same Steward grant check as POST and does not read acts first', () => {
+  const route = readFileSync(new URL('../../app/api/landing-stone/cockpit/route.ts', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../app/landing-stone/cockpit/page.tsx', import.meta.url), 'utf8');
+  const compass = readFileSync(new URL('../../components/ui-view/CompassCockpit.tsx', import.meta.url), 'utf8');
+  assert.match(route, /readStewardGrant/);
+  assert.match(route, /isActiveSteward/);
+  assert.match(route, /decideCockpitRead/);
+  const getAt = route.indexOf('export async function GET');
+  const postAt = route.indexOf('export async function POST');
+  const getBody = route.slice(getAt, postAt);
+  assert.match(getBody, /decideCockpitRead/);
+  assert.ok(getBody.indexOf('decideCockpitRead') < getBody.indexOf('readActs'));
+  assert.match(getBody, /status: access\.status/);
+  assert.match(page, /res\.status === 401/);
+  assert.match(page, /res\.status === 403/);
+  assert.match(compass, /res\.ok && body\.steward === true/);
+  assert.equal(page.includes('\u2014'), false);
+  assert.equal(route.includes('\u2014'), false);
 });

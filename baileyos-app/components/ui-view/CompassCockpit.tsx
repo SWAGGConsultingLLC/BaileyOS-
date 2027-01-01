@@ -270,8 +270,8 @@ export function CompassCockpit({
       headers: token ? { authorization: `Bearer ${token}` } : {},
     }).then(async (res) => {
       const body = await res.json().catch(() => ({}));
-      setSteward({ signedIn: Boolean(token), steward: body.steward === true });
-      if (body.lights) setLights(body.lights);
+      setSteward({ signedIn: Boolean(token), steward: res.ok && body.steward === true });
+      if (res.ok && body.lights) setLights(body.lights);
     }).catch(() => undefined);
   }, [token]);
 

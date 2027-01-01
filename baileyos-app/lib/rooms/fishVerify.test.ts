@@ -284,3 +284,15 @@ test('the migration keeps existing rows and removes direct authenticated writes'
   assert.doesNotMatch(sql, /update public\.living_archive_progress/i);
   assert.equal(/\u2014/.test(sql), false);
 });
+
+test('the reject log stays append-only for the service role', () => {
+  const sql = readFileSync(new URL('supabase/migrations/20270101185445_fish_rejects_append_only.sql', ROOT), 'utf8');
+  assert.match(sql, /Already applied live/);
+  assert.match(sql, /Do not apply this file from the app/);
+  assert.match(sql, /revoke update, delete, truncate, references, trigger on table public.living_archive_game_rejects from service_role/);
+  assert.match(sql, /grant select, insert on table public.living_archive_game_rejects to service_role/);
+  assert.doesNotMatch(sql, /delete from public\.living_archive_game_rejects/i);
+  assert.doesNotMatch(sql, /update public\.living_archive_game_rejects/i);
+  assert.doesNotMatch(sql, /truncate public\.living_archive_game_rejects/i);
+  assert.equal(/\u2014/.test(sql), false);
+});
