@@ -34,6 +34,7 @@ const OPEN_EXACT = new Set([
   '/api/gate/session',
   '/api/gate/event',
   '/api/age-gate/override',
+  '/api/nest/search',
 ]);
 
 const SESSION_PREFIXES = [

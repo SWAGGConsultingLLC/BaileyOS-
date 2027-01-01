@@ -12,6 +12,10 @@ export const DRONE_TITLE = 'Drone continuity · BaileyOS';
 export const DRONE_DESCRIPTION =
   `Drone continuity readout for BaileyOS in ${PUBLIC_PLACE}. Online, Degraded, and Dark states with the three-axis assurance readout.`;
 
+export const NEST_TITLE = 'Nest signals · BaileyOS';
+export const NEST_DESCRIPTION =
+  `Shared telemetry record for BaileyOS in ${PUBLIC_PLACE}. Search captured signals and the 81 Canon. Agreement is evidence weighting, not a ruling.`;
+
 export const BREWING_TITLE = '360° Brewing · BaileyOS';
 export const BREWING_DESCRIPTION =
   `360° Brewing from ${ORGANIZATION_NAME} in ${PUBLIC_PLACE}. Public questions, one verified vote per person, and results counted in the open.`;
