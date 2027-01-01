@@ -23,12 +23,15 @@ import { allow as memoryAllow } from './rateLimit';
  *   403 forbidden       Origin is not on the allow list
  *   401 auth            the upstream rejected the server credential
  *   429 rate_limit      this proxy (20 / 10 min / IP) or the upstream
- *   502 upstream        the provider failed, including GitHub Models' retired endpoint
+ *   502 upstream        the provider failed
  *   503 not_configured  that provider's env var is empty
+ *   503 retired         GitHub Models was retired on July 30, 2026
  *
  * CORS allows https://os.swaggconsulting.com, https://swaggconsultingllc.github.io,
- * https://www.swaggconsulting.com, and http(s) localhost / 127.0.0.1 / ::1.
+ * https://www.swaggconsulting.com, https://baileyos-app.vercel.app, the other
+ * built-in app hosts, the request's own origin, and http(s) localhost / 127.0.0.1 / ::1.
  * A request with no Origin (a server caller) is accepted and still rate limited.
+ * Gemini 503 and timeout get one retry after a short wait, then gemini-3.6-flash.
  *
  * Rate limits use the in-memory fixed window in lib/rateLimit.ts (key "oracle:<ip>").
  * On Vercel that counter is per instance, same as the map's placement limiter.
@@ -38,10 +41,14 @@ import { allow as memoryAllow } from './rateLimit';
 export const ORACLE_PROVIDERS = ['grok', 'gemini', 'github'] as const;
 export type OracleProvider = (typeof ORACLE_PROVIDERS)[number];
 
-/** Ids verified 2026-11-13. Add a model here before any client may request it. */
+/**
+ * Ids verified against the provider docs.
+ * Gemini flash ids checked 2027-01-01 on https://ai.google.dev/gemini-api/docs/models
+ * gemini-3.8-flash is the default. gemini-3.6-flash is the listed stable flash fallback.
+ */
 export const ORACLE_MODELS: Record<OracleProvider, readonly string[]> = {
   grok: ['grok-4.7'],
-  gemini: ['gemini-3.8-flash'],
+  gemini: ['gemini-3.8-flash', 'gemini-3.6-flash'],
   github: ['openai/gpt-4o-mini'],
 };
 
@@ -50,6 +57,9 @@ export const ORACLE_DEFAULT_MODEL: Record<OracleProvider, string> = {
   gemini: 'gemini-3.8-flash',
   github: 'openai/gpt-4o-mini',
 };
+
+/** Stable flash fallback from the same Google models list. Not a preview id. */
+export const ORACLE_GEMINI_FALLBACK = 'gemini-3.6-flash';
 
 export const ORACLE_ENV: Record<OracleProvider, string> = {
   grok: 'XAI_API_KEY',
@@ -61,6 +71,9 @@ export const ORACLE_ORIGINS = [
   'https://os.swaggconsulting.com',
   'https://swaggconsultingllc.github.io',
   'https://www.swaggconsulting.com',
+  'https://baileyos-app.vercel.app',
+  'https://enter.swaggconsulting.com',
+  'https://360degreebrewing.swaggconsulting.com',
 ] as const;
 
 export const ORACLE_LIMITS = {
@@ -72,6 +85,8 @@ export const ORACLE_LIMITS = {
   maxBodyBytes: 48_000,
   rateLimit: 20,
   rateWindowMs: 10 * 60 * 1000,
+  upstreamTimeoutMs: 25_000,
+  retryBackoffMs: 400,
 };
 
 const PROVIDER_NAMES: Record<OracleProvider, string> = {
@@ -96,10 +111,12 @@ export type OracleDeps = {
   fetchImpl?: typeof fetch;
   allowImpl?: (key: string, limit: number, windowMs: number) => boolean;
   env?: Record<string, string | undefined>;
+  sleepImpl?: (ms: number) => Promise<void>;
 };
 
-export function isAllowedOrigin(origin: string | null): boolean {
+export function isAllowedOrigin(origin: string | null, requestOrigin?: string | null): boolean {
   if (!origin) return false;
+  if (requestOrigin && origin === requestOrigin) return true;
   if ((ORACLE_ORIGINS as readonly string[]).includes(origin)) return true;
   let url: URL;
   try { url = new URL(origin); } catch { return false; }
@@ -247,9 +264,9 @@ export function readUpstreamReply(provider: OracleProvider, status: number, data
     if (provider === 'github' && !chatReply(data)) {
       return {
         ok: false,
-        status: 502,
-        code: 'upstream',
-        error: 'GitHub Models did not return a chat completion. GitHub retired the inference API on July 30, 2026.',
+        status: 503,
+        code: 'retired',
+        error: 'GitHub Models is retired and unavailable. GitHub shut that service down on July 30, 2026.',
       };
     }
     const reply = provider === 'gemini' ? geminiText(data) : chatReply(data);
@@ -264,12 +281,30 @@ export function readUpstreamReply(provider: OracleProvider, status: number, data
     return { ok: false, status: 401, code: 'auth', error: 'The server credential for ' + name + ' was rejected.' };
   }
   const detail = safeDetail(snippet, secret);
+  if (status === 503 || /high demand|unavailable|overloaded/i.test(snippet)) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'upstream',
+      error: name + ' is busy right now' + (detail ? ': ' + detail : '. Wait a moment and try again.'),
+    };
+  }
   return {
     ok: false,
     status: 502,
     code: 'upstream',
     error: name + ' returned HTTP ' + status + '.' + (detail ? ' ' + detail : ''),
   };
+}
+
+export function notConfiguredMessage(provider: OracleProvider): string {
+  if (provider === 'grok') return 'Grok is not set up on this server, so no reply was made.';
+  if (provider === 'gemini') return 'Gemini is not set up on this server, so no reply was made.';
+  return 'GitHub Models is retired and unavailable. GitHub shut that service down on July 30, 2026.';
+}
+
+export function retiredGithubMessage(): string {
+  return 'GitHub Models is retired and unavailable. GitHub shut that service down on July 30, 2026.';
 }
 
 function chatReply(data: unknown): string {
@@ -315,41 +350,73 @@ function safeDetail(text: string, secret: string): string {
   return out.slice(0, 180);
 }
 
-function corsHeaders(origin: string | null): Headers {
+function requestOriginOf(req: Request): string | null {
+  try { return new URL(req.url).origin; } catch { return null; }
+}
+
+function corsHeaders(origin: string | null, requestOrigin?: string | null): Headers {
   const headers = new Headers();
   headers.set('Vary', 'Origin');
   headers.set('Cache-Control', 'no-store');
-  if (origin && isAllowedOrigin(origin)) headers.set('Access-Control-Allow-Origin', origin);
+  if (origin && isAllowedOrigin(origin, requestOrigin)) headers.set('Access-Control-Allow-Origin', origin);
   return headers;
 }
 
-function jsonResponse(origin: string | null, status: number, body: unknown, extra?: Record<string, string>): Response {
-  const headers = corsHeaders(origin);
+function jsonResponse(origin: string | null, status: number, body: unknown, extra?: Record<string, string>, requestOrigin?: string | null): Response {
+  const headers = corsHeaders(origin, requestOrigin);
   headers.set('Content-Type', 'application/json; charset=utf-8');
   if (extra) for (const [key, value] of Object.entries(extra)) headers.set(key, value);
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function isRetryable(status: number | null, timedOut: boolean): boolean {
+  return timedOut || status === 503;
+}
+
+async function callUpstream(
+  fetchImpl: typeof fetch,
+  upstream: { url: string; headers: Record<string, string>; body: unknown },
+): Promise<{ res: Response | null; timedOut: boolean; failed: boolean }> {
+  try {
+    const res = await fetchImpl(upstream.url, {
+      method: 'POST',
+      headers: upstream.headers,
+      body: JSON.stringify(upstream.body),
+      signal: AbortSignal.timeout(ORACLE_LIMITS.upstreamTimeoutMs),
+    });
+    return { res, timedOut: false, failed: false };
+  } catch (err) {
+    const timedOut = Boolean(err && typeof err === 'object' && 'name' in err && ((err as { name?: string }).name === 'TimeoutError' || (err as { name?: string }).name === 'AbortError'));
+    return { res: null, timedOut, failed: true };
+  }
+}
+
 export async function handleOracle(req: Request, deps: OracleDeps = {}): Promise<Response> {
   const origin = req.headers.get('origin');
-  if (origin && !isAllowedOrigin(origin)) {
-    return jsonResponse(null, 403, { error: 'Origin is not allowed.', code: 'forbidden' });
+  const selfOrigin = requestOriginOf(req);
+  const reply = (status: number, body: unknown, extra?: Record<string, string>) => jsonResponse(origin, status, body, extra, selfOrigin);
+  if (origin && !isAllowedOrigin(origin, selfOrigin)) {
+    return jsonResponse(null, 403, { error: 'Origin is not allowed.', code: 'forbidden' }, undefined, selfOrigin);
   }
   if (req.method === 'OPTIONS') {
-    const headers = corsHeaders(origin);
+    const headers = corsHeaders(origin, selfOrigin);
     headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
     headers.set('Access-Control-Allow-Headers', 'Content-Type');
     headers.set('Access-Control-Max-Age', '86400');
     return new Response(null, { status: 204, headers });
   }
   if (req.method !== 'POST') {
-    return jsonResponse(origin, 405, { error: 'Use POST.', code: 'bad_request' });
+    return reply(405, { error: 'Use POST.', code: 'bad_request' });
   }
 
   const allowImpl = deps.allowImpl || memoryAllow;
   const ip = clientIp(req);
   if (!allowImpl('oracle:' + ip, ORACLE_LIMITS.rateLimit, ORACLE_LIMITS.rateWindowMs)) {
-    return jsonResponse(origin, 429, {
+    return reply(429, {
       error: 'Too many oracle requests from this network. Try again in a few minutes.',
       code: 'rate_limit',
     }, { 'Retry-After': String(Math.ceil(ORACLE_LIMITS.rateWindowMs / 1000)) });
@@ -357,56 +424,85 @@ export async function handleOracle(req: Request, deps: OracleDeps = {}): Promise
 
   const declared = Number(req.headers.get('content-length') || 0);
   if (Number.isFinite(declared) && declared > ORACLE_LIMITS.maxBodyBytes) {
-    return jsonResponse(origin, 400, { error: 'Request body is too large.', code: 'bad_request' });
+    return reply(400, { error: 'Request body is too large.', code: 'bad_request' });
   }
 
   let payload: unknown;
   try { payload = await req.json(); } catch {
-    return jsonResponse(origin, 400, { error: 'Request body must be JSON.', code: 'bad_request' });
+    return reply(400, { error: 'Request body must be JSON.', code: 'bad_request' });
   }
   const prepared = prepareOracle(payload);
-  if (!prepared.ok) return jsonResponse(origin, prepared.status, { error: prepared.error, code: prepared.code });
+  if (!prepared.ok) return reply(prepared.status, { error: prepared.error, code: prepared.code });
+
+  if (prepared.provider === 'github') {
+    return reply(503, { error: retiredGithubMessage(), code: 'retired' });
+  }
 
   const env = deps.env || process.env;
   const secret = (env[ORACLE_ENV[prepared.provider]] || '').trim();
   if (!secret) {
-    return jsonResponse(origin, 503, {
-      error: PROVIDER_NAMES[prepared.provider] + ' is not configured on the server.',
+    return reply(503, {
+      error: notConfiguredMessage(prepared.provider),
       code: 'not_configured',
     });
   }
 
-  const upstream = buildUpstream({
-    provider: prepared.provider,
-    model: prepared.model,
-    system: prepared.system,
-    messages: prepared.messages,
-    key: secret,
-  });
   const fetchImpl = deps.fetchImpl || fetch;
-  let res: Response;
-  try {
-    res = await fetchImpl(upstream.url, {
-      method: 'POST',
-      headers: upstream.headers,
-      body: JSON.stringify(upstream.body),
-      signal: AbortSignal.timeout(25_000),
-    });
-  } catch {
-    return jsonResponse(origin, 502, {
-      error: 'Could not reach ' + PROVIDER_NAMES[prepared.provider] + '.',
-      code: 'upstream',
-    });
-  }
+  const wait = deps.sleepImpl || sleep;
+  const models = prepared.provider === 'gemini' && prepared.model !== ORACLE_GEMINI_FALLBACK
+    ? [prepared.model, ORACLE_GEMINI_FALLBACK]
+    : [prepared.model];
 
-  const raw = await res.text();
-  let data: unknown = null;
-  try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
-  const parsed = readUpstreamReply(prepared.provider, res.status, data, raw, secret);
-  if (!parsed.ok) return jsonResponse(origin, parsed.status, { error: parsed.error, code: parsed.code });
-  const body = JSON.stringify({ reply: parsed.reply, provider: prepared.provider, model: prepared.model });
-  if (secret && body.includes(secret)) {
-    return jsonResponse(origin, 502, { error: PROVIDER_NAMES[prepared.provider] + ' returned an unusable reply.', code: 'upstream' });
+  let lastError = 'Could not reach ' + PROVIDER_NAMES[prepared.provider] + '.';
+  let lastStatus = 502;
+  let lastCode = 'upstream';
+  const deadline = Date.now() + 58_000;
+
+  for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
+    const model = models[modelIndex];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if ((attempt === 1 || modelIndex > 0) && Date.now() + 3_000 > deadline) break;
+      if (attempt === 1 || modelIndex > 0) await wait(ORACLE_LIMITS.retryBackoffMs);
+      const upstream = buildUpstream({
+        provider: prepared.provider,
+        model,
+        system: prepared.system,
+        messages: prepared.messages,
+        key: secret,
+      });
+      const called = await callUpstream(fetchImpl, upstream);
+      if (called.failed || !called.res) {
+        lastStatus = 502;
+        lastCode = 'upstream';
+        lastError = called.timedOut
+          ? PROVIDER_NAMES[prepared.provider] + ' did not answer in time.'
+          : 'Could not reach ' + PROVIDER_NAMES[prepared.provider] + '.';
+        if (attempt === 0 && isRetryable(null, called.timedOut || called.failed)) continue;
+        break;
+      }
+      const raw = await called.res.text();
+      let data: unknown = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+      const parsed = readUpstreamReply(prepared.provider, called.res.status, data, raw, secret);
+      if (parsed.ok) {
+        const body = JSON.stringify({ reply: parsed.reply, provider: prepared.provider, model });
+        if (secret && body.includes(secret)) {
+          return reply(502, { error: PROVIDER_NAMES[prepared.provider] + ' returned an unusable reply.', code: 'upstream' });
+        }
+        return reply(200, {
+          reply: parsed.reply,
+          provider: prepared.provider,
+          model,
+          fallback: model !== prepared.model,
+        });
+      }
+      lastStatus = parsed.status;
+      lastCode = parsed.code;
+      lastError = parsed.error;
+      if (attempt === 0 && isRetryable(called.res.status, false)) continue;
+      if (called.res.status === 503 || parsed.status === 503) break;
+      return reply(parsed.status, { error: parsed.error, code: parsed.code });
+    }
   }
-  return jsonResponse(origin, 200, { reply: parsed.reply, provider: prepared.provider, model: prepared.model });
+  return reply(lastStatus, { error: lastError, code: lastCode });
 }

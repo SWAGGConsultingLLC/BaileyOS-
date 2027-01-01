@@ -46,10 +46,10 @@ export const TELEMETRY_INVENTORY: InventoryRow[] = [
   },
   {
     source: 'canon_reads',
-    lives: 'Live Supabase. Concurrent work may lock this table. Nest reads counts only.',
-    fields: 'book, chapter, part, created_at',
-    privacy: 'public_aggregate counts by book. Individual rows are not returned.',
-    retention: 'No retention found at inventory time.',
+    lives: 'Live Supabase. SELECT is Steward-only after the lock migration. Public totals come from canon_reads_book_totals().',
+    fields: 'Locked table: book, chapter, part, created_at. Public function: book name and count only.',
+    privacy: 'Locked table rows are steward_only. Public callers may see only canon_reads_book_totals.',
+    retention: 'Rows are kept. No 28-day purge on this table.',
   },
   {
     source: 'Signal Ark inquiries and depth',

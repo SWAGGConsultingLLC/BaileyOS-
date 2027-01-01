@@ -8,7 +8,7 @@ export type SceneGeometry =
 
 export type SceneFeature = {
   id: string;
-  layer: 'corridor' | 'nodes' | 'user' | 'quakes' | 'nws' | 'roads' | 'amber' | 'silver' | 'observation';
+  layer: 'corridor' | 'nodes' | 'user' | 'quakes' | 'nws' | 'roads' | 'amber' | 'silver' | 'observation' | 'eonet' | 'wfigs';
   title: string;
   summary: string;
   geometry: SceneGeometry;
@@ -31,6 +31,8 @@ const PRIORITY: Record<string, number> = {
   amber: 3,
   silver: 3,
   quake: 4,
+  eonet: 3,
+  wfigs: 3,
   observation: 5,
   other: 5,
   node: 8,

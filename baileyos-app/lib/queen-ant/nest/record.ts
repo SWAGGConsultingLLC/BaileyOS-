@@ -136,25 +136,37 @@ async function assembleFromTables(now: Date): Promise<NestSignal[]> {
     }));
   }
 
-  const canonReads = await safeSelect('canon_reads', 'book, created_at');
-  const byBook = new Map<number, { count: number; latest: string }>();
-  for (const row of canonReads) {
-    const book = Number(row.book);
-    if (!Number.isInteger(book)) continue;
-    const prev = byBook.get(book) || { count: 0, latest: nowIso };
-    prev.count += 1;
-    prev.latest = asIso(row.created_at, prev.latest);
-    byBook.set(book, prev);
+  try {
+    const totals = await admin().rpc('canon_reads_book_totals');
+    if (!totals.error && Array.isArray(totals.data)) {
+      for (const row of totals.data as unknown as Row[]) {
+        const book = typeof row.book === 'string' ? row.book : '';
+        const count = typeof row.count === 'number' ? row.count : Number(row.count);
+        if (!book || !Number.isFinite(count)) continue;
+        rows.push(signal({
+          source: 'canon_reads_book_totals',
+          kind: 'canon_read_count',
+          occurred_at: nowIso,
+          privacy_class: 'public_aggregate',
+          region_h3: null,
+          summary: `Canon reads for ${book}: ${count}`,
+          ref: `canon_reads_book_totals:${book}`,
+        }));
+      }
+    }
+  } catch {
+    // Public totals stay absent when the aggregate function is not available.
   }
-  for (const [book, info] of byBook) {
+
+  for (const row of await safeSelect('canon_reads', 'id, book, chapter, created_at')) {
     rows.push(signal({
       source: 'canon_reads',
-      kind: 'canon_read_count',
-      occurred_at: info.latest,
-      privacy_class: 'public_aggregate',
+      kind: 'canon_read',
+      occurred_at: asIso(row.created_at, nowIso),
+      privacy_class: 'steward_only',
       region_h3: null,
-      summary: `Canon reads for book ${book}: ${info.count}`,
-      ref: `canon_reads:book:${book}`,
+      summary: `Canon read book ${row.book} chapter ${row.chapter}`,
+      ref: `canon_reads:${row.id}`,
     }));
   }
 

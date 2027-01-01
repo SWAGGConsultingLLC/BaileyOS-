@@ -13,7 +13,9 @@ function liveSignal(item: LiveItem, now: Date): NestSignal {
     item.layer === 'quakes' ? 'usgs'
       : item.layer === 'nws' || item.layer === 'observation' || item.layer === 'amber' || item.layer === 'silver' ? 'nws'
         : item.layer === 'roads' ? 'cdot'
-          : item.sourceName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+          : item.layer === 'eonet' ? 'eonet'
+            : item.layer === 'wfigs' ? 'wfigs'
+              : item.sourceName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
   return {
     source,
     kind: item.kind,
@@ -65,10 +67,10 @@ export async function loadLiveNestSignals(
   now = new Date(),
 ): Promise<NestSignal[]> {
   const origin = CONFIG.origin;
-  const [live, eonet] = await Promise.all([
-    loadLive(origin.lat, origin.lon, 80, fetchImpl).catch(() => null),
-    loadEonet(fetchImpl, now),
-  ]);
+  const live = await loadLive(origin.lat, origin.lon, 80, fetchImpl).catch(() => null);
   const items = live?.items ?? [];
-  return [...items.map((item) => liveSignal(item, now)), ...eonet];
+  const mapped = items.map((item) => liveSignal(item, now));
+  if (mapped.some((row) => row.source === 'eonet')) return mapped;
+  const eonet = await loadEonet(fetchImpl, now);
+  return [...mapped, ...eonet];
 }

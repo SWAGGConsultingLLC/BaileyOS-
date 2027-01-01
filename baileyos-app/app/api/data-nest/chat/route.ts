@@ -4,7 +4,7 @@ import { allow } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const SYSTEM = 'You are the Data Nest guide for a signed-in person at the coarsened place already on their screen. Use only the briefing and the conversation. The briefing is coarsened public data already on their screen. Say when you do not know. Do not invent alerts, closures, counts, or a precise location. Do not give driving instructions that contradict an official alert. If a feed is missing or stale, say so.';
 
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
   }));
   const payload = await upstream.json().catch(() => ({})) as { reply?: string; error?: string; code?: string };
   if (upstream.status === 502 || upstream.status === 503) {
-    return Response.json({ error: 'Gemini unavailable, try again', code: 'unavailable' }, { status: 200 });
+    return Response.json({ error: payload.error || 'Gemini did not answer.', code: payload.code || 'unavailable' }, { status: 200 });
   }
   if (!upstream.ok) return Response.json({ error: payload.error || 'Gemini did not answer.', code: payload.code || 'upstream' }, { status: upstream.status });
   return Response.json({ reply: payload.reply || '', provider: 'gemini', model: 'gemini-3.8-flash' }, { headers: { 'Cache-Control': 'no-store' } });

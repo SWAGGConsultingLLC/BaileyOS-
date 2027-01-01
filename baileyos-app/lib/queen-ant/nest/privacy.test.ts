@@ -49,3 +49,35 @@ test('search hides steward_only rows from a public caller', async () => {
   assert.equal(result.signals.every((row) => row.privacy_class === 'public_aggregate'), true);
   assert.equal(result.signals.some((row) => row.ref === 'visit_events:9'), false);
 });
+
+test('public search hides locked canon_reads rows and keeps book totals', async () => {
+  const result = await searchNest({
+    q: 'Canon',
+    steward: false,
+    now: new Date('2027-01-01T12:00:00.000Z'),
+    signals: [
+      {
+        source: 'canon_reads_book_totals',
+        kind: 'canon_read_count',
+        occurred_at: '2027-01-01T12:00:00.000Z',
+        privacy_class: 'public_aggregate',
+        region_h3: null,
+        summary: 'Canon reads for Genesis: 4',
+        ref: 'canon_reads_book_totals:Genesis',
+      },
+      {
+        source: 'canon_reads',
+        kind: 'canon_read',
+        occurred_at: '2027-01-01T11:00:00.000Z',
+        privacy_class: 'steward_only',
+        region_h3: null,
+        summary: 'Canon read book 1 chapter 1',
+        ref: 'canon_reads:12',
+      },
+    ],
+    canonVerses: [],
+  });
+  assert.equal(result.signals.some((row) => row.ref === 'canon_reads:12'), false);
+  assert.equal(result.signals.some((row) => row.ref === 'canon_reads_book_totals:Genesis'), true);
+  assert.equal(result.signals.every((row) => row.privacy_class === 'public_aggregate'), true);
+});

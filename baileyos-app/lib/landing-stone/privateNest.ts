@@ -170,7 +170,7 @@ export function nestFeedCoverage(place: NestPlace): { notes: string[]; allow: (i
     notes,
     allow: (item) => {
       const layer = item.layer || '';
-      if (layer === 'quakes') return true;
+      if (layer === 'quakes' || layer === 'eonet' || layer === 'wfigs') return true;
       if (layer === 'roads') return colorado;
       if (layer === 'nws' || layer === 'amber' || layer === 'silver' || layer === 'observation') return us;
       return us;

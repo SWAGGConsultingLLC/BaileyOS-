@@ -104,18 +104,38 @@ begin
       left join public.checkin_archive_cycles c on c.cycle_id = a.cycle_id;
   end if;
 
+  -- Public Canon read totals come only from the existing aggregate function.
+  -- The locked canon_reads table is Steward-only.
+  if exists (
+    select 1
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and p.proname = 'canon_reads_book_totals'
+  ) then
+    return query
+      select
+        'canon_reads_book_totals'::text,
+        'canon_read_count'::text,
+        clock_timestamp(),
+        'public_aggregate'::text,
+        null::text,
+        ('Canon reads for ' || t.book || ': ' || t.count::text),
+        ('canon_reads_book_totals:' || t.book)
+      from public.canon_reads_book_totals() t;
+  end if;
+
   if to_regclass('public.canon_reads') is not null then
     return query
       select
         'canon_reads'::text,
-        'canon_read_count'::text,
-        max(r.created_at),
-        'public_aggregate'::text,
+        'canon_read'::text,
+        r.created_at,
+        'steward_only'::text,
         null::text,
-        ('Canon reads for book ' || r.book::text || ': ' || count(*)::text),
-        ('canon_reads:book:' || r.book::text)
-      from public.canon_reads r
-      group by r.book;
+        ('Canon read book ' || r.book::text || ' chapter ' || r.chapter::text),
+        ('canon_reads:' || r.id::text)
+      from public.canon_reads r;
   end if;
 
   if to_regclass('public.consensus_tallies') is not null then

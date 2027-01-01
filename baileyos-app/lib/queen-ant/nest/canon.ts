@@ -7,7 +7,7 @@ export type ParsedVerse = {
   book: number;
   bookName: string;
   chapter: number;
-  verse: number;
+  verse: number | string;
   text: string;
 };
 
@@ -16,7 +16,7 @@ type TextFile = { source?: string; parts?: { title?: string; chapters?: unknown[
 
 const PUBLIC_CANON = 'https://os.swaggconsulting.com/canon';
 
-export function verseText(verse: unknown): { n: number | null; t: string } | null {
+export function verseText(verse: unknown): { n: number | string | null; t: string } | null {
   if (typeof verse === 'string') {
     const t = verse.trim();
     return t ? { n: null, t } : null;
@@ -26,8 +26,12 @@ export function verseText(verse: unknown): { n: number | null; t: string } | nul
   const raw = typeof obj.t === 'string' ? obj.t : typeof obj.text === 'string' ? obj.text : '';
   const t = raw.trim();
   if (!t) return null;
-  const n = typeof obj.n === 'number' && Number.isInteger(obj.n) && obj.n > 0 ? obj.n : null;
-  return { n, t };
+  if (typeof obj.n === 'number' && Number.isInteger(obj.n) && obj.n > 0) return { n: obj.n, t };
+  if (typeof obj.n === 'string' && obj.n.trim()) {
+    const label = obj.n.trim();
+    return { n: /^[0-9]+$/.test(label) ? Number(label) : label, t };
+  }
+  return { n: null, t };
 }
 
 export function parseCanonTextFile(book: number, bookName: string, data: unknown): ParsedVerse[] {

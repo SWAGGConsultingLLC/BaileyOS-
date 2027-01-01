@@ -22,7 +22,7 @@ export type CanonVerseHit = {
   book: number;
   bookName: string;
   chapter: number;
-  verse: number;
+  verse: number | string;
   text: string;
   ref: string;
 };
