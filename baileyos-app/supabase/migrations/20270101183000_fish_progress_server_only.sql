@@ -45,7 +45,13 @@ alter table public.living_archive_progress
       'swift_recall',
       'purple_current',
       'long_current',
-      'deep_recall'
+      'deep_recall',
+      'zero_drift',
+      'comeback',
+      'fast_current',
+      'deep_water',
+      'steady_orbit',
+      'first_light'
     ]::text[]
   );
 
@@ -78,6 +84,7 @@ create table if not exists public.living_archive_game_sessions (
   issued_at timestamptz not null default now(),
   started_at timestamptz not null default now(),
   session_score integer not null default 0,
+  start_best_round integer not null default 0,
   updated_at timestamptz not null default now(),
   constraint living_archive_game_sessions_status
     check (status in ('active', 'failed', 'expired', 'closed')),
@@ -102,7 +109,13 @@ create table if not exists public.living_archive_game_sessions (
         'swift_recall',
         'purple_current',
         'long_current',
-        'deep_recall'
+        'deep_recall',
+        'zero_drift',
+        'comeback',
+        'fast_current',
+        'deep_water',
+        'steady_orbit',
+        'first_light'
       ]::text[]
     )
 );

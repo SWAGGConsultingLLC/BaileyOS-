@@ -16,7 +16,9 @@ import {
   nextSequenceStep,
   playableFishForRound,
   pointsForRound,
+  fishCandidateEnabled,
   type FishBadgeId,
+  type FishCandidateBadgeId,
   type FishIntelligenceBadgeId,
   type FishProgress,
 } from './fishGame';
@@ -53,6 +55,7 @@ export type FishGameSession = {
   issuedAtMs: number;
   startedAtMs: number;
   sessionScore: number;
+  startBestRound: number;
 };
 
 export type FishRejectLog = {
@@ -111,6 +114,44 @@ export function clientPostedScore(body: unknown): boolean {
   if (!body || typeof body !== 'object') return false;
   const row = body as Record<string, unknown>;
   return 'score' in row || 'bestRound' in row || 'best_round' in row || 'badges' in row;
+}
+
+export const FISH_FAST_CURRENT_TAP_MS = 1500;
+
+export function playerTurnMs(length: number, elapsedMs: number): number {
+  return elapsedMs - length * FISH_FLASH_MS;
+}
+
+export function candidateBadgesForClear(input: {
+  sequence: readonly number[];
+  elapsedMs: number;
+  clearedRound: number;
+  startBestRound: number;
+  priorScore: number;
+  gamesReachingFive: number;
+}): FishCandidateBadgeId[] {
+  const earned: FishCandidateBadgeId[] = [];
+  const length = input.sequence.length;
+  if (fishCandidateEnabled('zero_drift') && input.clearedRound >= 6) earned.push('zero_drift');
+  if (
+    fishCandidateEnabled('comeback')
+    && input.startBestRound >= 1
+    && input.clearedRound >= input.startBestRound + 2
+  ) {
+    earned.push('comeback');
+  }
+  if (fishCandidateEnabled('fast_current') && input.clearedRound >= 5) {
+    const turnMs = playerTurnMs(length, input.elapsedMs);
+    if (turnMs >= length * FISH_MIN_TAP_MS && turnMs <= length * FISH_FAST_CURRENT_TAP_MS) {
+      earned.push('fast_current');
+    }
+  }
+  if (fishCandidateEnabled('deep_water') && input.clearedRound >= 15) earned.push('deep_water');
+  if (fishCandidateEnabled('steady_orbit') && input.gamesReachingFive >= 3) earned.push('steady_orbit');
+  if (fishCandidateEnabled('first_light') && input.priorScore === 0 && input.startBestRound === 0) {
+    earned.push('first_light');
+  }
+  return earned;
 }
 
 export function intelligenceBadgesForClear(input: {
@@ -178,6 +219,7 @@ export function startFishSession(input: {
     issuedAtMs: input.nowMs,
     startedAtMs: input.nowMs,
     sessionScore: 0,
+    startBestRound: input.bestRound,
   };
 }
 
@@ -188,6 +230,7 @@ export function verifyFishRound(input: {
   taps: unknown;
   nowMs: number;
   progress: FishProgress;
+  gamesReachingFive?: number;
   random?: () => number;
 }): FishVerifyOk | FishVerifyFail {
   const session = input.session;
@@ -238,7 +281,15 @@ export function verifyFishRound(input: {
     elapsedMs: elapsed,
     clearedRound: round,
   });
-  const progress = awardVerifiedRound(input.progress, round, nowIso, intelligence);
+  const candidates = candidateBadgesForClear({
+    sequence: session.sequence,
+    elapsedMs: elapsed,
+    clearedRound: round,
+    startBestRound: session.startBestRound,
+    priorScore: input.progress.score,
+    gamesReachingFive: (input.gamesReachingFive ?? 0) + (session.expectedRound < 6 && round >= 5 ? 1 : 0),
+  });
+  const progress = awardVerifiedRound(input.progress, round, nowIso, [...intelligence, ...candidates]);
   const gained = pointsForRound(round);
   const nextBadges = progress.badges;
   const atCap = round >= FISH_ROUND_MAX;

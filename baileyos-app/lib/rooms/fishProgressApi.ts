@@ -95,6 +95,7 @@ export async function handleFishGameRound(
   try {
     const session = sessionId ? await store.readSession(sessionId) : null;
     const progress = await store.readProgress(member.subject);
+    const gamesReachingFive = await store.countGamesReachingRound(member.subject, 5);
     const result = verifyFishRound({
       session,
       subjectId: member.subject,
@@ -102,6 +103,7 @@ export async function handleFishGameRound(
       taps: row.taps,
       nowMs,
       progress,
+      gamesReachingFive,
     });
     if (!result.ok) {
       if (result.session) await store.updateSession(result.session);

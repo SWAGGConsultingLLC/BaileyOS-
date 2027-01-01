@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { EMPTY_FISH_PROGRESS } from './fishGame.ts';
+import { EMPTY_FISH_PROGRESS, FISH_CANDIDATE_BADGES } from './fishGame.ts';
 import {
   handleFishGameMiss,
   handleFishGameRound,
@@ -11,6 +11,7 @@ import {
 import type { FishProgressStore } from './fishProgressStore.ts';
 import {
   fastRoundMs,
+  candidateBadgesForClear,
   intelligenceBadgesForClear,
   minRoundMs,
   startFishSession,
@@ -57,6 +58,13 @@ function memoryStore(): FishProgressStore & {
     },
     async updateSession(session) {
       sessions.set(session.id, session);
+    },
+    async countGamesReachingRound(subjectId, round) {
+      let n = 0;
+      for (const session of sessions.values()) {
+        if (session.subjectId === subjectId && session.expectedRound >= round + 1) n += 1;
+      }
+      return n;
     },
     async logReject(entry) {
       rejects.push(entry);
@@ -239,6 +247,18 @@ test('the progress API rejects a fake score and a replayed round', async () => {
   assert.equal(miss.status, 200);
 });
 
+test('reviewer candidate badges stay off until the owner enables them', () => {
+  assert.equal(FISH_CANDIDATE_BADGES.every(badge => badge.enabled === false), true);
+  assert.deepEqual(candidateBadgesForClear({
+    sequence: [0, 1, 3, 0, 1, 3],
+    elapsedMs: minRoundMs(6) + 20,
+    clearedRound: 6,
+    startBestRound: 3,
+    priorScore: 40,
+    gamesReachingFive: 3,
+  }), []);
+});
+
 test('the migration keeps existing rows and removes direct authenticated writes', () => {
   const sql = readFileSync(new URL('supabase/migrations/20270101183000_fish_progress_server_only.sql', ROOT), 'utf8');
   assert.match(sql, /Not applied live/);
@@ -256,6 +276,9 @@ test('the migration keeps existing rows and removes direct authenticated writes'
   assert.match(sql, /purple_current/);
   assert.match(sql, /long_current/);
   assert.match(sql, /deep_recall/);
+  assert.match(sql, /zero_drift/);
+  assert.match(sql, /fast_current/);
+  assert.match(sql, /deep_water/);
   assert.match(sql, /living_archive_game_rejects/);
   assert.doesNotMatch(sql, /delete from public\.living_archive_progress/i);
   assert.doesNotMatch(sql, /update public\.living_archive_progress/i);

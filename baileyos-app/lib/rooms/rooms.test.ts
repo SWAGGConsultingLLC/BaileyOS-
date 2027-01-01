@@ -77,7 +77,7 @@ test('the two rooms render distinct copy, links, and structure', () => {
   assert.match(archive, /Archived record overview/);
   assert.match(archive, /href="\/canon"/);
   assert.equal(archive.includes('living-archive.html'), false);
-  assert.match(archive, /Real prizes may come later/);
+  assert.match(archive, /Badges are recognition. No cash, no prizes/);
   assert.match(archive, /Signal Fish game/);
   assert.match(archive, /AI prepares, Steward ABSCS81 decides/);
   assert.match(archive, /PENDING/);

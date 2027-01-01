@@ -14,6 +14,7 @@ export type FishProgressStore = {
   insertSession: (session: FishGameSession) => Promise<void>;
   readSession: (sessionId: string) => Promise<FishGameSession | null>;
   updateSession: (session: FishGameSession) => Promise<void>;
+  countGamesReachingRound: (subjectId: string, round: number) => Promise<number>;
   logReject: (entry: FishRejectLog) => Promise<void>;
 };
 
@@ -27,6 +28,7 @@ function sessionFromRow(row: {
   issued_at?: unknown;
   started_at?: unknown;
   session_score?: unknown;
+  start_best_round?: unknown;
 } | null): FishGameSession | null {
   if (!row || typeof row.id !== 'string' || typeof row.subject_id !== 'string') return null;
   const status = row.status;
@@ -48,6 +50,7 @@ function sessionFromRow(row: {
     issuedAtMs,
     startedAtMs,
     sessionScore: Number.isInteger(sessionScore) ? sessionScore : 0,
+    startBestRound: Number.isInteger(Number(row.start_best_round)) ? Number(row.start_best_round) : 0,
   };
 }
 
@@ -91,6 +94,7 @@ export function supabaseFishStore(): FishProgressStore {
         issued_at: new Date(session.issuedAtMs).toISOString(),
         started_at: new Date(session.startedAtMs).toISOString(),
         session_score: session.sessionScore,
+        start_best_round: session.startBestRound,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -98,7 +102,7 @@ export function supabaseFishStore(): FishProgressStore {
     async readSession(sessionId) {
       const { data, error } = await admin()
         .from('living_archive_game_sessions')
-        .select('id, subject_id, status, sequence, badges, expected_round, issued_at, started_at, session_score')
+        .select('id, subject_id, status, sequence, badges, expected_round, issued_at, started_at, session_score, start_best_round')
         .eq('id', sessionId)
         .maybeSingle();
       if (error) throw error;
@@ -115,6 +119,15 @@ export function supabaseFishStore(): FishProgressStore {
         updated_at: new Date().toISOString(),
       }).eq('id', session.id);
       if (error) throw error;
+    },
+    async countGamesReachingRound(subjectId, round) {
+      const { count, error } = await admin()
+        .from('living_archive_game_sessions')
+        .select('id', { count: 'exact', head: true })
+        .eq('subject_id', subjectId)
+        .gte('expected_round', round + 1);
+      if (error) throw error;
+      return count ?? 0;
     },
     async logReject(entry) {
       const { error } = await admin().from('living_archive_game_rejects').insert({

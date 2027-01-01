@@ -2,7 +2,7 @@
  * Living Archive fish game.
  * Simon-style growing sequence of the original orbit fish.
  * Original sync tap order is blue, gold, then green.
- * Badges are non-cash member rewards. Real prizes may come later.
+ * Badges are recognition. No cash, no prizes.
  * Signed-out play is free and stores nothing.
  */
 
@@ -58,9 +58,56 @@ export const FISH_INTELLIGENCE_BADGES = [
 
 export const FISH_BADGES = FISH_PROGRESS_BADGES;
 
+/** Reviewer candidates. Not approved. Leave enabled false until the owner says yes. */
+export const FISH_CANDIDATE_BADGES = [
+  {
+    id: 'zero_drift',
+    track: 'intelligence',
+    title: 'Zero Drift',
+    unlock: 'Reach round 6 or longer with zero mistaps in that game',
+    enabled: false,
+  },
+  {
+    id: 'comeback',
+    track: 'intelligence',
+    title: 'Comeback',
+    unlock: 'Beat the prior verified best round by 2 or more in the same game',
+    enabled: false,
+  },
+  {
+    id: 'fast_current',
+    track: 'intelligence',
+    title: 'Fast Current',
+    unlock: 'Clear round 5 or longer with the server-bounded tap window at most 1.5 seconds per tap',
+    enabled: false,
+  },
+  {
+    id: 'deep_water',
+    track: 'progress',
+    title: 'Deep Water',
+    unlock: 'Reach round 15',
+    enabled: false,
+  },
+  {
+    id: 'steady_orbit',
+    track: 'progress',
+    title: 'Steady Orbit',
+    unlock: 'Finish three verified games that each reach round 5 or longer',
+    enabled: false,
+  },
+  {
+    id: 'first_light',
+    track: 'progress',
+    title: 'First Light',
+    unlock: 'Complete a first verified game',
+    enabled: false,
+  },
+] as const;
+
 export type FishProgressBadgeId = (typeof FISH_PROGRESS_BADGES)[number]['id'];
 export type FishIntelligenceBadgeId = (typeof FISH_INTELLIGENCE_BADGES)[number]['id'];
-export type FishBadgeId = FishProgressBadgeId | FishIntelligenceBadgeId;
+export type FishCandidateBadgeId = (typeof FISH_CANDIDATE_BADGES)[number]['id'];
+export type FishBadgeId = FishProgressBadgeId | FishIntelligenceBadgeId | FishCandidateBadgeId;
 
 export type FishProgress = {
   score: number;
@@ -76,7 +123,7 @@ export const EMPTY_FISH_PROGRESS: FishProgress = {
   updatedAt: null,
 };
 
-export const PRIZE_NOTE = 'Real prizes may come later.';
+export const PRIZE_NOTE = 'Badges are recognition. No cash, no prizes.';
 
 /** Server and client sanity caps. A Simon round past 200 is not a real session. */
 export const FISH_SCORE_MAX = 1_000_000;
@@ -101,11 +148,13 @@ export const FISH_HOW_TO_PLAY = [
 export const FISH_ALL_BADGE_IDS = [
   ...FISH_PROGRESS_BADGES.map(badge => badge.id),
   ...FISH_INTELLIGENCE_BADGES.map(badge => badge.id),
+  ...FISH_CANDIDATE_BADGES.map(badge => badge.id),
 ] as const;
 
 const BADGE_IDS = new Set<string>(FISH_ALL_BADGE_IDS);
 const PROGRESS_BADGE_IDS = new Set<string>(FISH_PROGRESS_BADGES.map(badge => badge.id));
 const INTELLIGENCE_BADGE_IDS = new Set<string>(FISH_INTELLIGENCE_BADGES.map(badge => badge.id));
+const CANDIDATE_BADGE_IDS = new Set<string>(FISH_CANDIDATE_BADGES.map(badge => badge.id));
 
 export function isFishBadgeId(value: unknown): value is FishBadgeId {
   return typeof value === 'string' && BADGE_IDS.has(value);
@@ -117,6 +166,14 @@ export function isFishProgressBadgeId(value: unknown): value is FishProgressBadg
 
 export function isFishIntelligenceBadgeId(value: unknown): value is FishIntelligenceBadgeId {
   return typeof value === 'string' && INTELLIGENCE_BADGE_IDS.has(value);
+}
+
+export function isFishCandidateBadgeId(value: unknown): value is FishCandidateBadgeId {
+  return typeof value === 'string' && CANDIDATE_BADGE_IDS.has(value);
+}
+
+export function fishCandidateEnabled(id: FishCandidateBadgeId): boolean {
+  return FISH_CANDIDATE_BADGES.some(badge => badge.id === id && badge.enabled);
 }
 
 export function pointsForRound(round: number): number {
@@ -136,7 +193,7 @@ export function orderedFishBadges(badges: readonly string[]): FishBadgeId[] {
 export function mergeFishBadges(bestRound: number, held: readonly string[]): FishBadgeId[] {
   return orderedFishBadges([
     ...badgesForRound(bestRound),
-    ...held.filter(isFishIntelligenceBadgeId),
+    ...held.filter(badge => isFishIntelligenceBadgeId(badge) || isFishCandidateBadgeId(badge)),
   ]);
 }
 

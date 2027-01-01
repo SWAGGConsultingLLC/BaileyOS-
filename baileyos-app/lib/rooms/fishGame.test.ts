@@ -36,7 +36,7 @@ test('the fish game scores rounds and awards fixed non-cash badges', () => {
   assert.deepEqual(playableFish([]), [0, 1, 3]);
   assert.deepEqual(playableFish(['orbit_keeper']), [0, 1, 3, 2]);
   assert.deepEqual(nextSequenceStep([0, 1], [], () => 0), [0, 1, 0]);
-  assert.equal(PRIZE_NOTE, 'Real prizes may come later.');
+  assert.equal(PRIZE_NOTE, 'Badges are recognition. No cash, no prizes.');
   assert.equal(FISH_INTELLIGENCE_BADGES.length, 5);
 });
 
@@ -69,7 +69,7 @@ test('the living archive game never grants age-gate access or a prize payout', (
   const member = readFileSync(new URL('lib/rooms/fishMember.ts', ROOT), 'utf8');
   const handlers = readFileSync(new URL('lib/rooms/fishProgressApi.ts', ROOT), 'utf8');
   assert.match(room, /PRIZE_NOTE/);
-  assert.match(readFileSync(new URL('lib/rooms/fishGame.ts', ROOT), 'utf8'), /Real prizes may come later/);
+  assert.match(readFileSync(new URL('lib/rooms/fishGame.ts', ROOT), 'utf8'), /Badges are recognition. No cash, no prizes/);
   assert.match(room, /never opens the Age Gate/);
   assert.equal(room.includes('living-archive.html'), false);
   assert.equal(game.includes('baileyos_age_gate'), false);
