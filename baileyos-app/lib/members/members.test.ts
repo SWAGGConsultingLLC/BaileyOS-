@@ -243,7 +243,7 @@ test('member sources reuse LinkedIn suite identity and stay free of banned copy'
   const inbox = readFileSync(new URL('components/members/MessageInbox.tsx', app), 'utf8');
   const thread = readFileSync(new URL('components/members/MessageThread.tsx', app), 'utf8');
   assert.match(session, /acceptSuiteSession/);
-  assert.match(session, /linkedin_oidc/);
+  assert.match(session, /suiteMemberIdentity|acceptSuiteSession/);
   assert.match(store, /suite_member_cards/);
   assert.match(store, /suite_dm_messages/);
   assert.match(store, /\.eq\('sender_id', subject\)/);

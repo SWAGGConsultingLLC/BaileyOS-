@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { SUITE_COOKIE } from '@/lib/gate/policy';
 import { readSuiteSession } from '@/lib/gate/session';
 import { fetchSuiteUser } from '@/lib/suite/hosted';
-import { suiteConfig } from '@/lib/suite/verify';
+import { suiteConfig, suiteMemberIdentity } from '@/lib/suite/verify';
 import { linkedInMemberName } from '@/lib/members/rules';
 import { MOON_PROGRESS_COOKIE, readMoonProgressCookie, type MoonProgress } from './progress';
 
@@ -21,7 +21,7 @@ export async function readMoonMember(): Promise<MoonMember | null> {
   if (!session) return null;
   const config = suiteConfig();
   const user = config ? await fetchSuiteUser(token, config) : null;
-  const identity = user?.identities?.find(item => item.provider === 'linkedin_oidc');
+  const identity = suiteMemberIdentity(user);
   const identityData = identity?.identity_data ?? null;
   const cookie = cookies().get(MOON_PROGRESS_COOKIE)?.value ?? '';
   return {

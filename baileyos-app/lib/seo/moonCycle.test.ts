@@ -48,7 +48,7 @@ test('announcement copy stays plain and hides after January 28', () => {
   assert.equal(EM_DASH.test(blob), false);
   assert.equal(/\$\d/.test(blob), false);
   assert.match(MOON_CYCLE_HEADLINE, /January 1 to 28, 2027/);
-  assert.match(MOON_CYCLE_HEADLINE, /Sign in with LinkedIn to save your seat/);
+  assert.match(MOON_CYCLE_HEADLINE, /Sign in to save your seat/);
 });
 
 test('gate banner source stays free of forbidden words and prices', () => {

@@ -149,7 +149,7 @@ export function restoredLockDocument(path: string, title: string): string {
   return pageShell({
     title,
     next: path,
-    body: `<h1>${escapeHtml(title)}</h1><p>This page opens after the Age Gate and LinkedIn sign-in.</p>`,
+    body: `<h1>${escapeHtml(title)}</h1><p>This page opens after the Age Gate and sign-in.</p>`,
     script: LOCK_SCRIPT,
   });
 }

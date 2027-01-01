@@ -44,5 +44,5 @@ test('the choice is off unless the person turns it on', () => {
   assert.deepEqual(publicCheckInCard(card), card);
   const page = readFileSync(new URL('../components/MapHome.tsx', import.meta.url), 'utf8');
   assert.match(page, /useState\(false\)/);
-  assert.match(page, /Show my LinkedIn profile with my check-in/);
+  assert.match(page, /Show my name and photo with my check-in/);
 });

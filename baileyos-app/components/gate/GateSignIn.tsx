@@ -1,23 +1,42 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { LinkedInButton } from '@/components/LinkedInButton';
-import { prepareSuiteHref } from '@/components/SuiteEntrance';
+import { SuiteSignInButtons } from '@/components/SuiteSignInButtons';
 import { GATE_NEXT_KEY, humanNextPath } from '@/lib/gate/policy';
+import { enabledAuthProviders, type SuiteOauthProvider } from '@/lib/suite/providers';
 import { suiteEnabled } from '@/lib/suite/verify';
 import { suiteSupabase } from '@/lib/supabaseBrowser';
 
-export function GateSignIn({ nextPath }: { nextPath: string }) {
+function signinNote(providers: SuiteOauthProvider[]): string {
+  const names = providers.map(provider => {
+    if (provider === 'google') return 'Google';
+    if (provider === 'x') return 'X';
+    if (provider === 'facebook') return 'Facebook';
+    return 'LinkedIn';
+  });
+  const list = names.length <= 1
+    ? (names[0] ?? 'LinkedIn')
+    : `${names.slice(0, -1).join(', ')}, or ${names[names.length - 1]}`;
+  return `Sign in with ${list} through 360 Brewing to enter the BaileyOS suite. The 81 Canon is free to read, with no sign-in.`;
+}
+
+export function GateSignIn({
+  nextPath,
+  providers = enabledAuthProviders(),
+}: {
+  nextPath: string;
+  providers?: SuiteOauthProvider[];
+}) {
   const next = humanNextPath(nextPath) ?? '/launch';
-  const [href, setHref] = useState<string | null>(null);
-  const [note, setNote] = useState('Preparing LinkedIn sign-in…');
+  const [ready, setReady] = useState(false);
+  const [note, setNote] = useState('Checking this browser…');
 
   useEffect(() => {
     let cancel = false;
     const finish = async () => {
       try { sessionStorage.setItem(GATE_NEXT_KEY, next); } catch { /* the return can still open the launcher */ }
       if (!suiteEnabled()) {
-        if (!cancel) setNote('LinkedIn sign-in is not turned on for this map.');
+        if (!cancel) setNote('Sign-in is not turned on for this map.');
         return;
       }
       const client = suiteSupabase();
@@ -34,27 +53,27 @@ export function GateSignIn({ nextPath }: { nextPath: string }) {
           return;
         }
       }
-      const prepared = await prepareSuiteHref(`${window.location.origin}/suite`);
-      if (cancel) return;
-      if ('href' in prepared) setHref(prepared.href);
-      else setNote(prepared.error);
+      if (!cancel) setReady(true);
     };
-    finish().catch(() => { if (!cancel) setNote('Could not prepare the LinkedIn sign-in.'); });
+    finish().catch(() => { if (!cancel) setNote('Could not prepare sign-in.'); });
     return () => { cancel = true; };
   }, [next]);
 
   return (
     <div className="gate-signin">
       <div className="actions">
-        {href ? (
-          <LinkedInButton href={href} label="Sign in with LinkedIn" variant="gate" />
+        {ready ? (
+          <SuiteSignInButtons
+            redirectTo={typeof window === 'undefined' ? 'https://baileyos-app.vercel.app/suite' : `${window.location.origin}/suite`}
+            providers={providers}
+            variant="gate"
+          />
         ) : (
           <p className="hero-note" role="status">{note}</p>
         )}
         <a className="btn btn-secondary" href="/canon">Read the 81 Canon</a>
       </div>
-      <p className="hero-note" id="signin-note">Sign in with LinkedIn through 360 Brewing to enter the BaileyOS suite. The 81 Canon is free to read, with no sign-in.</p>
-      <p className="later-signin">Google and X sign-in are not offered yet. A place is kept for them later.</p>
+      <p className="hero-note" id="signin-note">{signinNote(providers)}</p>
     </div>
   );
 }

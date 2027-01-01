@@ -6,13 +6,11 @@ import { BackToMap } from '@/components/BackToMap';
 import { BrewLogo } from '@/components/BrewLogo';
 import { BrewNav, brewTextLinkClass } from '@/components/brew/BrewNav';
 import { ResultsBlock } from '@/components/brew/ResultsBlock';
-import { linkedInReturnInProgress, prepareSuiteHref } from '@/components/SuiteEntrance';
-import { rememberTappedSuiteFlow } from '@/lib/suite/flow';
 import { BREW_RETURN_KEY, QUESTION_PROMPT, QUESTION_VOTE_PATH, VOTE_OPTIONS, closedQuestionMessage, questionIsClosed, voteLabel, votingClosesMessage, type PublicResults, type PublicTally, type VoteOption } from '@/lib/brew/question001';
 
 type Mine = { option: VoteOption | null; label: string | null };
 
-const LINKEDIN_VOTE = 'Voting needs a LinkedIn sign-in. These choices sign you in with LinkedIn and bring you back to this question.';
+const LINKEDIN_VOTE = 'Voting needs a sign-in. These choices open the sign-in page and bring you back to this question.';
 
 function applyWindow(body: Partial<PublicResults>, setClosed: (value: boolean) => void, setWindowMessage: (value: string) => void) {
   if (typeof body.closes_at !== 'string' && body.closed !== true) return;
@@ -32,7 +30,6 @@ export default function QuestionVote() {
   const [tally, setTally] = useState<PublicTally | null>(null);
   const [mine, setMine] = useState<Mine | null>(null);
   const [needsLinkedIn, setNeedsLinkedIn] = useState(true);
-  const [href, setHref] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [closed, setClosed] = useState(false);
@@ -45,11 +42,6 @@ export default function QuestionVote() {
       if (typeof body.total === 'number' && Array.isArray(body.options)) setTally(body);
       applyWindow(body, setClosed, setWindowMessage);
     }).catch(() => undefined);
-    if (!linkedInReturnInProgress(window.location.href)) {
-      prepareSuiteHref(window.location.origin + '/suite').then(ready => {
-        if (!cancel && 'href' in ready) setHref(ready.href);
-      }).catch(() => undefined);
-    }
     const client = suiteSupabase();
     if (!client) return () => { cancel = true; };
     client.auth.getSession().then(async ({ data }) => {
@@ -141,7 +133,7 @@ export default function QuestionVote() {
       {showChoices && (
         <div className="mt-6 space-y-3">
           {VOTE_OPTIONS.map(item => needsLinkedIn ? (
-            <a key={item.option} href={href ?? undefined} onClick={() => { if (href) rememberTappedSuiteFlow(href); sessionStorage.setItem(BREW_RETURN_KEY, QUESTION_VOTE_PATH); }} className={`flex min-h-12 w-full items-center rounded-lg bg-white px-4 py-3 font-semibold text-black ${href ? '' : 'pointer-events-none opacity-60'}`}>
+            <a key={item.option} href={`/gate?next=${encodeURIComponent(QUESTION_VOTE_PATH)}`} onClick={() => { sessionStorage.setItem(BREW_RETURN_KEY, QUESTION_VOTE_PATH); }} className="flex min-h-12 w-full items-center rounded-lg bg-white px-4 py-3 font-semibold text-black">
               {item.option}. {item.label}
             </a>
           ) : (

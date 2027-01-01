@@ -89,7 +89,7 @@ test('signed-out play keeps a local best and does not call the save API', () => 
   assert.match(game, /if \(!fishProgressSaveAllowed\(signedInRef\.current\)\) return;/);
   assert.match(game, /FISH_LOCAL_KEY/);
   assert.equal(readLocalFishProgress('{"score":30,"bestRound":3,"badges":["first_sync"]}').bestRound, 3);
-  assert.equal(FISH_SIGN_IN_NOTE, 'Sign in with LinkedIn to save your progress. Optional.');
+  assert.equal(FISH_SIGN_IN_NOTE, 'Sign in to save your progress. Optional.');
 });
 
 test('the public fish page stays open and the Living Archive stays gated', () => {

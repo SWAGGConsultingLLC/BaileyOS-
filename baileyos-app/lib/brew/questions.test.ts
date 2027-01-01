@@ -159,7 +159,7 @@ test('steward question routes stay behind the account grant and voting stays on 
     readFileSync(new URL('../../app/brew/q/[id]/page.tsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../../app/brew/q/001/page.tsx', import.meta.url), 'utf8'),
   ].join('\n');
-  assert.match(copy, /Voting needs a LinkedIn sign-in/);
+  assert.match(copy, /Voting needs a sign-in/);
   assert.equal(/\bproof\b|tamper-proof|\bSAFE\b|—/.test(copy), false);
 });
 
@@ -245,7 +245,7 @@ test('brewing links stack, and question 002 does not render as question 001', ()
   assert.match(question, /Automated guardrails and logs without a human checkpoint/);
   assert.match(question, /Abstain, record my presence only/);
   assert.match(question, /Voting closes Jan 15, 2027/);
-  assert.match(question, /Voting needs a LinkedIn sign-in/);
+  assert.match(question, /Voting needs a sign-in/);
   assert.match(question, /Verified votes: 0/);
   assert.match(question, /href="\/brew\/q\/002\/verify"/);
   assert.match(question, /href="\/brew\/q\/001"/);

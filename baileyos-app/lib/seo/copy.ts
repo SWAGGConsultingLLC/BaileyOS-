@@ -14,11 +14,11 @@ export const DRONE_DESCRIPTION =
 
 export const DATA_NEST_TITLE = 'Data Nest · BaileyOS';
 export const DATA_NEST_DESCRIPTION =
-  `Data Nest for BaileyOS in ${PUBLIC_PLACE}. Live weather, road and safety alerts. The page is free to open. Check in with LinkedIn to use the nest.`;
+  `Data Nest for BaileyOS in ${PUBLIC_PLACE}. Live weather, road and safety alerts. The page is free to open. Check in to use the nest.`;
 
 export const SUITE_TITLE = 'BaileyOS sign-in return';
 export const SUITE_DESCRIPTION =
-  `LinkedIn sign-in return for BaileyOS in ${PUBLIC_PLACE}. This page finishes the sign-in and sends you back to the page you opened.`;
+  `Sign-in return for BaileyOS in ${PUBLIC_PLACE}. This page finishes the sign-in and sends you back to the page you opened.`;
 
 export const NEST_TITLE = 'Nest signals · BaileyOS';
 export const NEST_DESCRIPTION =

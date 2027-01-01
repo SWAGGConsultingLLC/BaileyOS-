@@ -59,7 +59,7 @@ export const FISH_OG_LINE = 'Watch the orbiting fish, then tap the colors back';
 export const FISH_OG_ALT = 'Signal Fish share card for BaileyOS in Grand Junction, CO';
 
 export const SUITE_OG_HEADLINE = 'Sign-in return';
-export const SUITE_OG_LINE = 'Finish LinkedIn sign-in and return to BaileyOS';
+export const SUITE_OG_LINE = 'Finish sign-in and return to BaileyOS';
 export const SUITE_OG_ALT = 'BaileyOS sign-in return share card in Grand Junction, CO';
 
 export function questionOgPath(id: string): string {

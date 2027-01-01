@@ -1,15 +1,20 @@
-/** Map project. LinkedIn (OIDC) sessions for 360° Brewing are issued here. */
+/** Map project. OAuth sessions for 360° Brewing are issued here. */
 export const SUITE_ISSUER = 'https://rxckxwdvhjszzuqsvxdk.supabase.co/auth/v1';
 /** Built-in provider. It does not send a PKCE proof to LinkedIn. */
-export const SUITE_LINKEDIN_PROVIDER = 'linkedin_oidc';
+export { SUITE_LINKEDIN_PROVIDER } from './providers';
+import {
+  SUITE_LINKEDIN_PROVIDER,
+  canonicalMemberProvider,
+  isSuiteMemberProvider,
+  isSuiteOauthProvider,
+  type SuiteOauthProvider,
+} from './providers';
 /** Data Nest custom provider. It stays in code and is not used by the button. */
 export const SUITE_PROVIDER = 'custom:app-oidc';
 export const SUITE_SCOPES = 'openid profile email';
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PROVIDER_SUB = /^[A-Za-z0-9._-]{1,255}$/;
-/** Other OAuth keys. A linked Google or X identity does not by itself decide this session. */
-const LOGIN_KEY_PROVIDERS = new Set(['google', 'x', 'twitter']);
 /** Auth writes identity updated_at in the same sign-in as the session. Allow a short clock gap. */
 export const SUITE_SIGNIN_WINDOW_MS = 120_000;
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -28,10 +33,11 @@ export type VerifiedSuiteUser = {
 export type SuiteSessionEvidence = {
   /** True only after the server checked the signed marker against this token. */
   linkedInMarker?: boolean;
+  suiteMarker?: boolean;
 };
 
 export type SuiteDecision =
-  | { ok: true; subject: string; providerSub: string }
+  | { ok: true; subject: string; provider: SuiteOauthProvider; providerSub: string }
   | { ok: false; status: 401; error: string };
 
 function issuerFor(url: string): string | null {
@@ -93,24 +99,24 @@ export function suiteCallbackMessage(input: {
     if (mismatch) {
       return {
         kind: 'error',
-        message: 'The sign-in was started more than once, so the return could not be finished. Go back to the map and tap the LinkedIn button once.',
+        message: 'The sign-in was started more than once, so the return could not be finished. Go back to the map and tap one sign-in button once.',
       };
     }
     if (missing) {
       return {
         kind: 'error',
-        message: 'The return reached this page, but this browser does not have the sign-in check saved on the map. LinkedIn often opens its own browser. Open the map in Safari or Chrome, clear this site’s data if a previous try stuck, tap Continue, and stay in that same browser.',
+        message: 'The return reached this page, but this browser does not have the sign-in check saved on the map. Some apps open their own browser. Open the map in Safari or Chrome, clear this site’s data if a previous try stuck, tap Continue, and stay in that same browser.',
       };
     }
     return {
       kind: 'error',
-      message: 'The return reached this page, but the sign-in could not be finished. Go back to the map and tap the LinkedIn button once.',
+      message: 'The return reached this page, but the sign-in could not be finished. Go back to the map and tap one sign-in button once.',
     };
   }
   if (!input.hasSession) {
     return {
       kind: 'pending',
-      message: '360° Brewing has not confirmed a sign-in on this map yet. A sign-in kept on the 360 website does not count here. Tap Continue on the map and choose Sign in with LinkedIn or Sign in.',
+      message: '360° Brewing has not confirmed a sign-in on this map yet. A sign-in kept on the 360 website does not count here. Tap Continue on the map and choose a sign-in button.',
     };
   }
   return { kind: 'ready', message: '' };
@@ -126,35 +132,40 @@ export function suiteReturnTarget(href: string): string | null {
   return `/suite${url.search}`;
 }
 
-const LINKEDIN_RETURNS = new Set(['/suite', '/data-nest']);
+const OAUTH_RETURNS = new Set(['/suite', '/data-nest']);
 
-/** Accept a LinkedIn (OIDC) authorize URL on this project that returns to /suite or /data-nest. */
+/** Accept an allowed OAuth authorize URL on this project that returns to /suite or /data-nest. */
 export function suiteAuthorizeHref(candidate: string, config: SuiteConfig): string | null {
   try {
     const target = new URL(candidate);
     const allowed = new URL(config.url);
     if (target.origin !== allowed.origin) return null;
     if (target.pathname !== '/auth/v1/authorize') return null;
-    if (target.searchParams.get('provider') !== SUITE_LINKEDIN_PROVIDER) return null;
+    const provider = target.searchParams.get('provider');
+    if (!provider || (!isSuiteOauthProvider(provider) && provider !== 'twitter')) return null;
     const redirectTo = target.searchParams.get('redirect_to');
     if (!redirectTo) return null;
     const back = new URL(redirectTo);
-    if (!LINKEDIN_RETURNS.has(back.pathname)) return null;
+    if (!OAUTH_RETURNS.has(back.pathname)) return null;
     return target.toString();
   } catch {
     return null;
   }
 }
 
-/** A disabled LinkedIn provider should be explained as not ready, not as a failure. */
+/** A disabled provider should be explained as not ready, not as a failure. */
 export function linkedInProviderUnavailable(status: number, body: string): boolean {
   if (/not enabled|unsupported provider|provider is not enabled/i.test(body)) return true;
   return status === 400 || status === 404 || status === 422;
 }
 
-export async function linkedInProviderState(config: SuiteConfig, fetchImpl: typeof fetch = fetch): Promise<'ready' | 'soon'> {
+export async function oauthProviderState(
+  config: SuiteConfig,
+  provider: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<'ready' | 'soon'> {
   const endpoint = new URL(config.url + '/auth/v1/authorize');
-  endpoint.searchParams.set('provider', SUITE_LINKEDIN_PROVIDER);
+  endpoint.searchParams.set('provider', provider);
   endpoint.searchParams.set('redirect_to', 'https://360degreebrewing.swaggconsulting.com/data-nest');
   try {
     const res = await fetchImpl(endpoint.toString(), { method: 'GET', redirect: 'manual' });
@@ -165,6 +176,10 @@ export async function linkedInProviderState(config: SuiteConfig, fetchImpl: type
   } catch {
     return 'soon';
   }
+}
+
+export async function linkedInProviderState(config: SuiteConfig, fetchImpl: typeof fetch = fetch): Promise<'ready' | 'soon'> {
+  return oauthProviderState(config, SUITE_LINKEDIN_PROVIDER, fetchImpl);
 }
 
 /** Reads claims without checking the signature. Authorization still requires the Auth server result. */
@@ -180,14 +195,26 @@ export function unverifiedClaims(token: string): Record<string, unknown> | null 
   }
 }
 
-function linkedInSub(user: VerifiedSuiteUser): string | null {
-  const identities = Array.isArray(user.identities) ? user.identities : [];
-  const linked = identities.filter(item => item?.provider === SUITE_LINKEDIN_PROVIDER);
-  if (linked.length !== 1) return null;
-  const data = linked[0].identity_data;
+function identitySub(identity: SuiteIdentity | undefined): string | null {
+  const data = identity?.identity_data;
   if (!data || typeof data !== 'object') return null;
-  const sub = (data as { sub?: unknown }).sub;
+  const sub = (data as { sub?: unknown; id?: unknown }).sub ?? (data as { id?: unknown }).id;
+  if (typeof sub === 'number' && Number.isFinite(sub)) {
+    const asText = String(sub);
+    return PROVIDER_SUB.test(asText) ? asText : null;
+  }
   return typeof sub === 'string' && PROVIDER_SUB.test(sub) ? sub : null;
+}
+
+function memberIdentities(user: VerifiedSuiteUser): Array<{ provider: SuiteOauthProvider; sub: string; raw: string }> {
+  const identities = Array.isArray(user.identities) ? user.identities : [];
+  return identities.flatMap(item => {
+    if (typeof item?.provider !== 'string' || !isSuiteMemberProvider(item.provider)) return [];
+    const provider = canonicalMemberProvider(item.provider);
+    const sub = identitySub(item);
+    if (!provider || !sub) return [];
+    return [{ provider, sub, raw: item.provider }];
+  });
 }
 
 function identityProviders(user: VerifiedSuiteUser): string[] {
@@ -195,7 +222,7 @@ function identityProviders(user: VerifiedSuiteUser): string[] {
   return identities.flatMap(item => typeof item?.provider === 'string' ? [item.provider] : []);
 }
 
-/** Auth records oauth, password, or otp on this session. It does not name LinkedIn, Google, or X. */
+/** Auth records oauth, password, or otp on this session. It does not name LinkedIn, Google, X, or Facebook. */
 function sessionUsedOAuth(claims: Record<string, unknown>): boolean {
   const amr = claims.amr;
   if (!Array.isArray(amr) || amr.length === 0) return false;
@@ -206,7 +233,7 @@ function sessionUsedOAuth(claims: Record<string, unknown>): boolean {
 }
 
 function otherOauthIdentity(user: VerifiedSuiteUser): boolean {
-  return identityProviders(user).some(provider => provider !== SUITE_LINKEDIN_PROVIDER && provider !== 'email');
+  return identityProviders(user).some(provider => !isSuiteMemberProvider(provider) && provider !== 'email');
 }
 
 function timeMs(value: unknown): number | null {
@@ -251,20 +278,35 @@ export function sessionOauthProvider(claims: Record<string, unknown>, user: Veri
   return null;
 }
 
-function sessionSignedInWithLinkedIn(claims: Record<string, unknown>, user: VerifiedSuiteUser, evidence?: SuiteSessionEvidence): boolean {
-  const provider = sessionOauthProvider(claims, user);
-  if (provider === SUITE_LINKEDIN_PROVIDER) return true;
-  if (provider && LOGIN_KEY_PROVIDERS.has(provider)) return false;
-  if (provider) return false;
-  if (evidence?.linkedInMarker === true && sessionIdOf(claims)) return true;
-  return !otherOauthIdentity(user);
+function markerAccepted(evidence?: SuiteSessionEvidence): boolean {
+  return evidence?.suiteMarker === true || evidence?.linkedInMarker === true;
+}
+
+function sessionMemberIdentity(
+  claims: Record<string, unknown>,
+  user: VerifiedSuiteUser,
+  evidence?: SuiteSessionEvidence,
+): { provider: SuiteOauthProvider; sub: string } | null {
+  const members = memberIdentities(user);
+  if (members.length === 0) return null;
+  const matched = sessionOauthProvider(claims, user);
+  if (matched) {
+    const found = members.find(item => item.raw === matched || item.provider === canonicalMemberProvider(matched));
+    return found ? { provider: found.provider, sub: found.sub } : null;
+  }
+  if (markerAccepted(evidence) && sessionIdOf(claims)) {
+    return { provider: members[0].provider, sub: members[0].sub };
+  }
+  if (!otherOauthIdentity(user)) {
+    return { provider: members[0].provider, sub: members[0].sub };
+  }
+  return null;
 }
 
 /**
  * The subject is the map auth user id returned by this project's Auth server.
- * The provider subject is that server's LinkedIn identity sub.
- * This session must be an OAuth sign-in that the server can tie to LinkedIn.
- * A Google or X identity on the same account does not decide the session.
+ * The provider subject is that server's Google, X, LinkedIn, or Facebook identity sub.
+ * This session must be an OAuth sign-in that the server can tie to one of those four.
  * Email, user_metadata, and app_metadata are ignored.
  */
 export function decideSuiteSubject(token: string, verifiedUser: VerifiedSuiteUser | null, evidence?: SuiteSessionEvidence): SuiteDecision {
@@ -276,10 +318,13 @@ export function decideSuiteSubject(token: string, verifiedUser: VerifiedSuiteUse
     return { ok: false, status: 401, error: 'Sign-in required.' };
   }
   if (!sessionUsedOAuth(claims)) return { ok: false, status: 401, error: 'Sign-in required.' };
-  const providerSub = linkedInSub(verifiedUser);
-  if (!providerSub) return { ok: false, status: 401, error: 'Sign-in required.' };
-  if (!sessionSignedInWithLinkedIn(claims, verifiedUser, evidence)) {
-    return { ok: false, status: 401, error: 'Sign-in required.' };
-  }
-  return { ok: true, subject: verifiedUser.id, providerSub };
+  const member = sessionMemberIdentity(claims, verifiedUser, evidence);
+  if (!member) return { ok: false, status: 401, error: 'Sign-in required.' };
+  return { ok: true, subject: verifiedUser.id, provider: member.provider, providerSub: member.sub };
+}
+
+/** First allowed identity on this Auth user, used for a display name. */
+export function suiteMemberIdentity(user: VerifiedSuiteUser | null | undefined): SuiteIdentity | null {
+  const identities = Array.isArray(user?.identities) ? user.identities : [];
+  return identities.find(item => typeof item?.provider === 'string' && isSuiteMemberProvider(item.provider)) ?? null;
 }

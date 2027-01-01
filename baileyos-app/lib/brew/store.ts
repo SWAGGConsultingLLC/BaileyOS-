@@ -113,12 +113,17 @@ export async function readOwnVote(subjectId: string, questionId = QUESTION_ID): 
 export async function subjectIsVerified(subjectId: string): Promise<boolean> {
   const { data, error } = await admin()
     .from('verified_suite_subjects')
-    .select('subject_id')
+    .select('subject_id, provider')
     .eq('subject_id', subjectId)
-    .eq('provider', 'linkedin_oidc')
     .maybeSingle();
   if (error) throw new Error('subject read failed');
-  return Boolean(data);
+  if (!data) return false;
+  return data.provider == null
+    || data.provider === 'linkedin_oidc'
+    || data.provider === 'google'
+    || data.provider === 'x'
+    || data.provider === 'twitter'
+    || data.provider === 'facebook';
 }
 
 async function salt(questionId = QUESTION_ID): Promise<string> {

@@ -6,13 +6,11 @@ import { AccountPanel } from '@/components/AccountPanel';
 import { ActiveQuestion } from '@/components/brew/ActiveQuestion';
 import { BrewLockup } from '@/components/BrewLockup';
 import { BrewLogo } from '@/components/BrewLogo';
-import { LinkedInButton } from '@/components/LinkedInButton';
+import { SuiteSignInButtons } from '@/components/SuiteSignInButtons';
 import { SuiteEntrance } from '@/components/SuiteEntrance';
 import { SuiteIdentity } from '@/components/SuiteIdentity';
 import { BREW_RETURN_KEY, CHECKIN_RETURN, MAP_RETURN, QUESTION_PROMPT } from '@/lib/brew/question001';
-import { linkedInReturnInProgress, prepareSuiteHref } from '@/components/SuiteEntrance';
-import { rememberTappedSuiteFlow } from '@/lib/suite/flow';
-import { linkedInProviderState, suiteConfig, suiteReturnTarget } from '@/lib/suite/verify';
+import { suiteReturnTarget } from '@/lib/suite/verify';
 import { legacyNeighborhoodHex, type MapViewBox } from '@/lib/neighborhood';
 import type { NeighborhoodPin } from '@/components/MapView';
 
@@ -51,8 +49,6 @@ export default function Home() {
   const [session, setSession] = useState<string | null>(null);
   const [suiteSignedIn, setSuiteSignedIn] = useState(false);
   const [showLinkedIn, setShowLinkedIn] = useState(false);
-  const [checkinHref, setCheckinHref] = useState<string | null>(null);
-  const [linkedInSoon, setLinkedInSoon] = useState(false);
   const resumed = useRef(false);
   const onAccessToken = useCallback((token: string | null) => setSession(token), []);
   const onSuiteStatus = useCallback((status: { recorded: boolean } | null) => {
@@ -84,22 +80,6 @@ export default function Home() {
     const target = suiteReturnTarget(window.location.href);
     if (target) window.location.replace(target);
   }, []);
-
-  useEffect(() => {
-    if (suiteSignedIn || linkedInReturnInProgress(window.location.href)) return;
-    const config = suiteConfig();
-    if (!config) { setLinkedInSoon(true); return; }
-    let cancel = false;
-    linkedInProviderState(config).then(async state => {
-      if (cancel) return;
-      if (state === 'soon') { setLinkedInSoon(true); return; }
-      const result = await prepareSuiteHref(window.location.origin + '/suite');
-      if (cancel) return;
-      if ('href' in result) setCheckinHref(result.href);
-      else setLinkedInSoon(true);
-    }).catch(() => { if (!cancel) setLinkedInSoon(true); });
-    return () => { cancel = true; };
-  }, [suiteSignedIn]);
 
   useEffect(() => {
     if (resumed.current) return;
@@ -185,13 +165,11 @@ export default function Home() {
         {suiteSignedIn ? <SuiteIdentity onStatus={onSuiteStatus} /> : (
           <div>
             <BrewLockup>
-              {checkinHref ? (
-                <LinkedInButton href={checkinHref} label="Check in with LinkedIn" onClick={() => sessionStorage.setItem(BREW_RETURN_KEY, MAP_RETURN)} />
-              ) : linkedInSoon ? (
-                <p className="text-sm text-gray-100" role="status">LinkedIn sign-in is not available right now. Use email instead.</p>
-              ) : (
-                <p className="text-sm text-gray-300" role="status">Preparing LinkedIn sign-in…</p>
-              )}
+              <SuiteSignInButtons
+                redirectTo={typeof window === 'undefined' ? 'https://baileyos-app.vercel.app/suite' : window.location.origin + '/suite'}
+                kind="check-in"
+                onPick={() => sessionStorage.setItem(BREW_RETURN_KEY, MAP_RETURN)}
+              />
             </BrewLockup>
             <p className="mt-1 text-sm text-gray-200">Sign in to drop your pin</p>
             <a className="inline-flex min-h-11 items-center text-sm text-gray-300 underline" href="#member-account">Use email instead</a>
@@ -229,21 +207,21 @@ export default function Home() {
         <button onClick={share} disabled={busy} className="mt-5 w-full rounded-full bg-cyanx py-4 text-lg font-bold text-black disabled:opacity-60">Share my place</button>
       ) : (
         <>
-          {checkinHref ? (
-            <a href={checkinHref} aria-label="Check in with LinkedIn" onClick={() => { rememberTappedSuiteFlow(checkinHref); sessionStorage.setItem(BREW_RETURN_KEY, CHECKIN_RETURN); }} className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#0A66C2] px-4 py-4 text-lg font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Check in with LinkedIn</a>
-          ) : linkedInSoon ? (
-            <p className="mt-5 text-sm text-gray-200" role="status">LinkedIn sign-in is not available right now. Use email instead.</p>
-          ) : (
-            <p className="mt-5 text-sm text-gray-300" role="status">Preparing LinkedIn sign-in…</p>
-          )}
-          <p className="mt-2 text-center text-sm text-gray-300">This signs you in with LinkedIn, then asks for your location.</p>
+          <div className="mt-5">
+            <SuiteSignInButtons
+              redirectTo={typeof window === 'undefined' ? 'https://baileyos-app.vercel.app/suite' : window.location.origin + '/suite'}
+              kind="check-in"
+              onPick={() => sessionStorage.setItem(BREW_RETURN_KEY, CHECKIN_RETURN)}
+            />
+          </div>
+          <p className="mt-2 text-center text-sm text-gray-300">This signs you in, then asks for your location.</p>
           <button type="button" onClick={share} disabled={busy} className="mt-1 min-h-11 w-full text-sm text-gray-400 underline">Continue without signing in</button>
         </>
       )}
       {suiteSignedIn && (
         <label className="mt-3 flex min-h-11 items-start gap-2 text-sm text-gray-200">
           <input type="checkbox" checked={showLinkedIn} onChange={event => setShowLinkedIn(event.target.checked)} />
-          <span>Show my LinkedIn profile with my check-in. This stays off until you turn it on. It adds the name and photo from your LinkedIn sign-in. A profile link is added only when LinkedIn provides one.</span>
+          <span>Show my name and photo with my check-in. This stays off until you turn it on. It adds the name and photo from your sign-in. A profile link is added only when the sign-in provides one.</span>
         </label>
       )}
       {suiteSignedIn && mine?.show_linkedin && (

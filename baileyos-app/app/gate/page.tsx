@@ -9,6 +9,7 @@ import { LAUNCH_PATH, SUITE_COOKIE, humanNextPath, isMoonPath, moonReturnPath, r
 import { isRestoredPage } from '@/lib/restored-pages/catalog';
 import { readSeatAccess } from '@/lib/gate/seatStore';
 import { readSuiteSession } from '@/lib/gate/session';
+import { enabledAuthProviders } from '@/lib/suite/providers';
 import { gateJsonLd } from '@/lib/seo/jsonld';
 import { gatePageMetadata } from '@/lib/seo/metadata';
 import { siteUrl } from '@/lib/seo/site';
@@ -92,16 +93,16 @@ export default async function GatePage({ searchParams }: { searchParams?: { next
                 isMoonPath(next) ? (
                   <div className="room-lock">
                     <p className="room-lock-title">The moon calendar is open to everyone.</p>
-                    <p>Sign in with LinkedIn to mark the days you showed up.</p>
+                    <p>Sign in to mark the days you showed up.</p>
                   </div>
                 ) : (
                   <div className="room-lock">
                     <p className="room-lock-title">{roomName} is locked for now.</p>
-                    <p>Sign in with LinkedIn to continue. After that, you can ask the Steward for a seat. Nothing opens until the Steward says so.</p>
+                    <p>Sign in to continue. After that, you can ask the Steward for a seat. Nothing opens until the Steward says so.</p>
                   </div>
                 )
               )}
-              {asking ? <SeatAsk roomName={roomName} roomPath={next} initialStatus={access?.status ?? null} /> : <GateSignIn nextPath={next} />}
+              {asking ? <SeatAsk roomName={roomName} roomPath={next} initialStatus={access?.status ?? null} /> : <GateSignIn nextPath={next} providers={enabledAuthProviders()} />}
             </div>
             <div className="hero-art" aria-hidden="true">
               <svg viewBox="0 0 420 420" focusable="false">

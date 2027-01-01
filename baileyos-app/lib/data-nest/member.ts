@@ -2,7 +2,7 @@ import { acceptSuiteSession } from '@/lib/suite/accept';
 import { markerFromCookieHeader } from '@/lib/suite/marker';
 import { suiteConfig } from '@/lib/suite/verify';
 
-/** Data Nest uses the same LinkedIn session check as the suite gate. A confirmed email is not enough. */
+/** Data Nest uses the same suite session check as the gate. A confirmed email is not enough. */
 export async function memberId(req: Request): Promise<{ ok: true; id: string } | { ok: false; response: Response }> {
   const header = req.headers.get('authorization') || '';
   const token = header.replace(/^Bearer\s+/i, '').trim();

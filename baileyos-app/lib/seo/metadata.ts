@@ -9,7 +9,7 @@ export const DEFAULT_SHARE_IMAGE_PATH = GATE_IMAGE_PATH;
 export const GATE_TITLE = 'BaileyOS free moon cycle, January 1 to 28, 2027';
 export const GATE_OG_TITLE = 'BaileyOS: Free for one moon cycle';
 export const GATE_DESCRIPTION =
-  'BaileyOS free moon cycle: free for everyone January 1 to 28, 2027. Sign in with LinkedIn to save your seat. The 81 Canon stays free to read.';
+  'BaileyOS free moon cycle: free for everyone January 1 to 28, 2027. Sign in to save your seat. The 81 Canon stays free to read.';
 
 export function rootMetadata(env: NodeJS.ProcessEnv = process.env): Metadata {
   const origin = siteUrl(env);
