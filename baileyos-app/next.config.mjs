@@ -12,6 +12,8 @@ export default {
       '/signal-ark': ['./data/signal-ark/page.html', './lib/signal-ark/client.js', './lib/signal-ark/shareClient.js'],
       '/signal-ark/s/[token]': ['../canon/books.json', '../canon/texts/**/*'],
       '/api/signal-ark/reveal': ['./data/signal-ark/inquiry-index.json'],
+      '/api/signal-ark/passages': ['../canon/books.json', '../canon/texts/**/*'],
+      '/api/oracle': ['../canon/books.json', '../canon/texts/**/*'],
       '/api/nest/search': ['./data/signal-ark/inquiry-index.json', '../canon/books.json', '../canon/texts/**/*'],
       '/data-nest': ['./data/signal-ark/inquiry-index.json', '../canon/books.json', '../canon/texts/**/*'],
       '/api/signal-ark/steward': ['./data/signal-ark/inquiry-index.json'],

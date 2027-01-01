@@ -41,6 +41,7 @@ test('public origins and localhost are allowed, other sites are not', () => {
 test('prepareOracle defaults the model and rejects anything off the whitelist', () => {
   const ready = prepareOracle(ask);
   assert.equal(ready.ok && ready.model, ORACLE_DEFAULT_MODEL.grok);
+  assert.equal(ready.ok && ready.ground, false);
   const custom = prepareOracle({ ...ask, provider: 'gemini', model: 'gemini-3.8-flash' });
   assert.equal(custom.ok && custom.model, 'gemini-3.8-flash');
   const fallback = prepareOracle({ ...ask, provider: 'gemini', model: 'gemini-3.6-flash' });
