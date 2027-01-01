@@ -17,9 +17,13 @@ export const SIGNAL_ARK_SHARE_FROM = 'share';
 export const SHARE_SEARCH_OPT_IN_LABEL = 'Share my search too';
 export const SHARE_PREVIEW_LABEL = 'Preview of what will be shared';
 export const SHARE_PASSAGE_LIMIT = 5;
+export const SHARE_TEXT_PASSAGE_LIMIT = 3;
+export const SHARE_LONG_VERSE_LIMIT = 280;
 export const SHARE_EXCERPT_LIMIT = 160;
 export const SHARE_QUERY_LIMIT = 200;
 export const SHARE_TOKEN_LIMIT = 1800;
+export const X_SHARE_LIMIT = 280;
+export const SHARE_COPY_NOTE = 'Text copied, paste it into your post';
 export const SIGNAL_ARK_OG_ALT = 'Signal Ark share card for BaileyOS in Grand Junction, CO';
 
 export const SHARE_DESTINATIONS = ['linkedin', 'x', 'facebook', 'reddit', 'email', 'copy', 'native'] as const;
@@ -140,7 +144,7 @@ export function encodeSharedSearchToken(search: CanonSearchShare): string | null
   if (!clean) return null;
   const token = utf8ToBase64Url(JSON.stringify({
     q: clean.query,
-    h: clean.results.map(hit => ({ r: hit.ref, t: shortExcerpt(hit.text) })),
+    h: selectSharePassages(clean.results).map(hit => ({ r: hit.ref })),
   }));
   if (!token || token.length > SHARE_TOKEN_LIMIT) return null;
   return token;
@@ -155,7 +159,7 @@ export function decodeSharedSearchToken(token: string): CanonSearchShare | null 
     const results = Array.isArray(parsed.h)
       ? parsed.h.map(row => {
         const item = row && typeof row === 'object' ? row as { r?: unknown; t?: unknown } : {};
-        return { ref: item.r, text: item.t };
+        return { ref: item.r, text: typeof item.t === 'string' && item.t.trim() ? item.t : String(item.r || 'Canon passage') };
       })
       : [];
     return sanitizeCanonSearch({ query: parsed.q, results });
@@ -164,21 +168,72 @@ export function decodeSharedSearchToken(token: string): CanonSearchShare | null 
   }
 }
 
-export function baileyosHomeBlock(): string {
-  return `${BAILEYOS_HOME_SHARE_LINE}\n${BAILEYOS_HOME_URL}`;
+export function completeVerse(text: string): string {
+  return String(text || '').replace(/\s+/g, ' ').trim();
+}
+
+export function selectSharePassages(results: CanonSearchHit[], limit = SHARE_TEXT_PASSAGE_LIMIT): CanonSearchHit[] {
+  const chosen: CanonSearchHit[] = [];
+  for (const hit of results) {
+    const text = completeVerse(hit.text);
+    if (!hit.ref || !text) continue;
+    if (text.length > SHARE_LONG_VERSE_LIMIT && chosen.length > 0) break;
+    chosen.push({ ref: hit.ref, text });
+    if (text.length > SHARE_LONG_VERSE_LIMIT) break;
+    if (chosen.length >= limit) break;
+  }
+  return chosen;
+}
+
+export function shareLinkBlock(input: { searchUrl?: string | null; arkUrl?: string }): string {
+  const ark = input.arkUrl ?? sharedArkUrl();
+  const lines: string[] = [];
+  if (input.searchUrl) lines.push(`See the full search: ${input.searchUrl}`);
+  lines.push(`Signal Ark: ${ark}`);
+  lines.push(`${BAILEYOS_HOME_SHARE_LINE} ${BAILEYOS_HOME_URL}`);
+  return lines.join('\n');
 }
 
 export function defaultShareMessage(url = sharedArkUrl()): string {
-  return `${SIGNAL_ARK_TITLE}\n${url}\n\n${baileyosHomeBlock()}`;
+  return `${SIGNAL_ARK_TITLE}\n\n${shareLinkBlock({ arkUrl: url })}`;
 }
 
-export function searchShareMessage(search: CanonSearchShare, url: string): string {
-  const lines = [`Signal Ark search: ${searchTheme(search.query)}`, url, '', `Search: ${search.query}`];
-  for (const hit of search.results.slice(0, SHARE_PASSAGE_LIMIT)) {
-    lines.push(`${hit.ref} "${shortExcerpt(hit.text)}"`);
+export function searchShareMessage(search: CanonSearchShare, url: string, arkUrl = sharedArkUrl()): string {
+  const passages = selectSharePassages(search.results);
+  const blocks = [`Signal Ark search: ${searchTheme(search.query)}`];
+  for (const hit of passages) {
+    blocks.push(`${hit.ref} "${hit.text}"`);
   }
-  lines.push('', baileyosHomeBlock());
-  return lines.join('\n');
+  blocks.push(shareLinkBlock({ searchUrl: url, arkUrl }));
+  return blocks.join('\n\n');
+}
+
+export function xShareText(input: {
+  title: string;
+  passages?: CanonSearchHit[];
+  searchUrl?: string | null;
+  arkUrl?: string;
+}): string {
+  const links = shareLinkBlock({ searchUrl: input.searchUrl, arkUrl: input.arkUrl });
+  const short = (input.passages || []).find(hit => completeVerse(hit.text).length > 0 && completeVerse(hit.text).length <= 140);
+  const withPassage = short
+    ? `${input.title}\n\n${short.ref} "${completeVerse(short.text)}"\n\n${links}`
+    : `${input.title}\n\n${links}`;
+  if (xShareLength(withPassage) <= X_SHARE_LIMIT) return withPassage;
+  const withoutPassage = `${input.title}\n\n${links}`;
+  return xShareLength(withoutPassage) <= X_SHARE_LIMIT ? withoutPassage : `${input.title}\n\n${BAILEYOS_HOME_SHARE_LINE} ${BAILEYOS_HOME_URL}`;
+}
+
+export function xShareLength(text: string): number {
+  return text.replace(/https?:\/\/[^\s]+/g, 'x'.repeat(23)).length;
+}
+
+export function encodeEmailBody(text: string): string {
+  return encodeURIComponent(text.replace(/\r\n/g, '\n')).replace(/%0A/g, '%0D%0A');
+}
+
+export function separatedShareText(text: string): string {
+  return text.replace(/([^\s])((?:https?:\/\/)[^\s]+)/g, '$1 $2');
 }
 
 export function buildShareMessage(input: {
@@ -197,16 +252,16 @@ export function buildShareMessage(input: {
   return defaultShareMessage(input.url ?? sharedArkUrl());
 }
 
-export function shareTargets(url: string, title: string, message: string): Record<Exclude<ShareDestination, 'copy' | 'native'>, string> {
+export function shareTargets(url: string, title: string, message: string, xText = message): Record<Exclude<ShareDestination, 'copy' | 'native'>, string> {
   const encodedUrl = encodeURIComponent(url);
   const encodedTitle = encodeURIComponent(title);
-  const encodedMessage = encodeURIComponent(message);
+  const safeMessage = separatedShareText(message);
   return {
     linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
-    x: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedMessage}`,
+    x: `https://twitter.com/intent/tweet?text=${encodeURIComponent(xText)}`,
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
     reddit: `https://www.reddit.com/submit?url=${encodedUrl}&title=${encodeURIComponent(title)}`,
-    email: `mailto:?subject=${encodedTitle}&body=${encodedMessage}`,
+    email: `mailto:?subject=${encodedTitle}&body=${encodeEmailBody(safeMessage)}`,
   };
 }
 

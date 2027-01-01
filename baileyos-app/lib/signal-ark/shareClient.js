@@ -1,7 +1,8 @@
 (function () {
   var TITLE = 'Signal Ark · BaileyOS';
   var HOME_URL = 'https://os.swaggconsulting.com';
-  var HOME_LINE = 'BaileyOS home: the free 81 Canon and the BaileyOS suite.';
+  var HOME_LINE = 'BaileyOS home, the free 81 Canon:';
+  var COPY_NOTE = 'Text copied, paste it into your post';
   var PUBLIC_ORIGIN = 'https://baileyos-app.vercel.app';
   var OPT_IN = 'Share my search too';
   var PREVIEW_LABEL = 'Preview of what will be shared';
@@ -44,19 +45,32 @@
     return saved;
   }
 
+  function completeVerse(text) {
+    return String(text || '').replace(/\s+/g, ' ').trim();
+  }
+
   function excerpt(text) {
-    var clean = String(text || '').replace(/\s+/g, ' ').trim();
-    if (clean.length <= 160) return clean;
-    var cut = clean.slice(0, 160);
-    var last = cut.lastIndexOf(' ');
-    return (last > 40 ? cut.slice(0, last) : cut).trim();
+    return completeVerse(text);
+  }
+
+  function selectSharePassages(results) {
+    var chosen = [];
+    for (var i = 0; i < (results || []).length; i += 1) {
+      var hit = results[i];
+      var text = completeVerse(hit && hit.text);
+      if (!hit || !hit.ref || !text) continue;
+      if (text.length > 280 && chosen.length > 0) break;
+      chosen.push({ ref: hit.ref, text: text });
+      if (text.length > 280 || chosen.length >= 3) break;
+    }
+    return chosen;
   }
 
   function encodeToken(search) {
     var payload = JSON.stringify({
       q: search.query,
-      h: search.results.slice(0, 5).map(function (hit) {
-        return { r: hit.ref, t: excerpt(hit.text) };
+      h: selectSharePassages(search.results).map(function (hit) {
+        return { r: hit.ref };
       })
     });
     var bytes = new TextEncoder().encode(payload);
@@ -65,17 +79,54 @@
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
   }
 
+  function shareLinkBlock(searchUrl) {
+    var lines = [];
+    if (searchUrl) lines.push('See the full search: ' + searchUrl);
+    lines.push('Signal Ark: ' + arkUrl());
+    lines.push(HOME_LINE + ' ' + HOME_URL);
+    return lines.join('\n');
+  }
+
   function defaultMessage() {
-    return TITLE + '\n' + arkUrl() + '\n\n' + HOME_LINE + '\n' + HOME_URL;
+    return TITLE + '\n\n' + shareLinkBlock('');
   }
 
   function searchMessage(search, token) {
-    var lines = ['Signal Ark search: ' + search.query, PUBLIC_ORIGIN + '/signal-ark/s/' + token, '', 'Search: ' + search.query];
-    search.results.slice(0, 5).forEach(function (hit) {
-      lines.push(hit.ref + ' "' + excerpt(hit.text) + '"');
+    var blocks = ['Signal Ark search: ' + search.query];
+    selectSharePassages(search.results).forEach(function (hit) {
+      blocks.push(hit.ref + ' "' + hit.text + '"');
     });
-    lines.push('', HOME_LINE, HOME_URL);
-    return lines.join('\n');
+    blocks.push(shareLinkBlock(PUBLIC_ORIGIN + '/signal-ark/s/' + token));
+    return blocks.join('\n\n');
+  }
+
+  function xShareText(includeSearch) {
+    var search = lastSearch();
+    var title = currentTitle(includeSearch);
+    var searchUrl = includeSearch && search ? PUBLIC_ORIGIN + '/signal-ark/s/' + encodeToken(search) : '';
+    var links = shareLinkBlock(searchUrl);
+    var passages = includeSearch && search ? selectSharePassages(search.results) : [];
+    var short = null;
+    for (var i = 0; i < passages.length; i += 1) {
+      if (passages[i].text.length <= 140) { short = passages[i]; break; }
+    }
+    var withPassage = short ? title + '\n\n' + short.ref + ' "' + short.text + '"\n\n' + links : title + '\n\n' + links;
+    if (xShareLength(withPassage) <= 280) return withPassage;
+    var withoutPassage = title + '\n\n' + links;
+    return xShareLength(withoutPassage) <= 280 ? withoutPassage : title + '\n\n' + HOME_LINE + ' ' + HOME_URL;
+  }
+
+  function xShareLength(text) {
+    return String(text || '').replace(/https?:\/\/[^\s]+/g, 'xxxxxxxxxxxxxxxxxxxxxxx').length;
+  }
+
+  function encodeEmailBody(text) {
+    return encodeURIComponent(String(text || '').replace(/\r\n/g, '\n')).replace(/%0A/g, '%0D%0A');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return Promise.reject(new Error('copy failed'));
   }
 
   function currentPrimaryUrl(includeSearch) {
@@ -114,7 +165,7 @@
     '.share-search-opt input{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin:0;flex:0 0 16px;border:2px solid #fff;background:transparent;cursor:pointer;}',
     '.share-search-opt input:checked{background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath fill=%27none%27 stroke=%27%230A66C2%27 stroke-width=%272.4%27 d=%27M3.2 8.2l3.1 3.1 6.5-6.6%27/%3E%3C/svg%3E") center/12px 12px no-repeat;}',
     '.share-search-opt input:focus-visible{outline:2px solid #fff;outline-offset:2px;}',
-    '.share-panel textarea{width:100%;min-height:120px;box-sizing:border-box;background:rgba(0,20,40,.9);border:1px solid rgba(0,245,255,.3);color:#00f5ff;font:12px/1.4 Rajdhani,sans-serif;padding:8px;}',
+    '.share-panel textarea{width:100%;min-height:180px;box-sizing:border-box;background:rgba(0,20,40,.9);border:1px solid rgba(0,245,255,.3);color:#00f5ff;font:12px/1.4 Rajdhani,sans-serif;padding:8px;white-space:pre-wrap;}',
     '.share-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}',
     '.share-row button,.share-row a{font-family:\'Share Tech Mono\',monospace;font-size:10px;letter-spacing:1px;background:transparent;border:1px solid rgba(0,245,255,.4);color:#00f5ff;padding:7px 8px;text-decoration:none;cursor:pointer;}',
     '.share-note{color:rgba(0,245,255,.65);font-size:10px;}'
@@ -205,10 +256,10 @@
     var message = preview.value;
     var encodedUrl = encodeURIComponent(url);
     panel.querySelector('[data-share="linkedin"]').href = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodedUrl;
-    panel.querySelector('[data-share="x"]').href = 'https://twitter.com/intent/tweet?url=' + encodedUrl + '&text=' + encodeURIComponent(message);
+    panel.querySelector('[data-share="x"]').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(xShareText(include));
     panel.querySelector('[data-share="facebook"]').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodedUrl;
     panel.querySelector('[data-share="reddit"]').href = 'https://www.reddit.com/submit?url=' + encodedUrl + '&title=' + encodeURIComponent(title);
-    panel.querySelector('[data-share="email"]').href = 'mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(message);
+    panel.querySelector('[data-share="email"]').href = 'mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeEmailBody(message);
     nativeBtn.hidden = !(isPhone() && canNativeShare());
   }
 
@@ -248,23 +299,36 @@
       status.textContent = 'Link copied.';
       countShare('share_copy');
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(data.url).then(done).catch(function () {
-        status.textContent = data.url;
-      });
-    } else {
-      status.textContent = data.url;
-    }
+    copyText(data.text).then(function () {
+      status.textContent = 'Text copied.';
+      countShare('share_copy');
+    }).catch(function () {
+      status.textContent = data.text;
+    });
   });
 
   nativeBtn.addEventListener('click', function () {
     var data = payload();
-    navigator.share({ title: data.title, text: data.text, url: data.url }).then(function () {
+    navigator.share({ title: data.title, text: data.text }).then(function () {
       countShare('share_native');
     }).catch(function () {});
   });
 
-  ['linkedin', 'x', 'facebook', 'reddit', 'email'].forEach(function (name) {
+  ['linkedin', 'facebook'].forEach(function (name) {
+    panel.querySelector('[data-share="' + name + '"]').addEventListener('click', function (event) {
+      var data = payload();
+      copyText(data.text).then(function () {
+        status.textContent = COPY_NOTE;
+      }).catch(function () {
+        status.textContent = COPY_NOTE;
+      });
+      countShare('share_' + name);
+      event.preventDefault();
+      window.open(panel.querySelector('[data-share="' + name + '"]').href, '_blank', 'noopener,noreferrer');
+    });
+  });
+
+  ['x', 'reddit', 'email'].forEach(function (name) {
     panel.querySelector('[data-share="' + name + '"]').addEventListener('click', function () {
       refreshPreview(true);
       countShare('share_' + name);
