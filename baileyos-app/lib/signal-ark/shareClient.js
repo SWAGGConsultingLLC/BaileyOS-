@@ -98,15 +98,22 @@
 
   var style = document.createElement('style');
   style.textContent = [
-    '.share-fab,.explore-baileyos{position:fixed;z-index:1100;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 12px;font-family:\'Share Tech Mono\',monospace;font-size:11px;letter-spacing:2px;line-height:1;color:#00f5ff;background:rgba(5,8,16,.94);border:1px solid rgba(0,245,255,.45);text-decoration:none;cursor:pointer;}',
-    '.share-fab{right:10px;bottom:10px;}',
+    '.explore-baileyos{position:fixed;z-index:1100;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 12px;font-family:\'Share Tech Mono\',monospace;font-size:11px;letter-spacing:2px;line-height:1;color:#00f5ff;background:rgba(5,8,16,.94);border:1px solid rgba(0,245,255,.45);text-decoration:none;cursor:pointer;}',
+    '.share-fab{position:fixed;z-index:1100;display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:48px;padding:10px 16px;font-family:\'Share Tech Mono\',monospace;font-size:13px;font-weight:700;letter-spacing:1px;line-height:1.1;color:var(--dark,#050810);background:var(--gold,#ffd700);border:2px solid var(--gold,#ffd700);box-shadow:var(--glow-gold,0 0 10px #ffd700,0 0 30px rgba(255,215,0,0.4));text-decoration:none;cursor:pointer;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));}',
     '.explore-baileyos{left:10px;bottom:62px;}',
     '.explore-baileyos[hidden]{display:none !important;}',
-    '.share-fab:hover,.explore-baileyos:hover{background:rgba(0,245,255,.12);}',
-    '.share-panel{position:fixed;right:10px;bottom:62px;z-index:1101;width:min(340px,calc(100vw - 20px));max-height:min(72vh,560px);overflow:auto;padding:12px;background:rgba(5,8,16,.96);border:1px solid rgba(0,245,255,.45);color:#00f5ff;font-family:\'Share Tech Mono\',monospace;}',
+    '.share-fab:hover{filter:brightness(1.06);}',
+    '.share-fab:focus-visible{outline:2px solid #00f5ff;outline-offset:3px;}',
+    '.explore-baileyos:hover{background:rgba(0,245,255,.12);}',
+    '@media (max-width:359px){.share-fab{font-size:12px;padding:10px 12px;letter-spacing:1px;}}',
+    '.share-panel{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:1101;width:min(340px,calc(100vw - 20px));max-height:min(72vh,560px);overflow:auto;padding:12px;background:rgba(5,8,16,.96);border:1px solid rgba(0,245,255,.45);color:#00f5ff;font-family:\'Share Tech Mono\',monospace;}',
     '.share-panel[hidden]{display:none !important;}',
     '.share-panel h2{margin:0 0 8px;font-family:Orbitron,monospace;font-size:11px;letter-spacing:2px;color:#ffd700;}',
     '.share-panel label,.share-panel p{display:block;font-size:11px;line-height:1.45;margin:0 0 8px;}',
+    '.share-panel label.share-search-opt{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;background:#0A66C2;color:#fff;font-size:12px;line-height:1.3;cursor:pointer;}',
+    '.share-search-opt input{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin:0;flex:0 0 16px;border:2px solid #fff;background:transparent;cursor:pointer;}',
+    '.share-search-opt input:checked{background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath fill=%27none%27 stroke=%27%230A66C2%27 stroke-width=%272.4%27 d=%27M3.2 8.2l3.1 3.1 6.5-6.6%27/%3E%3C/svg%3E") center/12px 12px no-repeat;}',
+    '.share-search-opt input:focus-visible{outline:2px solid #fff;outline-offset:2px;}',
     '.share-panel textarea{width:100%;min-height:120px;box-sizing:border-box;background:rgba(0,20,40,.9);border:1px solid rgba(0,245,255,.3);color:#00f5ff;font:12px/1.4 Rajdhani,sans-serif;padding:8px;}',
     '.share-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}',
     '.share-row button,.share-row a{font-family:\'Share Tech Mono\',monospace;font-size:10px;letter-spacing:1px;background:transparent;border:1px solid rgba(0,245,255,.4);color:#00f5ff;padding:7px 8px;text-decoration:none;cursor:pointer;}',
@@ -135,7 +142,16 @@
   btn.id = 'ark-share-btn';
   btn.setAttribute('aria-haspopup', 'dialog');
   btn.setAttribute('aria-expanded', 'false');
-  btn.textContent = 'Share';
+  btn.setAttribute('aria-label', 'Share the Ark');
+  function paintShareLabel() {
+    btn.textContent = (window.matchMedia && window.matchMedia('(max-width: 359px)').matches) ? 'Share' : 'Share the Ark';
+  }
+  paintShareLabel();
+  if (window.matchMedia) {
+    var tightPhone = window.matchMedia('(max-width: 359px)');
+    if (tightPhone.addEventListener) tightPhone.addEventListener('change', paintShareLabel);
+    else if (tightPhone.addListener) tightPhone.addListener(paintShareLabel);
+  }
   document.body.appendChild(btn);
 
   var panel = document.createElement('div');
@@ -146,7 +162,7 @@
   panel.setAttribute('aria-labelledby', 'ark-share-title');
   panel.innerHTML = [
     '<h2 id="ark-share-title">Share Signal Ark</h2>',
-    '<label><input type="checkbox" id="ark-share-search"> ' + OPT_IN + '</label>',
+    '<label class="share-search-opt"><input type="checkbox" id="ark-share-search"> ' + OPT_IN + '</label>',
     '<p class="share-note" id="ark-share-search-note">Off by default. The shared link stays the public Signal Ark page.</p>',
     '<label for="ark-share-preview">' + PREVIEW_LABEL + '</label>',
     '<textarea id="ark-share-preview" spellcheck="true"></textarea>',

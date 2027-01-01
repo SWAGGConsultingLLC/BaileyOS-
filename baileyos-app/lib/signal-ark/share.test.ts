@@ -112,7 +112,7 @@ test('Signal Ark HTML carries strong Open Graph and Twitter tags', () => {
   assert.match(html, /rel="canonical" href="https:\/\/baileyos-app\.vercel\.app\/signal-ark"/);
   assert.match(html, /Share my search too/);
   assert.match(html, /Explore BaileyOS/);
-  assert.match(html, /id="ark-share-btn"|Share/);
+  assert.match(html, /id="ark-share-btn"|Share the Ark/);
   assert.equal(html.includes('/signal-ark/steward?'), false);
   assert.equal(EM_DASH.test(tags + SIGNAL_ARK_TITLE + SIGNAL_ARK_DESCRIPTION), false);
   const rewritten = applySignalArkShareTags('<html><head><meta name="viewport" content="width=device-width"><title>Old</title></head><body></body></html>');
@@ -166,6 +166,16 @@ test('share files stay free of trackers, steward data, and em dashes', () => {
   assert.match(client, /Explore BaileyOS/);
   assert.match(client, /explore\.hidden = !fromShare/);
   assert.match(client, /explore-baileyos\[hidden\]\{display:none !important;\}/);
+  assert.match(client, /Share the Ark/);
+  assert.match(client, /max-width: 359px/);
+  assert.match(client, /min-height:48px/);
+  assert.match(client, /var\(--gold,#ffd700\)/);
+  assert.match(client, /safe-area-inset-bottom/);
+  assert.match(client, /share-fab:focus-visible/);
+  assert.match(client, /share-search-opt/);
+  assert.match(client, /#0A66C2/);
+  assert.match(client, /color:#fff/);
+  assert.equal(client.includes('id="ark-share-search" checked'), false);
   assert.equal(client.includes('platform.twitter.com'), false);
   assert.equal(client.includes('connect.facebook.net'), false);
   assert.match(sql, /share_linkedin/);
