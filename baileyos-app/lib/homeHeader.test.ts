@@ -45,6 +45,10 @@ test('the public map header does not show the steward mark and links to Question
   assert.ok(map > 0 && footer > map);
   assert.match(src, /href="\/age-gate"/);
   assert.match(src, /href="\/drone"/);
+  assert.match(src, /href="\/fish"/);
+  assert.match(src, /Play Signal Fish/);
+  assert.match(src, /No login needed/);
+  assert.equal(src.includes('\u2014'), false);
   assert.match(src, /href="https:\/\/www\.swaggconsulting\.com"/);
   assert.match(src, /target="_blank"/);
   assert.match(src, /rel="noopener noreferrer"/);
