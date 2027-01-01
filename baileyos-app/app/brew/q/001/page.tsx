@@ -7,6 +7,7 @@ import { ResultsBlock } from '@/components/brew/ResultsBlock';
 import { MISSION_PATH, QUESTION_DESCRIPTION, QUESTION_ID, QUESTION_IMAGE, QUESTION_PROMPT, QUESTION_TITLE, type PublicResults } from '@/lib/brew/question001';
 import { readPublicResults } from '@/lib/brew/store';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
+import { siteUrl } from '@/lib/seo/site';
 import { publicPageMetadata } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +29,7 @@ export default async function QuestionPreview() {
 
   return (
     <>
-      <JsonLd data={baileyosJsonLd()} />
+      <JsonLd data={baileyosJsonLd(siteUrl(), '/brew/q/001')} />
       <main className="mx-auto max-w-xl px-4 py-10">
         <BrewLogo />
         <h1 className="mt-2 text-3xl font-bold">{QUESTION_TITLE}</h1>

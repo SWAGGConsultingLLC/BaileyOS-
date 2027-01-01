@@ -72,7 +72,7 @@ test('each public share helper names its own image and keeps the Vercel canonica
     assert.equal(meta.description, description);
     assert.equal(meta.alternates?.canonical, pageUrl);
     assert.equal(meta.openGraph && 'url' in meta.openGraph ? meta.openGraph.url : '', pageUrl);
-    assert.equal(imageUrl(meta), `${DEFAULT_SITE_URL}${imagePath}`);
+    assert.equal(imageUrl(meta), `${DEFAULT_SITE_URL}${imagePath}?v=20270101`);
     assert.equal(imageHeight(meta), 630);
     assert.equal(meta.twitter?.card, 'summary_large_image');
     assert.equal(imageUrl(meta).includes('question-001'), false);
@@ -92,7 +92,7 @@ test('later brewing questions get a matching description and image, including vo
     const id = path.split('/')[3] ?? '';
     const meta = questionShareMetadata({ id, path, prompt: id === '002' ? QUESTION_002_PROMPT : null });
     assert.equal(meta.alternates?.canonical, `${DEFAULT_SITE_URL}${path}`);
-    assert.equal(imageUrl(meta), `${DEFAULT_SITE_URL}${questionOgPath(id)}`);
+    assert.equal(imageUrl(meta), `${DEFAULT_SITE_URL}${questionOgPath(id)}?v=20270101`);
     assert.equal(imageHeight(meta), 630);
     assert.equal(String(meta.description).includes('free moon cycle'), false);
     assert.equal(imageUrl(meta).includes('/gate/opengraph-image'), false);

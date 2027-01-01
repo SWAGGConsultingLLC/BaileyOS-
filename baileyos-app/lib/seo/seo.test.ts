@@ -27,7 +27,7 @@ function seoBlob(): string {
     JSON.stringify(robotsDocument(DEFAULT_SITE_URL)),
     JSON.stringify(sitemapEntries([], DEFAULT_SITE_URL)),
     readFileSync(new URL('../../app/robots.ts', import.meta.url), 'utf8'),
-    readFileSync(new URL('../../app/sitemap.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../app/sitemap.xml/route.ts', import.meta.url), 'utf8'),
     readFileSync(new URL('../../../robots.txt', import.meta.url), 'utf8'),
     readFileSync(new URL('../../../sitemap.xml', import.meta.url), 'utf8'),
     readFileSync(new URL('../../../index.html', import.meta.url), 'utf8'),
@@ -68,7 +68,7 @@ test('homepage copy covers the public products and place', () => {
 
 test('public page metadata includes canonical, Open Graph, and Twitter tags', () => {
   const meta = publicPageMetadata({
-    title: 'Age Gate OS · BaileyOS',
+    title: 'Age Gate OS: Three-Axis Assurance | BaileyOS',
     description: AGE_GATE_DESCRIPTION,
     path: '/age-gate',
     origin: DEFAULT_SITE_URL,
@@ -81,7 +81,7 @@ test('public page metadata includes canonical, Open Graph, and Twitter tags', ()
   const image = meta.openGraph && 'images' in meta.openGraph && Array.isArray(meta.openGraph.images)
     ? meta.openGraph.images[0]
     : null;
-  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', `${DEFAULT_SITE_URL}/age-gate/opengraph-image`);
+  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', `${DEFAULT_SITE_URL}/age-gate/opengraph-image?v=20270101`);
   assert.equal(image && typeof image === 'object' && 'height' in image ? image.height : 0, 630);
   assert.equal(String(image && typeof image === 'object' && 'url' in image ? image.url : '').includes('question-001'), false);
 });
@@ -123,7 +123,9 @@ test('sitemap lists only the stable public indexable routes', () => {
     assert.equal(urls.includes(expected), true, path);
   }
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/brew/q/002`), true);
-  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/canon`), true);
+  assert.equal(urls.includes(`${DEFAULT_SITE_URL}/canon`), false);
+  assert.equal(entries.every(entry => Array.isArray(entry.images) && entry.images.length > 0), true);
+  assert.equal(entries.some(entry => String(entry.images?.[0] ?? '').includes('/fish/og.png')), true);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/gate`), true);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/moon`), true);
   assert.equal(urls.includes(`${DEFAULT_SITE_URL}/brew`), false);

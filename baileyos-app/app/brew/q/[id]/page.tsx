@@ -6,6 +6,7 @@ import { ballotInitial } from '@/lib/brew/ballot';
 import { readPublicQuestion } from '@/lib/brew/catalog';
 import { questionKey } from '@/lib/brew/questions';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
+import { siteUrl } from '@/lib/seo/site';
 import { questionShareMetadata } from '@/lib/seo/share';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,7 @@ export default async function QuestionPage({ params }: { params: { id: string } 
   if (!question) notFound();
   return (
     <>
-      <JsonLd data={baileyosJsonLd()} />
+      <JsonLd data={baileyosJsonLd(siteUrl(), `/brew/q/${question.id}`)} />
       <QuestionBallot questionId={question.id} place="question" initial={ballotInitial(question)} />
     </>
   );

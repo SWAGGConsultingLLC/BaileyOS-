@@ -15,6 +15,7 @@ export function GET(_req: Request, context: { params: { token: string } }) {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-store',
+      'x-robots-tag': 'noindex, follow',
     },
   });
 }

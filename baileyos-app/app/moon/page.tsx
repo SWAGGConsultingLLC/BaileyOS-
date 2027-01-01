@@ -30,7 +30,7 @@ import {
 import { formatMoonDate, moonCalendar, moonCyclePhase, moonDayNumber } from '@/lib/moon/cycle';
 import { readMoonMember } from '@/lib/moon/member';
 import { baileyosJsonLd } from '@/lib/seo/jsonld';
-import { publicPageMetadata } from '@/lib/seo/metadata';
+import { publicPageMetadata, versionedImageUrl } from '@/lib/seo/metadata';
 import { siteUrl } from '@/lib/seo/site';
 
 export const dynamic = 'force-dynamic';
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   openGraph: {
     ...moonMeta.openGraph,
-    images: [{ url: `${siteUrl()}/moon/og?day=1`, width: 1200, height: 630, alt: 'BaileyOS free moon cycle' }],
+    images: [{ url: versionedImageUrl(`${siteUrl()}/moon/og?day=1`), width: 1200, height: 630, alt: 'BaileyOS free moon cycle' }],
   },
 };
 
@@ -61,7 +61,7 @@ export default async function MoonPage() {
 
   return (
     <>
-      <JsonLd data={baileyosJsonLd()} />
+      <JsonLd data={baileyosJsonLd(siteUrl(), '/moon')} />
       <a className="skip" href="#main">Skip to main content</a>
       <header className="topbar">
         <div className="wrap">

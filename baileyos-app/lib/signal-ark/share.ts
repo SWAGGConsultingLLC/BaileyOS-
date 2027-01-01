@@ -8,6 +8,9 @@ import {
   SIGNAL_ARK_DESCRIPTION,
   SIGNAL_ARK_TITLE,
 } from '../seo/copy';
+import { versionedImageUrl } from '../seo/metadata';
+import { catalogForPath } from '../seo/catalog';
+import { jsonLdScript, signalArkJsonLd } from '../seo/jsonld';
 import { absoluteUrl, siteUrl } from '../seo/site';
 import { readVerse } from './scan';
 
@@ -68,7 +71,15 @@ export function sharedSearchUrl(token: string, origin = siteUrl()): string {
 }
 
 export function signalArkOgImageUrl(origin = siteUrl()): string {
-  return absoluteUrl(SIGNAL_ARK_OG_PATH, origin);
+  return versionedImageUrl(absoluteUrl(SIGNAL_ARK_OG_PATH, origin));
+}
+
+export function sharedSearchOgPath(token: string): string {
+  return `/signal-ark/s/${token}/og`;
+}
+
+export function sharedSearchOgImageUrl(token: string, origin = siteUrl()): string {
+  return versionedImageUrl(absoluteUrl(sharedSearchOgPath(token), origin));
 }
 
 export function shortExcerpt(text: string, limit = SHARE_EXCERPT_LIMIT): string {
@@ -292,15 +303,27 @@ export function shareMetaTags(input: {
   description: string;
   url: string;
   image: string;
+  imageAlt?: string;
+  robots?: string;
+  category?: string;
+  keywords?: readonly string[];
 }): string {
   const title = escapeHtml(input.title);
   const description = escapeHtml(input.description);
   const url = escapeHtml(input.url);
   const image = escapeHtml(input.image);
-  return [
+  const alt = escapeHtml(input.imageAlt ?? SIGNAL_ARK_OG_ALT);
+  const tags = [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}">`,
     `<link rel="canonical" href="${url}">`,
+  ];
+  if (input.robots) tags.push(`<meta name="robots" content="${escapeHtml(input.robots)}">`);
+  if (input.category) tags.push(`<meta name="category" content="${escapeHtml(input.category)}">`);
+  if (input.keywords?.length) {
+    tags.push(`<meta name="keywords" content="${escapeHtml(input.keywords.join(', '))}">`);
+  }
+  tags.push(
     `<meta property="og:type" content="website">`,
     `<meta property="og:title" content="${title}">`,
     `<meta property="og:description" content="${description}">`,
@@ -308,21 +331,25 @@ export function shareMetaTags(input: {
     `<meta property="og:image" content="${image}">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
-    `<meta property="og:image:alt" content="${escapeHtml(SIGNAL_ARK_OG_ALT)}">`,
+    `<meta property="og:image:alt" content="${alt}">`,
     `<meta property="og:site_name" content="BaileyOS">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${title}">`,
     `<meta name="twitter:description" content="${description}">`,
     `<meta name="twitter:image" content="${image}">`,
-  ].join('\n');
+  );
+  return tags.join('\n');
 }
 
 export function signalArkShareTags(origin = siteUrl()): string {
+  const entry = catalogForPath('/signal-ark');
   return shareMetaTags({
     title: SIGNAL_ARK_TITLE,
     description: SIGNAL_ARK_DESCRIPTION,
     url: publicShareUrl(SIGNAL_ARK_SHARE_PATH, origin),
     image: signalArkOgImageUrl(origin),
+    category: entry?.category,
+    keywords: entry?.tags,
   });
 }
 
@@ -337,10 +364,18 @@ export function applySignalArkShareTags(html: string, origin = siteUrl()): strin
   if (!replaced.includes('<meta name="viewport"')) {
     throw new Error('Signal Ark page is missing its viewport tag.');
   }
-  return replaced.replace(
+  const withTags = replaced.replace(
     /<meta name="viewport"[^>]*>/i,
     match => `${match}\n${tags}`,
   );
+  const jsonLd = `<script type="application/ld+json">${jsonLdScript(signalArkJsonLd(origin))}</script>`;
+  if (withTags.includes('application/ld+json')) {
+    return withTags.replace(
+      /<script type="application\/ld\+json">[\s\S]*?<\/script>/i,
+      jsonLd,
+    );
+  }
+  return withTags.replace('</head>', `${jsonLd}\n</head>`);
 }
 
 type BooksFile = { books: { n: number; name: string }[]; has: number[] };
@@ -400,7 +435,7 @@ export function sharedSearchDocument(token: string, origin = siteUrl(), root = c
   const pageUrl = sharedSearchUrl(token, origin);
   const title = sharedSearchTitle(search);
   const description = sharedSearchDescription(search);
-  const image = signalArkOgImageUrl(origin);
+  const image = sharedSearchOgImageUrl(token, origin);
   const passages = search.results.map(hit => (
     `<article class="hit"><h2>${escapeHtml(hit.ref)}</h2><p>"${escapeHtml(hit.text)}"</p></article>`
   )).join('');
@@ -409,7 +444,16 @@ export function sharedSearchDocument(token: string, origin = siteUrl(), root = c
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-${shareMetaTags({ title, description, url: pageUrl, image })}
+${shareMetaTags({
+    title,
+    description,
+    url: pageUrl,
+    image,
+    imageAlt: `Signal Ark shared search for ${searchTheme(search.query)} with cited Canon passages`,
+    robots: 'noindex, follow',
+    category: 'Search',
+    keywords: ['Bible', 'Signal Ark', 'shared search'],
+  })}
 <style>
 body{margin:0;background:#050810;color:#00f5ff;font-family:Georgia,serif;line-height:1.55;}
 main{max-width:42rem;margin:0 auto;padding:28px 18px 88px;}

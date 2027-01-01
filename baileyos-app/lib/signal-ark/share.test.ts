@@ -112,11 +112,15 @@ test('share destinations use public share URLs and phones can use the native she
 test('Signal Ark HTML carries strong Open Graph and Twitter tags', () => {
   const html = signalArkDocument();
   const tags = signalArkShareTags();
-  assert.match(html, /<title>Signal Ark · BaileyOS<\/title>/);
-  assert.match(html, /Ask a question, see Canon passages, and read live earth signals/);
+  assert.match(html, /<title>Signal Ark: Free Bible Search \| BaileyOS<\/title>/);
+  assert.match(html, /Ask a question, see 81 Canon passages, and read live earth signals/);
   assert.match(html, /No login needed/);
-  assert.match(html, /property="og:title" content="Signal Ark · BaileyOS"/);
-  assert.match(html, /property="og:image" content="https:\/\/baileyos-app\.vercel\.app\/signal-ark\/og"/);
+  assert.match(html, /Bible search/);
+  assert.match(html, /property="og:title" content="Signal Ark: Free Bible Search \| BaileyOS"/);
+  assert.match(html, /property="og:image" content="https:\/\/baileyos-app\.vercel\.app\/signal-ark\/og\?v=20270101"/);
+  assert.match(html, /name="category" content="Search"/);
+  assert.match(html, /name="keywords" content="Bible, 81 Canon, Signal Ark"/);
+  assert.match(html, /"@type":"BreadcrumbList"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.match(html, /rel="canonical" href="https:\/\/baileyos-app\.vercel\.app\/signal-ark"/);
   assert.match(html, /Share my search too/);
@@ -140,6 +144,9 @@ test('a shared search page preview names the theme and cited books', () => {
   assert.match(html!, /https:\/\/os\.swaggconsulting\.com/);
   assert.match(html!, /property="og:title"/);
   assert.match(html!, /twitter:card" content="summary_large_image"/);
+  assert.match(html!, /name="robots" content="noindex, follow"/);
+  assert.match(html!, /\/signal-ark\/s\/[^"]+\/og\?v=20270101/);
+  assert.equal(html!.includes('/signal-ark/og'), false);
   assert.equal(html!.includes('steward'), false);
   assert.equal(sharedSearchDocument('%%%%', DEFAULT_SITE_URL, CANON.pathname), null);
 });

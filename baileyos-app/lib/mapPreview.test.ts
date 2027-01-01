@@ -25,7 +25,7 @@ test('the preview canonical and Open Graph URL stay on the Vercel host', () => {
   assert.equal(custom.alternates?.canonical, 'https://baileyos-app.vercel.app/');
   assert.equal(og && 'url' in og ? og.url : '', 'https://baileyos-app.vercel.app/');
   const image = og && 'images' in og && Array.isArray(og.images) ? og.images[0] : null;
-  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', 'https://baileyos-app.vercel.app/og/home');
+  assert.equal(image && typeof image === 'object' && 'url' in image ? image.url : '', 'https://baileyos-app.vercel.app/og/home?v=20270101');
   assert.equal(image && typeof image === 'object' && 'width' in image ? image.width : 0, 1200);
   assert.equal(image && typeof image === 'object' && 'height' in image ? image.height : 0, 630);
   assert.equal(String(image && typeof image === 'object' && 'url' in image ? image.url : '').includes('question-001'), false);

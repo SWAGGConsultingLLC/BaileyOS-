@@ -1,7 +1,6 @@
-import type { MetadataRoute } from 'next';
 import { readQuestionCatalog } from '@/lib/brew/catalog';
 import { questionKey } from '@/lib/brew/questions';
-import { sitemapEntries } from '@/lib/seo/sitemap';
+import { sitemapXml } from '@/lib/seo/sitemap';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +16,12 @@ async function liveBrewPaths(): Promise<string[]> {
   }
 }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  return sitemapEntries(await liveBrewPaths());
+export async function GET() {
+  const xml = sitemapXml(await liveBrewPaths());
+  return new Response(xml, {
+    headers: {
+      'content-type': 'application/xml; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  });
 }

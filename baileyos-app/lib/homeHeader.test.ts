@@ -47,6 +47,13 @@ test('the public map header does not show the steward mark and links to Question
   assert.match(src, /href="\/drone"/);
   assert.match(src, /href="\/fish"/);
   assert.match(src, /Play Signal Fish/);
+  assert.match(src, /href="\/signal-ark"/);
+  assert.match(src, /https:\/\/os\.swaggconsulting\.com\/canon\//);
+  assert.match(src, /https:\/\/os\.swaggconsulting\.com\/canon\/enoch\//);
+  assert.match(src, /Book of Enoch/);
+  assert.match(src, /68 of 81 books have text/);
+  assert.match(src, /Bible search/);
+  assert.match(src, /not an official church site/);
   assert.match(src, /No login needed/);
   assert.equal(src.includes('\u2014'), false);
   assert.match(src, /href="https:\/\/www\.swaggconsulting\.com"/);
