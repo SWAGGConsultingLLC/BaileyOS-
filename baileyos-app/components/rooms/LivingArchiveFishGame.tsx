@@ -34,6 +34,7 @@ type Fish = {
   hooked: boolean;
   dir: number;
   glowing: boolean;
+  glowUntil: number;
   trail: Array<{ x: number; y: number }>;
   px: number;
   py: number;
@@ -41,10 +42,10 @@ type Fish = {
 
 function makeFish(): Fish[] {
   return [
-    { id: 0, label: FISH_COLORS.blue.label, color: FISH_COLORS.blue.rgb, orbitAngle: Math.PI * 1.25, hooked: false, dir: 1, glowing: false, trail: [], px: 0, py: 0 },
-    { id: 1, label: FISH_COLORS.gold.label, color: FISH_COLORS.gold.rgb, orbitAngle: Math.PI * 0.75, hooked: true, dir: -1, glowing: false, trail: [], px: 0, py: 0 },
-    { id: 2, label: FISH_COLORS.purple.label, color: FISH_COLORS.purple.rgb, orbitAngle: Math.PI * 1.75, hooked: true, dir: 1, glowing: false, trail: [], px: 0, py: 0 },
-    { id: 3, label: FISH_COLORS.green.label, color: FISH_COLORS.green.rgb, orbitAngle: Math.PI * 0.25, hooked: false, dir: -1, glowing: false, trail: [], px: 0, py: 0 },
+    { id: 0, label: FISH_COLORS.blue.label, color: FISH_COLORS.blue.rgb, orbitAngle: Math.PI * 1.25, hooked: false, dir: 1, glowing: false, glowUntil: 0, trail: [], px: 0, py: 0 },
+    { id: 1, label: FISH_COLORS.gold.label, color: FISH_COLORS.gold.rgb, orbitAngle: Math.PI * 0.75, hooked: true, dir: -1, glowing: false, glowUntil: 0, trail: [], px: 0, py: 0 },
+    { id: 2, label: FISH_COLORS.purple.label, color: FISH_COLORS.purple.rgb, orbitAngle: Math.PI * 1.75, hooked: true, dir: 1, glowing: false, glowUntil: 0, trail: [], px: 0, py: 0 },
+    { id: 3, label: FISH_COLORS.green.label, color: FISH_COLORS.green.rgb, orbitAngle: Math.PI * 0.25, hooked: false, dir: -1, glowing: false, glowUntil: 0, trail: [], px: 0, py: 0 },
   ];
 }
 
@@ -192,9 +193,10 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
 
     const tick = () => {
       const W = canvas.width;
-      const R = W * 0.34;
+      const R = W * 0.36;
       const unlocks = visualUnlocks(playRef.current.badges);
       const speed = orbitSpeed(playRef.current.accepting);
+      const now = Date.now();
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
       ctx.fillRect(0, 0, W, W);
       ctx.save();
@@ -221,6 +223,7 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
 
       for (const fish of fishRef.current) {
         if (fish.id === 2 && !unlocks.purpleFish) continue;
+        fish.glowing = now < fish.glowUntil;
         fish.orbitAngle += speed * fish.dir;
         const fx = Math.cos(fish.orbitAngle) * R;
         const fy = Math.sin(fish.orbitAngle) * R;
@@ -241,16 +244,23 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
         const size = W * (fish.glowing ? FISH_GLOW_SCALE : FISH_DRAW_SCALE);
         drawFish(fish.color, size, fish.hooked, fish.glowing);
         ctx.restore();
-        ctx.save();
-        ctx.translate(fx, fy);
-        ctx.fillStyle = `rgba(${fish.color[0]},${fish.color[1]},${fish.color[2]},${fish.glowing ? 1 : 0.9})`;
-        ctx.font = `700 ${Math.round(W * (fish.glowing ? 0.038 : 0.03))}px "Space Mono", monospace`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(colorName(fish.id), 0, -W * (fish.glowing ? 0.11 : 0.09));
-        ctx.restore();
         fish.px = fx;
         fish.py = fy;
+      }
+      for (const fish of fishRef.current) {
+        if (fish.id === 2 && !unlocks.purpleFish) continue;
+        ctx.save();
+        ctx.translate(fish.px, fish.py);
+        const label = colorName(fish.id);
+        ctx.font = `700 ${Math.round(W * (fish.glowing ? 0.048 : 0.04))}px "Space Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.strokeText(label, 0, -W * (fish.glowing ? 0.12 : 0.1));
+        ctx.fillStyle = `rgba(${fish.color[0]},${fish.color[1]},${fish.color[2]},1)`;
+        ctx.fillText(label, 0, -W * (fish.glowing ? 0.12 : 0.1));
+        ctx.restore();
       }
       ctx.restore();
       raf = window.requestAnimationFrame(tick);
@@ -289,8 +299,8 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
   function flash(id: number) {
     const fish = fishRef.current.find(item => item.id === id);
     if (!fish) return;
+    fish.glowUntil = Date.now() + 420;
     fish.glowing = true;
-    window.setTimeout(() => { fish.glowing = false; }, 420);
   }
 
   async function playSequence(sequence: number[]) {
@@ -371,15 +381,17 @@ export function LivingArchiveFishGame({ signInNext = '/fish' }: { signInNext?: s
     const x = (clientX - rect.left) * scaleX - canvas.width / 2;
     const y = (clientY - rect.top) * scaleY - canvas.height / 2;
     const hit = fishHitRadius(canvas.width, rect.width);
+    let bestId: number | null = null;
+    let bestDist = hit;
     for (const fish of fishRef.current) {
       if (fish.id === 2 && !visualUnlocks(progress.badges).purpleFish) continue;
-      const dx = x - fish.px;
-      const dy = y - fish.py;
-      if (Math.hypot(dx, dy) < hit) {
-        void tapFish(fish.id);
-        return;
+      const dist = Math.hypot(x - fish.px, y - fish.py);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestId = fish.id;
       }
     }
+    if (bestId !== null) void tapFish(bestId);
   }
 
   const counter = tapCounterLabel({ accepting, tapped: tapCount, length: sequenceLength });

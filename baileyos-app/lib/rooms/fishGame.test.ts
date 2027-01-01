@@ -122,5 +122,7 @@ test('play stays readable: bigger fish, moving orbit, how to play, and tap count
   assert.match(game, /orbitSpeed\(playRef\.current\.accepting\)/);
   assert.equal(game.includes('orbitAngle += 0'), false);
   assert.match(game, /colorName/);
+  assert.match(game, /bestDist/);
+  assert.match(game, /glowUntil/);
   assert.equal(/\u2014/.test(game), false);
 });
