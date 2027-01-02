@@ -47,6 +47,8 @@ test('the public map header does not show the steward mark and links to Question
   assert.match(src, /href="\/drone"/);
   assert.match(src, /href="\/fish"/);
   assert.match(src, /Play Signal Fish/);
+  assert.match(src, /href="\/moon"/);
+  assert.match(src, /Moon Calendar/);
   assert.match(src, /No login needed/);
   assert.equal(src.includes('\u2014'), false);
   assert.match(src, /href="https:\/\/www\.swaggconsulting\.com"/);
