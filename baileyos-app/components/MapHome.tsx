@@ -38,7 +38,7 @@ function deviceToken(): string {
   } catch { return crypto.randomUUID() + crypto.randomUUID(); }
 }
 
-export default function Home() {
+export default function Home({ linkedInUnavailableNotice }: { linkedInUnavailableNotice: string }) {
   const [neighborhoods, setNeighborhoods] = useState<NeighborhoodPin[]>([]);
   const [phones, setPhones] = useState<number | null>(0);
   const [zoomIn, setZoomIn] = useState(false);
@@ -188,7 +188,7 @@ export default function Home() {
               {checkinHref ? (
                 <LinkedInButton href={checkinHref} label="Check in with LinkedIn" onClick={() => sessionStorage.setItem(BREW_RETURN_KEY, MAP_RETURN)} />
               ) : linkedInSoon ? (
-                <p className="text-sm text-gray-100" role="status">LinkedIn sign-in is not available right now. Use email instead.</p>
+                <p className="text-sm text-gray-100" role="status">{linkedInUnavailableNotice}</p>
               ) : (
                 <p className="text-sm text-gray-300" role="status">Preparing LinkedIn sign-in…</p>
               )}
@@ -237,7 +237,7 @@ export default function Home() {
           {checkinHref ? (
             <a href={checkinHref} aria-label="Check in with LinkedIn" onClick={() => { rememberTappedSuiteFlow(checkinHref); sessionStorage.setItem(BREW_RETURN_KEY, CHECKIN_RETURN); }} className="mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#0A66C2] px-4 py-4 text-lg font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Check in with LinkedIn</a>
           ) : linkedInSoon ? (
-            <p className="mt-5 text-sm text-gray-200" role="status">LinkedIn sign-in is not available right now. Use email instead.</p>
+            <p className="mt-5 text-sm text-gray-200" role="status">{linkedInUnavailableNotice}</p>
           ) : (
             <p className="mt-5 text-sm text-gray-300" role="status">Preparing LinkedIn sign-in…</p>
           )}

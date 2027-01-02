@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import {
+  LINKEDIN_TEST_COPY_NOTICE,
+  LINKEDIN_UNAVAILABLE_NOTICE,
+  linkedInUnavailableNotice,
+} from './suite/linkedInNotice.ts';
 
 test('the public map header does not show the steward mark and links to Question #001', () => {
   const src = readFileSync(new URL('../components/MapHome.tsx', import.meta.url), 'utf8');
@@ -35,7 +40,8 @@ test('the public map header does not show the steward mark and links to Question
   assert.match(nest, /Show up and keep the record honest/);
   assert.match(nest, /Privacy details/);
   assert.match(nest, /stripProfile\(body\)/);
-  assert.match(src, /LinkedIn sign-in is not available right now\. Use email instead\./);
+  assert.match(src, /linkedInUnavailableNotice/);
+  assert.equal(src.includes('LinkedIn sign-in is not available right now. Use email instead.'), false);
   assert.match(src, /Preparing LinkedIn sign-in…/);
   assert.match(src, /sticky top-0/);
   assert.match(src, /suiteSignedIn \? <SuiteIdentity/);
@@ -59,4 +65,23 @@ test('the public map header does not show the steward mark and links to Question
   const placements = readFileSync(new URL('../app/api/placements/route.ts', import.meta.url), 'utf8');
   assert.match(placements, /no-store/);
   assert.equal(placements.includes('s-maxage'), false);
+});
+
+test('the home LinkedIn notice stays the production wording only on production', () => {
+  assert.equal(LINKEDIN_UNAVAILABLE_NOTICE, 'LinkedIn sign-in is not available right now. Use email instead.');
+  assert.equal(LINKEDIN_TEST_COPY_NOTICE, 'Sign-in is off in this test copy.');
+  assert.equal(linkedInUnavailableNotice({ VERCEL_ENV: 'production' }), LINKEDIN_UNAVAILABLE_NOTICE);
+  assert.equal(linkedInUnavailableNotice({ NEXT_PUBLIC_VERCEL_ENV: 'production' }), LINKEDIN_UNAVAILABLE_NOTICE);
+  assert.equal(linkedInUnavailableNotice({ VERCEL_ENV: 'preview' }), LINKEDIN_TEST_COPY_NOTICE);
+  assert.equal(linkedInUnavailableNotice({ VERCEL_ENV: 'development' }), LINKEDIN_TEST_COPY_NOTICE);
+  assert.equal(linkedInUnavailableNotice({ NEXT_PUBLIC_VERCEL_ENV: 'preview' }), LINKEDIN_TEST_COPY_NOTICE);
+  assert.equal(linkedInUnavailableNotice({}), LINKEDIN_TEST_COPY_NOTICE);
+  assert.equal(LINKEDIN_TEST_COPY_NOTICE.includes('\u2014'), false);
+  assert.equal(LINKEDIN_UNAVAILABLE_NOTICE.includes('\u2014'), false);
+  const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /linkedInUnavailableNotice=\{\s*linkedInUnavailableNotice\(\)\s*\}/);
+  const helper = readFileSync(new URL('./suite/linkedInNotice.ts', import.meta.url), 'utf8');
+  assert.match(helper, /VERCEL_ENV/);
+  assert.match(helper, /NEXT_PUBLIC_VERCEL_ENV/);
+  assert.equal(helper.includes('\u2014'), false);
 });
