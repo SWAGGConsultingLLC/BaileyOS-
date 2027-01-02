@@ -208,6 +208,11 @@ export default function Home() {
         <p className="mt-2 text-gray-300">Free memory game. Watch the orbiting fish, then tap the colors back in order. No login needed.</p>
         <a className="mt-4 inline-flex min-h-12 items-center rounded-lg bg-[#C9943A] px-4 font-semibold text-black" href="/fish">Play Signal Fish</a>
       </section>
+      <section className="mt-5 rounded-2xl border border-[#C9943A]/50 p-4" aria-labelledby="moon-calendar-heading">
+        <h2 id="moon-calendar-heading" className="text-lg font-semibold text-white">Moon Calendar</h2>
+        <p className="mt-2 text-gray-300">Free 28-day calendar. January 1 to 28, 2027. One small prompt each day. No login needed.</p>
+        <a className="mt-4 inline-flex min-h-12 items-center rounded-lg bg-[#C9943A] px-4 font-semibold text-black" href="/moon">Moon Calendar</a>
+      </section>
       <ActiveQuestion />
       <section className="mt-5 rounded-2xl border border-gray-800 p-4" aria-labelledby="question-001-heading">
         <BrewLogo size={64} />
@@ -269,6 +274,7 @@ export default function Home() {
         <p className="mt-2"><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/age-gate">Age Gate</a></p>
         <p><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/drone">Drone continuity</a></p>
         <p><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/fish">Signal Fish</a>. Free game. No login needed.</p>
+        <p><a className="inline-flex min-h-11 items-center px-1 font-semibold text-cyanx underline" href="/moon">Moon Calendar</a>. Free calendar. No login needed.</p>
       </footer>
       </div>
     </main>
